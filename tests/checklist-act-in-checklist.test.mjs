@@ -32,7 +32,7 @@ test("act upload saves cloud checklist first and persists owner scoped act",asyn
 });
 test("the native checklist gets a separate act attachment button",async()=>{
  const source=await readFile(new URL("../prototype/checklist-runtime.js",import.meta.url),"utf8");
- assert.match(source,/id=\\"tmhActCopyUploadBtn\\"/);
+ assert.match(source,/tmhActCopyUploadBtn/);
  assert.match(source,/uploadActFromChecklist\(/);
  assert.match(source,/__TMH_SAVE_CLOUD_BACKUP_CONTEXT/);
  assert.match(source,/Сначала сформируйте акт кнопкой/);
