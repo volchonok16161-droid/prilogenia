@@ -35,7 +35,7 @@ test("absence of confirmed upload differs from backend failure or missing cloud 
 test("Excel never asserts signature verification from a filename or uploaded attachment",()=>{
  assert.match(DOCUMENT_EXPORT_RUNTIME,/Подпись проверена/);
  assert.match(DOCUMENT_EXPORT_RUNTIME,/signature:'Нет подтверждения'/);
- assert.match(DOCUMENT_EXPORT_RUNTIME,/__tmhVerifiedActExportInfo/);
+ assert.match(DOCUMENT_EXPORT_RUNTIME,/verifiedInfo/);
  assert.match(DOCUMENT_EXPORT_RUNTIME,/Дата загрузки файла/);
 });
 test("the native checklist offers signed act attachment and calls live status checker before export",async()=>{
