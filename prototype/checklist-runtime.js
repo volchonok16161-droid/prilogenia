@@ -4,6 +4,7 @@ import "./checklist-risk-core.js";
 import { STANDALONE_PATCHES } from "./standalone-patches.js";
 import { NOTIFICATION_RUNTIME } from "./notification-runtime.js";
 import { DOCUMENT_EXPORT_RUNTIME } from "./checklist-document-export.js";
+import { ACT_READY_STYLE, ACT_READY_UPDATE, ACT_READY_MOUNT } from "./checklist-act-ready.js";
 import { createChecklistCloudBackup } from "./supabase-cloud-backup.js";
 import { createChecklistPhotoSync } from "./supabase-cloud-photos.js";
 
@@ -563,6 +564,16 @@ async function main() {
     if (source.split(sheetAnchor).length !== 2) throw new Error("Notification report anchor unavailable");
     source = source.replace(sheetAnchor, sheetAnchor + "\n__tmhNoticeExcel(wb);\n__tmhDocumentRegisterExcel(wb);");
   }
+  // Highlight the existing act button only after the native completion reaches 100%.
+  if (mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) {
+    const statsHook = "function updateStats(){const stats=computeStats();";
+    if (source.split(statsHook).length !== 2) throw new Error("Native act readiness hook unavailable");
+    source = source.replace(statsHook,
+      ACT_READY_UPDATE + "\nfunction updateStats(){const stats=computeStats();__tmhSyncActReady(stats);");
+    const headIndex = __tmhFindDocumentHeadClose(source);
+    if (headIndex >= 0) source = source.slice(0,headIndex) +
+      '<style id="tmhActReadyStyles">' + ACT_READY_STYLE + '</style>' + source.slice(headIndex);
+  }
   // Retain the already assembled native checklist template for an isolated developer preview.
   // It contains the same operation renderer and registry as the worker form.
   const nativePreviewSource = source;
@@ -581,6 +592,11 @@ async function main() {
   const patchBodyCloseIndex = __tmhFindDocumentBodyClose(source);
   if (patchBodyCloseIndex >= 0) {
     source = source.slice(0, patchBodyCloseIndex) + migratedPatches + "</body>" + source.slice(patchBodyCloseIndex + "</body>".length);
+  }
+  if (mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) {
+    const pos = __tmhFindDocumentBodyClose(source);
+    if (pos >= 0) source = source.slice(0,pos) +
+      '<script id="tmhActReadyMount">' + ACT_READY_MOUNT + '<\\/script>' + source.slice(pos);
   }
   const compactStripScript = '<script id="tmhCompactControlStrip">(function(){var expectsRoute=' + JSON.stringify(mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) + ';function mount(){var bar=document.getElementById("tmhUnifiedModeSwitch");if(!bar)return false;var userInfo=document.getElementById("userInfo");if(userInfo&&userInfo.parentNode&&bar.nextElementSibling!==userInfo)userInfo.parentNode.insertBefore(bar,userInfo);var theme=document.getElementById("themeSwitch");var route=document.getElementById("btnRouteView");return !!theme;}var observer=new MutationObserver(function(){if(mount()&&(!expectsRoute||document.getElementById("btnRouteView")))observer.disconnect();});observer.observe(document.documentElement,{childList:true,subtree:true});if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();setTimeout(function(){mount();observer.disconnect();},1800);})();<\/script>';
   const compactStripClose = __tmhFindDocumentBodyClose(source);
