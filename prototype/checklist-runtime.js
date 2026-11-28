@@ -28,7 +28,7 @@ function __tmhAttachCloudBackup(source, mode){
 if(typeof source!=='string'||!source||source.indexOf('id="tmhCloudBackupBtn"')!==-1)return source;
 var footbar='<div class="footbar">';
 if(source.indexOf(footbar)===-1)return source;
-source=source.replace(footbar,footbar+'\n<button class="btn" id="tmhCloudBackupBtn" type="button">☁️ Сохранить в облако</button>\n<button class="btn" id="tmhCloudRestoreBtn" type="button">☁️ Восстановить из облака</button>\n<button class="btn" id="tmhActCopyUploadBtn" type="button" title="После формирования акта приложите подписанную копию">📎 Копия акта</button>\n<input id="tmhActCopyFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>');
+source=source.replace(footbar,footbar+'\n<button class="btn" id="tmhCloudBackupBtn" type="button">☁️ Сохранить в облако</button>\n<button class="btn" id="tmhCloudRestoreBtn" type="button">☁️ Восстановить из облака</button>\n<button class="btn" id="tmhActCopyUploadBtn" type="button" title="После формирования акта приложите подписанную копию">📎 Приложить подписанный акт</button>\n<input id="tmhActCopyFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>');
 var bridge=`<script>
 (function(){
   try {
@@ -134,6 +134,8 @@ import { createChecklistCloudBackup } from './prototype/supabase-cloud-backup.js
 import { createChecklistCloudRestore } from './prototype/supabase-cloud-restore.js';
 import { createChecklistPhotoSync } from './prototype/supabase-cloud-photos.js';
 import { uploadActFromChecklist } from './prototype/checklist-act-in-checklist.js';
+import { inspectActForExcel } from './prototype/checklist-act-excel-status.js';
+window.__TMH_INSPECT_ACT_FOR_EXCEL__=()=>inspectActForExcel({getContext:window.__TMH_GET_CLOUD_BACKUP_CONTEXT,getApi:async()=>window.TMHAuthReady?await window.TMHAuthReady:window.TMHAuth,storage:window.localStorage});
 const restoreButton=document.getElementById('tmhCloudRestoreBtn');
 const __autoOpenChecklistId=(function(){try{return new URLSearchParams(window.location.search).get('openChecklist');}catch(e){return null;}})();
 if(restoreButton){
@@ -203,7 +205,7 @@ if(actCopyButton&&actCopyFile){
     if(allowed.indexOf(file.type)===-1||file.size<1||file.size>20*1024*1024){
       window.alert('Допустимы PDF, JPG и PNG размером до 20 МБ');actCopyFile.value='';return;
     }
-    if(!window.confirm('Загрузить копию оформленного акта в приватное облако? Наличие подписи автоматически не проверяется.')){
+    if(!window.confirm('Приложить скан или фото подписанного акта к этому осмотру? Наличие подписи автоматически не проверяется.')){
       actCopyFile.value='';return;
     }
     const previous=actCopyButton.textContent;
@@ -216,7 +218,7 @@ if(actCopyButton&&actCopyFile){
         getApi:async()=>window.TMHAuthReady?await window.TMHAuthReady:window.TMHAuth,
         onStatus:function(message){actCopyButton.textContent='⏳ '+message;}
       });
-      window.alert('Копия акта загружена в облако для этого осмотра. Файл можно открыть в разделе «Сведения» личного кабинета.');
+      window.alert('Файл акта загружен в облако для этого осмотра. Наличие подписи не проверено. Файл можно открыть в разделе «Сведения» личного кабинета.');
     }catch(error){
       window.alert('Не удалось загрузить копию акта: '+String(error&&error.message||error));
     }finally{
@@ -603,7 +605,9 @@ async function main() {
     const exportAnchor = "const wb=new ExcelJS.Workbook();";
     if (source.split(exportAnchor).length !== 2) throw new Error("Notification export validation anchor unavailable");
     source = source.replace(exportAnchor,
-      "const noticeIssues=__tmhNoticeValidation();if(noticeIssues.length){showToast('⚠ Уведомления не завершены: '+noticeIssues[0]);return;}\n" + exportAnchor);
+      "const noticeIssues=__tmhNoticeValidation();if(noticeIssues.length){showToast('⚠ Уведомления не завершены: '+noticeIssues[0]);return;}\n" +
+      "var __tmhVerifiedActExportInfo={status:'Проверка недоступна',uploadedAt:'',checklistId:''};\n" +
+      "if(typeof window.__TMH_INSPECT_ACT_FOR_EXCEL__==='function'){try{__tmhVerifiedActExportInfo=await window.__TMH_INSPECT_ACT_FOR_EXCEL__();}catch(e){console.warn('Act status for Excel unavailable',e);}}\n" + exportAnchor);
     const sheetAnchor = "const wsS=wb.addWorksheet('Сводная');";
     if (source.split(sheetAnchor).length !== 2) throw new Error("Notification report anchor unavailable");
     source = source.replace(sheetAnchor, sheetAnchor + "\n__tmhNoticeExcel(wb);\n__tmhDocumentRegisterExcel(wb);");
