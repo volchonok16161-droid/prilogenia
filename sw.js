@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v171';
+const CACHE_VERSION = 'checklist-cache-v172';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -43,6 +43,7 @@ const APP_SHELL = [
   './prototype/checklist-document-register.js',
   './prototype/checklist-document-export.js',
   './prototype/checklist-acts.js',
+  './prototype/checklist-act-draft.js',
   './prototype/notification-runtime.js',
   './prototype/supabase-cloud-delete.js',
   './prototype/supabase-auth.js',
