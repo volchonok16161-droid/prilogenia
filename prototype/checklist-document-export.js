@@ -17,7 +17,10 @@ function __tmhDocumentRegisterExcel(workbook){
     {header:'Отметка передачи',key:'delivery',width:23},
     {header:'Документ сформирован',key:'generated',width:25},
     {header:'Копия документа',key:'copy',width:25},
-    {header:'Версия шаблона',key:'version',width:24}
+    {header:'Версия шаблона',key:'version',width:24},
+    {header:'ID облачного осмотра',key:'checklistId',width:40},
+    {header:'Дата загрузки файла',key:'uploadedAt',width:27},
+    {header:'Подпись проверена',key:'signature',width:25}
   ];
   var general=STATE.general||{},base={
     type:general.type||'',number:general.number||'',date:general.date||''
@@ -37,13 +40,18 @@ function __tmhDocumentRegisterExcel(workbook){
     }));
   });
   var act=STATE.__tmhWorkflow&&STATE.__tmhWorkflow.act||{};
+  var verified=typeof __tmhVerifiedActExportInfo==='object'&&__tmhVerifiedActExportInfo||{};
   ws.addRow(Object.assign({},base,{
     kind:'Акт',template:'Акт осмотра',required:'',
     generated:act.preparedAt?'Подготовлен к печати':'Нет подтверждения',
-    copy:'Не проверено при экспорте',version:'Ожидает утверждённый шаблон'
+    copy:verified.status||'Проверка недоступна',
+    version:'Встроенная форма акта',
+    checklistId:verified.checklistId||'',
+    uploadedAt:verified.uploadedAt||'',
+    signature:'Нет подтверждения'
   }));
   ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};
   ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF0A5EB0'}};
-  ws.autoFilter={from:{row:1,column:1},to:{row:Math.max(2,ws.rowCount),column:14}};
+  ws.autoFilter={from:{row:1,column:1},to:{row:Math.max(2,ws.rowCount),column:17}};
 }
 `;
