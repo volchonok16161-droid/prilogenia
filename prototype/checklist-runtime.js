@@ -610,7 +610,7 @@ async function main() {
       "if(typeof window.__TMH_INSPECT_ACT_FOR_EXCEL__==='function'){try{__tmhVerifiedActExportInfo=await window.__TMH_INSPECT_ACT_FOR_EXCEL__();}catch(e){console.warn('Act status for Excel unavailable',e);}}\n" + exportAnchor);
     const sheetAnchor = "const wsS=wb.addWorksheet('Сводная');";
     if (source.split(sheetAnchor).length !== 2) throw new Error("Notification report anchor unavailable");
-    source = source.replace(sheetAnchor, sheetAnchor + "\n__tmhNoticeExcel(wb);\n__tmhDocumentRegisterExcel(wb);");
+    source = source.replace(sheetAnchor, sheetAnchor + "\n__tmhNoticeExcel(wb);\n__tmhDocumentRegisterExcel(wb,__tmhVerifiedActExportInfo);");
   }
   // Highlight the existing act button only after the native completion reaches 100%.
   if (mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) {
