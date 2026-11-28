@@ -1,7 +1,7 @@
 // Injected into the isolated checklist document. Excel data is operational
 // metadata, NOT evidence that a document was signed or uploaded.
 export const DOCUMENT_EXPORT_RUNTIME = `
-function __tmhDocumentRegisterExcel(workbook){
+function __tmhDocumentRegisterExcel(workbook,verifiedInfo){
   var ws=workbook.addWorksheet('Реестр документов');
   ws.columns=[
     {header:'Тип записи',key:'kind',width:23},
@@ -40,7 +40,7 @@ function __tmhDocumentRegisterExcel(workbook){
     }));
   });
   var act=STATE.__tmhWorkflow&&STATE.__tmhWorkflow.act||{};
-  var verified=typeof __tmhVerifiedActExportInfo==='object'&&__tmhVerifiedActExportInfo||{};
+  var verified=verifiedInfo&&typeof verifiedInfo==='object'?verifiedInfo:{};
   ws.addRow(Object.assign({},base,{
     kind:'Акт',template:'Акт осмотра',required:'',
     generated:act.preparedAt?'Подготовлен к печати':'Нет подтверждения',
