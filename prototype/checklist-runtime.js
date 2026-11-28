@@ -28,7 +28,7 @@ function __tmhAttachCloudBackup(source, mode){
 if(typeof source!=='string'||!source||source.indexOf('id="tmhCloudBackupBtn"')!==-1)return source;
 var footbar='<div class="footbar">';
 if(source.indexOf(footbar)===-1)return source;
-source=source.replace(footbar,footbar+'\n<button class="btn" id="tmhCloudBackupBtn" type="button">☁️ Сохранить в облако</button>\n<button class="btn" id="tmhCloudRestoreBtn" type="button">☁️ Восстановить из облака</button>');
+source=source.replace(footbar,footbar+'\n<button class="btn" id="tmhCloudBackupBtn" type="button">☁️ Сохранить в облако</button>\n<button class="btn" id="tmhCloudRestoreBtn" type="button">☁️ Восстановить из облака</button>\n<button class="btn" id="tmhActCopyUploadBtn" type="button" title="После формирования акта приложите подписанную копию">📎 Копия акта</button>\n<input id="tmhActCopyFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>');
 var bridge=`<script>
 (function(){
   try {
@@ -133,6 +133,7 @@ var bridge=`<script>
 import { createChecklistCloudBackup } from './prototype/supabase-cloud-backup.js';
 import { createChecklistCloudRestore } from './prototype/supabase-cloud-restore.js';
 import { createChecklistPhotoSync } from './prototype/supabase-cloud-photos.js';
+import { uploadActFromChecklist } from './prototype/checklist-act-in-checklist.js';
 const restoreButton=document.getElementById('tmhCloudRestoreBtn');
 const __autoOpenChecklistId=(function(){try{return new URLSearchParams(window.location.search).get('openChecklist');}catch(e){return null;}})();
 if(restoreButton){
@@ -179,6 +180,49 @@ if(restoreButton){
   // auto-restore the same URL from the embedded srcdoc as well.
   const __parentOwnsCloudRestore=false;
   /* Auto-open is coordinated by the runtime after local state hydration. */
+}
+const actCopyButton=document.getElementById('tmhActCopyUploadBtn');
+const actCopyFile=document.getElementById('tmhActCopyFile');
+if(actCopyButton&&actCopyFile){
+  actCopyButton.addEventListener('click',function(){
+    const getContext=window.__TMH_GET_CLOUD_BACKUP_CONTEXT;
+    if(typeof getContext!=='function'){window.alert('Не удалось получить состояние чек-листа');return;}
+    const context=getContext();
+    if(Number(context?.stats?.percent)!==100){
+      window.alert('Загрузка копии акта доступна после заполнения чек-листа на 100%');return;
+    }
+    if(!context?.workflow?.act?.preparedAt){
+      window.alert('Сначала сформируйте акт кнопкой «Акт на подпись»');return;
+    }
+    actCopyFile.click();
+  });
+  actCopyFile.addEventListener('change',async function(){
+    const file=actCopyFile.files&&actCopyFile.files[0];
+    if(!file)return;
+    const allowed=['application/pdf','image/jpeg','image/png'];
+    if(allowed.indexOf(file.type)===-1||file.size<1||file.size>20*1024*1024){
+      window.alert('Допустимы PDF, JPG и PNG размером до 20 МБ');actCopyFile.value='';return;
+    }
+    if(!window.confirm('Загрузить копию оформленного акта в приватное облако? Наличие подписи автоматически не проверяется.')){
+      actCopyFile.value='';return;
+    }
+    const previous=actCopyButton.textContent;
+    actCopyButton.disabled=true;
+    try{
+      const result=await uploadActFromChecklist({
+        file,
+        getContext:window.__TMH_GET_CLOUD_BACKUP_CONTEXT,
+        saveCloud:window.__TMH_SAVE_CLOUD_BACKUP_CONTEXT,
+        getApi:async()=>window.TMHAuthReady?await window.TMHAuthReady:window.TMHAuth,
+        onStatus:function(message){actCopyButton.textContent='⏳ '+message;}
+      });
+      window.alert('Копия акта загружена в облако для этого осмотра. Файл можно открыть в разделе «Сведения» личного кабинета.');
+    }catch(error){
+      window.alert('Не удалось загрузить копию акта: '+String(error&&error.message||error));
+    }finally{
+      actCopyButton.disabled=false;actCopyButton.textContent=previous;actCopyFile.value='';
+    }
+  });
 }
 const button=document.getElementById('tmhCloudBackupBtn');
 if(button){
