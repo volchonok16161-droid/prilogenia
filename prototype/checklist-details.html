@@ -139,7 +139,8 @@ h1{font-size:23px;margin:2px 0 5px}h2{font-size:17px;margin:0 0 12px}.muted{colo
   <div class="document-line"><span>Уведомления</span><strong id="notificationStatus">Нет данных</strong></div>
   <p id="notificationDetail" class="note hidden"></p>
   <div class="actions">
-    <button id="uploadAct" type="button" class="btn">Загрузить акт</button>
+    <button id="draftAct" type="button" class="btn">Черновик акта</button>
+    <button id="uploadAct" type="button" class="btn">Загрузить копию акта</button>
     <button id="viewAct" type="button" class="btn hidden">Открыть акт</button>
     <input id="actFile" class="hidden" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
   </div>
@@ -172,6 +173,7 @@ import { isChecklistComplete } from "./prototype/checklist-status.js";
 import { buildChecklistWorkflowView } from "./prototype/checklist-workflow-status.js";
 import { buildChecklistEquipmentDetails } from "./prototype/checklist-equipment-details.js";
 import { listChecklistActs, uploadChecklistAct, getChecklistActLink } from "./prototype/checklist-acts.js";
+import { buildChecklistActDraft, getActLifecycle } from "./prototype/checklist-act-draft.js";
 const $=id=>document.getElementById(id);
 const fmt=v=>{if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat("ru-RU",{dateStyle:"medium",timeStyle:"short"}).format(d)};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -267,10 +269,12 @@ function render(row,act){
  $("notificationDetail").classList.toggle("hidden",!notifications);
  $("notificationStatus").dataset.alert=notifications&&(notifications.pending+notifications.notSent+notifications.missingEvidence)>0||notifications?.required===0&&!notifications.verified?"true":"false";
  setText("excel",w.excelRequestedAt?"Запрос "+fmt(w.excelRequestedAt):"Запрос не зафиксирован");
- setText("actUpload",act?"Загружен "+fmt(act.uploaded_at):actsAvailable?"Не загружен":"Проверяем…");
+ const actLifecycle=getActLifecycle({preparedAt:w.actPreparedAt,uploadedAct:act});
+ setText("actUpload",actsAvailable?actLifecycle.status:"Проверяем…");
+ $("actUpload").dataset.alert=actLifecycle.stage==="not_prepared"?"true":"false";
  setText("actPrepared",w.actPreparedAt?fmt(w.actPreparedAt):"Нет подтверждения");
  setText("revision",String(row.revision??"—"));
- setText("actDetails",act?"Загруженный файл: "+act.file_name+". Загрузка не подтверждает подпись.":actsAvailable?"Загрузить можно PDF, JPG или PNG до 20 МБ.":"Сведения об актах сейчас недоступны.");
+ setText("actDetails",actsAvailable?actLifecycle.detail+" "+(act?"Файл: "+act.file_name+".":"Для загрузки: PDF, JPG, PNG до 20 МБ."):"Сведения об актах сейчас недоступны.");
  $("uploadAct").disabled=!actsAvailable;
  $("viewAct").classList.toggle("hidden",!act);
  setText("equipment",w.equipment?w.equipment.selected+" из "+w.equipment.available:"Нет данных");
@@ -321,6 +325,12 @@ async function load(){
    $("warning").classList.remove("hidden");
  }
 }
+$("draftAct").addEventListener("click",()=>{
+ if(!current)return;
+ const popup=window.open("","_blank");
+ if(!popup){window.alert("Разрешите открытие новой вкладки для просмотра черновика акта.");return;}
+ popup.document.open();popup.document.write(buildChecklistActDraft(current));popup.document.close();
+});
 $("uploadAct").addEventListener("click",()=>$("actFile").click());
 $("actFile").addEventListener("change",async()=>{
  const file=$("actFile").files?.[0];if(!file||!current)return;
