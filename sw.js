@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v24';
+const CACHE_VERSION = 'checklist-cache-v25';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -32,16 +32,20 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_VERSION).then((cache) => {
       // Кэшируем оболочку — критично для работы офлайн.
       const shellPromise = cache.addAll(APP_SHELL);
-      // Кэшируем CDN-библиотеки best-effort: если сети нет прямо сейчас,
-      // не проваливаем установку — просто попробуем закэшировать их
-      // позже, при первом успешном запросе (см. fetch-обработчик ниже).
-      const cdnPromise = Promise.all(
-        CDN_LIBS.map((url) =>
-          fetch(url, { mode: 'cors' })
-            .then((resp) => (resp && resp.ok ? cache.put(url, resp) : null))
-            .catch(() => null)
-        )
-      );
+      // ExcelJS нужен для обработки XLSX без интернета. Установка новой
+      // офлайн-версии считается готовой только когда библиотека сохранена.
+      // При временном сбое CDN допустима ранее сохранённая копия.
+      const cdnPromise = Promise.all(CDN_LIBS.map(async (url) => {
+        try {
+          const resp = await fetch(url, { mode: 'cors' });
+          if (!resp || !resp.ok) throw new Error('CDN unavailable');
+          await cache.put(url, resp);
+        } catch (error) {
+          const previous = await caches.match(url);
+          if (!previous) throw new Error('Не удалось подготовить ExcelJS для офлайн-работы');
+          await cache.put(url, previous);
+        }
+      }));
       return Promise.all([shellPromise, cdnPromise]);
     })
   );
