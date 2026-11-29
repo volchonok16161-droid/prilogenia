@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v23';
+const CACHE_VERSION = 'checklist-cache-v24';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -8,6 +8,9 @@ const APP_SHELL = [
   './',
   './index.html',
   './instruction.html',
+  './zona_riska.xlsx',
+  './oborudovanie.json',
+  './examples.json',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -75,21 +78,28 @@ self.addEventListener('fetch', (event) => {
 
   // Файл «Зона риска» редактируется вручную и должен обновляться сразу:
   // сначала сеть (в обход HTTP-кэша), при отсутствии сети — последняя сохранённая копия.
-  if (isSameOrigin && /\/(zona_riska\.xlsx|oborudovanie\.json|examples\.json)$/.test(url.pathname)) {
+  if (isSameOrigin && /\/(zona_riska\\.xlsx|oborudovanie\\.json|examples\\.json)$/.test(url.pathname)) {
+    // All three files are downloaded at install time. Queries used to bust
+    // HTTP cache share one canonical offline copy for the current origin.
     const key = new Request(url.origin + url.pathname);
-    event.respondWith(
-      fetch(req, { cache: 'no-store' })
-        .then((resp) => {
-          if (resp && resp.ok) {
-            const copy = resp.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(key, copy));
-          }
-          return resp;
-        })
-        .catch(() =>
-          caches.match(key).then((cached) => cached || new Response('', { status: 504, statusText: 'Offline' }))
-        )
-    );
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_VERSION);
+      try {
+        const response = await fetch(req, { cache: 'no-store' });
+        if (!response.ok) throw new Error('Risk resource unavailable');
+        // Ensure the cache write survives even if the page closes immediately.
+        const storing = cache.put(key, response.clone());
+        event.waitUntil(storing.catch(() => {}));
+        return response;
+      } catch {
+        // During updates also accept the previous service worker's good copy
+        // rather than return an empty XLSX that cannot be parsed.
+        const saved = await cache.match(key) || await caches.match(key);
+        return saved || new Response('Offline resource not available', {
+          status: 504, statusText: 'Offline'
+        });
+      }
+    })());
     return;
   }
 
