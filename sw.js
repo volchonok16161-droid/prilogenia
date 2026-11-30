@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v27';
+const CACHE_VERSION = 'checklist-cache-v28';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -44,7 +44,7 @@ self.addEventListener('install', (event) => {
           await cache.put(url, resp);
         } catch (error) {
           const previous = await caches.match(url);
-          if (!previous) throw new Error('Не удалось подготовить ExcelJS для офлайн-работы');
+          if (!previous) { console.warn('Не удалось кэшировать библиотеку: '+url); return; }
           await cache.put(url, previous);
         }
       }));
