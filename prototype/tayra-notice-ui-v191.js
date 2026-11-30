@@ -58,8 +58,12 @@ export function ensureTayraDialog(doc=document){
   '<input id="tmhTayraTemplateInput" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">'+
   '<p id="tmhTayraTemplateStatus" class="tmh-signer-title">Для точного совпадения с оригиналом загрузите Word-образец.</p></div>'+
   ''+
+  '<div class="tmh-template-picker"><label>Регистрационный номер <input id="tmhTayraRegNumber" placeholder="Не присвоен" style="width:100%;padding:8px;box-sizing:border-box"></label>'+
+  '<label>Дата регистрации <input id="tmhTayraRegDate" type="date" style="width:100%;padding:8px;box-sizing:border-box"></label>'+
+  '<label>Дата ввода в эксплуатацию <input id="tmhTayraCommissioning" type="date" style="width:100%;padding:8px;box-sizing:border-box"></label></div>'+
   '<div id="tmhTayraMissing" class="tmh-missing"></div>'+
-  '<iframe id="tmhTayraPreview" title="Предварительный просмотр уведомления"></iframe></div>'+
+  '<p style="font:13px system-ui;color:#576d7f">Ниже — текстовый проект. Оригинальные шрифты, логотип, жёлтые выделения и расположение подписи сохраняются только в скачанном Word-файле по эталону № 3920.</p>'+
+  '<iframe id="tmhTayraPreview" title="Текстовый проект уведомления"></iframe></div>'+
   '<footer class="tmh-dialog-actions"><button type="button" class="tmh-primary" id="tmhTayraPrint">Печать / PDF</button>'+
   '<button type="button" id="tmhTayraDownload">Скачать Word (.docx)</button>'+
   '<button type="button" id="tmhTayraCancel">Закрыть</button></footer></div>';
@@ -175,8 +179,8 @@ export function mountTayraNotice(){
     const formatDate=/^\d{4}-\d{2}-\d{2}$/.test(date)?date.slice(8)+"."+date.slice(5,7)+"."+date.slice(0,4):date;
     const rendered=buildTayraNotice({
       general:{...general,date:formatDate},cases,
-      commissioningDate:commissioning.date,signer,
-      registrationNumber:"",registrationDate:""
+      commissioningDate:(()=>{const v=byId("tmhTayraCommissioning").value;return v?v.slice(8)+"."+v.slice(5,7)+"."+v.slice(0,4):commissioning.date;})(),signer,
+      registrationNumber:byId("tmhTayraRegNumber").value.trim(),registrationDate:(()=>{const v=byId("tmhTayraRegDate").value;return v?/^\d{4}-\d{2}-\d{2}$/.test(v)?v.slice(8)+"."+v.slice(5,7)+"."+v.slice(0,4):v:"";})()
     });
     lastDocument=rendered.html;
     lastFields=rendered.fields;
@@ -186,6 +190,9 @@ export function mountTayraNotice(){
     preview.srcdoc=lastDocument;
    };
    select.onchange=refresh;
+   for(const name of ["tmhTayraRegNumber","tmhTayraRegDate","tmhTayraCommissioning"])byId(name).oninput=refresh;
+   byId("tmhTayraRegNumber").value="";byId("tmhTayraRegDate").value="";
+   byId("tmhTayraCommissioning").value=/^\d{2}\.\d{2}\.\d{4}$/.test(commissioning.date||"")?commissioning.date.slice(6)+"-"+commissioning.date.slice(3,5)+"-"+commissioning.date.slice(0,2):"";
    refresh();
    try{
     originalTemplate=await loadOriginalWordTemplate();
