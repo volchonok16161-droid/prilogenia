@@ -1,13 +1,12 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v28';
+const CACHE_VERSION = 'checklist-cache-v26';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
 const APP_SHELL = [
   './',
   './index.html',
-  './notice-3920.js',
   './instruction.html',
   './zona_riska.xlsx',
   './oborudovanie.json',
@@ -25,8 +24,7 @@ const APP_SHELL = [
 // Кэшируются здесь же при установке — если в момент установки есть интернет,
 // то Excel-экспорт будет работать и офлайн.
 const CDN_LIBS = [
-  'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
-  'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
+  'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -44,7 +42,7 @@ self.addEventListener('install', (event) => {
           await cache.put(url, resp);
         } catch (error) {
           const previous = await caches.match(url);
-          if (!previous) { console.warn('Не удалось кэшировать библиотеку: '+url); return; }
+          if (!previous) throw new Error('Не удалось подготовить ExcelJS для офлайн-работы');
           await cache.put(url, previous);
         }
       }));
