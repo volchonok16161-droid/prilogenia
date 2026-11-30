@@ -1,4 +1,5 @@
 import { buildTayraNotice, lookupCommissioning, listNoticeSigners } from "./tayra-notice-template-v189.js";
+import { buildTayraWordDocx } from "./tayra-notice-word.js";
 
 const TAYRA_NAME="ООО НЭМЗ «Тайра»";
 export function matchingTayraLeaks(cases){
@@ -54,7 +55,7 @@ export function ensureTayraDialog(doc=document){
   '<div id="tmhTayraMissing" class="tmh-missing"></div>'+
   '<iframe id="tmhTayraPreview" title="Предварительный просмотр уведомления"></iframe></div>'+
   '<footer class="tmh-dialog-actions"><button type="button" class="tmh-primary" id="tmhTayraPrint">Печать / PDF</button>'+
-  '<button type="button" id="tmhTayraDownload">Скачать HTML</button>'+
+  '<button type="button" id="tmhTayraDownload">Скачать Word (.docx)</button>'+
   '<button type="button" id="tmhTayraCancel">Закрыть</button></footer></div>';
  doc.body.appendChild(dialog);
  return dialog;
@@ -83,6 +84,7 @@ export function mountTayraNotice(){
  window.__TMH_UPDATE_TAYRA_NOTICE__=update;
  update();
  let lastDocument="";
+ let lastFields=null;
  const dialog=ensureTayraDialog();
  const byId=id=>dialog.querySelector("#"+id);
  const select=byId("tmhTayraSignerSelect"),preview=byId("tmhTayraPreview");
@@ -107,11 +109,11 @@ export function mountTayraNotice(){
   }catch(e){window.alert("Печать недоступна: "+String(e.message||e)+". Скачайте HTML и распечатайте его из браузера.");}
  });
  byId("tmhTayraDownload").addEventListener("click",()=>{
-  if(!lastDocument)return;
-  const blob=new Blob([lastDocument],{type:"text/html;charset=utf-8"});
+  if(!lastFields)return;
+  const blob=buildTayraWordDocx(lastFields);
   const url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;
-  a.download="Уведомление_БЦВ_ТАЙРА_проект.html";
+  a.download="Уведомление_БЦВ_ТАЙРА_проект.docx";
   document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
  });
@@ -152,6 +154,7 @@ export function mountTayraNotice(){
       registrationNumber:"",registrationDate:""
     });
     lastDocument=rendered.html;
+    lastFields=rendered.fields;
     missing.textContent=rendered.missing.length?
       "Нужно дополнить: "+rendered.missing.join(", ")+". Это проект, не подписанный документ.":
       "Проект готов для проверки реквизитов и регистрации. Документ не подписан.";
