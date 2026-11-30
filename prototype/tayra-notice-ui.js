@@ -1,3 +1,22 @@
+import { buildTayraNotice, lookupCommissioning, listNoticeSigners } from "./tayra-notice-template.js";
+
+const TAYRA_NAME="ООО НЭМЗ «Тайра»";
+export function matchingTayraLeaks(cases){
+ return (Array.isArray(cases)?cases:[]).filter(x=>x&&
+  x.manufacturer===TAYRA_NAME&&(x.seal==="Нет"||x.shaft==="Нет"));
+}
+export function noticeReadiness(cases,stats){
+ const matching=matchingTayraLeaks(cases);
+ const percent=Number(stats?.percent)||0;
+ return {
+  visible:matching.length>0,
+  enabled:matching.length>0&&percent===100,
+  count:matching.length,
+  defects:matching.reduce((n,x)=>n+(x.seal==="Нет"?1:0)+(x.shaft==="Нет"?1:0),0),
+  percent
+ };
+}
+
 export function ensureTayraDialog(doc=document){
  let dialog=doc.getElementById("tmhTayraDialog");
  if(dialog)return dialog;
