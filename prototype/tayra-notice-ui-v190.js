@@ -111,7 +111,7 @@ export function mountTayraNotice(){
   const file=templateInput.files?.[0];
   if(!file)return;
   try{
-   if(!/\\.docx$/i.test(file.name))throw new Error("Выберите именно .docx, не старый .doc");
+   if(!/\.docx$/i.test(file.name))throw new Error("Выберите именно .docx, не старый .doc");
    if(file.size>5*1024*1024)throw new Error("Файл шаблона слишком большой (максимум 5 МБ)");
    const bytes=new Uint8Array(await file.arrayBuffer());
    const JSZipCtor=await ensureLocalJSZip();
