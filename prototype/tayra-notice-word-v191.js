@@ -234,7 +234,11 @@ async function embeddedOfficialTemplate(){
  const binary=atob(text),bytes=new Uint8Array(binary.length);
  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
  const buffer=bytes.buffer;
- await saveOriginalWordTemplate(buffer);
+ const entries=await readDocxZip(buffer);
+ const documentPart=entries.find(x=>x[0]==="word/document.xml");
+ fillOriginalWordXml(new TextDecoder().decode(documentPart[1]),{});
+ try{await saveOriginalWordTemplate(buffer);}
+ catch(error){console.warn("Эталон Word проверен, но локальный кэш недоступен",error);}
  return buffer;
 }
 export async function loadOriginalWordTemplate(){
