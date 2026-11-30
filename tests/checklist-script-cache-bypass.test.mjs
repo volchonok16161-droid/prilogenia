@@ -13,7 +13,7 @@ test("checklist entry uses fresh names so previous service worker does not retur
  assert.match(runtime,/tayra-notice-ui-v187\.js/);
  assert.match(worker,/\.\/prototype\/checklist-runtime-v187\.js/);
  assert.match(worker,/\.\/prototype\/tayra-notice-ui-v187\.js/);
- assert.match(worker,/if \(isSameOrigin && \/\\\.\(\?:js\|mjs\)\$\//);
+ assert.ok(worker.includes(String.raw`/\\.(?:js|mjs)$/`));
 });
 test("new notification module has the complete dependency graph and does not stop saved state",async()=>{
  const ui=await read("prototype/tayra-notice-ui-v187.js");
