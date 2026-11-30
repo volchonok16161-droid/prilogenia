@@ -29,9 +29,21 @@ if(typeof source!=='string'||!source||source.indexOf('id="tmhCloudBackupBtn"')!=
 var footbar='<div class="footbar">';
 if(source.indexOf(footbar)===-1)return source;
 source=source.replace(footbar,footbar+'\n<button class="btn" id="tmhCloudBackupBtn" type="button">☁️ Сохранить в облако</button>\n<button class="btn" id="tmhCloudRestoreBtn" type="button">☁️ Восстановить из облака</button>\n<button class="btn" id="tmhActCopyUploadBtn" type="button" title="После формирования акта приложите подписанную копию">📎 Приложить подписанный акт</button>\n<input id="tmhActCopyFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>');
+if(mode==='k_mw4vcb4e')source=source.replace('id="tmhActCopyUploadBtn"','id="tmhActCopyUploadBtn"').replace('<input id="tmhActCopyFile"', '<button class="btn" id="tmhTayraNoticeBtn" type="button">📄 Сформировать уведомление «ТАЙРА»</button>\\n<input id="tmhActCopyFile"');
 var bridge=`<script>
 (function(){
   try {
+    window.__TMH_GET_TAYRA_CASES__=function(){
+      var result=[],found=Array.isArray(EQUIPMENT)?EQUIPMENT.find(function(x){return x.id==='c_mw4vsicv';}):null;
+      if(!found||typeof found.instances!=='function')return result;
+      found.instances().forEach(function(inst,index){
+        var selected=STATE.selectedSections||[];
+        if(selected.length&&selected.indexOf(inst.section)<0)return;
+        var iid=instId(found.id,inst,index);
+        result.push({manufacturer:getVal(iid,'f1'),seal:getVal(iid,'f2'),shaft:getVal(iid,'f3'),
+          section:inst.section,block:inst.block||inst.group||inst.sub||''});
+      });return result;
+    };
     window.__TMH_MARK_ACT_PREPARED__=function(metadata){
       if(window.__TMH_DEVELOPER_PREVIEW__)return;
       STATE.__tmhWorkflow=STATE.__tmhWorkflow||{};
@@ -135,6 +147,8 @@ import { createChecklistCloudRestore } from './prototype/supabase-cloud-restore.
 import { createChecklistPhotoSync } from './prototype/supabase-cloud-photos.js';
 import { uploadActFromChecklist } from './prototype/checklist-act-in-checklist.js';
 import { inspectActForExcel } from './prototype/checklist-act-excel-status.js';
+import { mountTayraNotice } from './prototype/tayra-notice-ui.js';
+mountTayraNotice();
 window.__TMH_INSPECT_ACT_FOR_EXCEL__=()=>inspectActForExcel({getContext:window.__TMH_GET_CLOUD_BACKUP_CONTEXT,getApi:async()=>window.TMHAuthReady?await window.TMHAuthReady:window.TMHAuth,storage:window.localStorage});
 const restoreButton=document.getElementById('tmhCloudRestoreBtn');
 const __autoOpenChecklistId=(function(){try{return new URLSearchParams(window.location.search).get('openChecklist');}catch(e){return null;}})();
