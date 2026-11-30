@@ -34,7 +34,8 @@ function status(){const st=details();if(!st)return false;let tayra=false,bad=fal
 function collectDefects(st){const list=[];Object.entries(st?.values||{}).forEach(([iid,fields])=>{if(!fields||typeof fields!=='object')return;const entries=Object.entries(fields).filter(([k,v])=>!/photo|фото/i.test(k)&&typeof v==='string');const related=/тайра|tayra|бцв/i.test(iid)||entries.some(([k,v])=>/тайра|tayra|бцв/i.test(k+' '+v));if(!related)return;entries.forEach(([name,v])=>{if(/^(nok|нет|не соответствует)$/i.test(v))list.push(iid+': '+name+' — '+v);});});return list.join('; ');}
 function field(root,id){return root.querySelector('[data-n3920-field="'+id+'"]');}
 function alertError(msg){document.getElementById('tmhN3920Error').textContent=msg;}
-function modal(open){document.getElementById('tmhN3920Modal').style.display=open?'flex':'none';}
+let legacyNotice=null;
+function modal(open){document.getElementById('tmhN3920Modal').style.display=open?'flex':'none';if(!open&&legacyNotice){legacyNotice.style.display='none';legacyNotice=null;}}
 async function openForm(){
  const st=details();if(!st){alert('Нет данных чек-листа. Откройте заполненный чек-лист.');return;}
  const g=st.general||{},root=document.getElementById('tmhN3920Modal');
@@ -148,13 +149,54 @@ function setup(){
      try{
        const child=frame.contentDocument;if(!child||child.__tmhNotice3920Hooked)return;
        child.addEventListener('click',handleClick,true);child.__tmhNotice3920Hooked=true;
+       child.addEventListener('change',function(e){
+         const t=e.target;if(t?.type!=='file'||!t.files?.length)return;
+         const box=t.closest('section,article,.card,[role="dialog"],[class*="modal"]')||t.parentElement?.parentElement;
+         if(box&&/исходный word-шаблон/i.test(box.textContent||'')){
+           e.preventDefault();e.stopImmediatePropagation();
+           alert('Загружать шаблон в старую форму не требуется. Используйте кнопку формирования уведомления по эталону № 3920.');
+         }
+       },true);
      }catch(e){/* cross-origin: no access */ }
    });
  }
+ /* Если старая форма уже открылась, перехватываем её независимо от
+    внутренних кнопок. Это устраняет ошибочный контроль расширения .docx. */
+ let scanning=false;
+ function interceptLegacy(doc){
+   if(scanning)return;
+   scanning=true;
+   try{
+     if(document.getElementById('tmhN3920Modal')?.style.display==='flex')return;
+     const nodes=Array.from(doc.querySelectorAll('h1,h2,h3,[class*="modal-title"],[class*="dialog-title"]'));
+     const heading=nodes.find(el=>/уведомление\s+бцв\s*[«"']?тайра/i.test(el.textContent||''));
+     if(!heading)return;
+     let host=heading.closest('[role="dialog"],dialog,[class*="modal"],[class*="overlay"]');
+     if(!host)host=heading.parentElement?.parentElement;
+     if(!host||host.style.display==='none')return;
+     const preview=host.textContent||'';
+     if(!/исходный word-шаблон/i.test(preview)||!/скачать word/i.test(preview))return;
+     legacyNotice=host;
+     host.style.display='none';
+     window.__TMH_NOTICE_SOURCE_WINDOW=doc.defaultView||window;
+     openForm().catch(err=>alertError(err.message));
+   }finally{scanning=false;}
+ }
+ let scheduled=false;
+ function scan(){
+   if(scheduled)return;scheduled=true;
+   queueMicrotask(()=>{
+     scheduled=false;
+     watchFrames();
+     interceptLegacy(document);
+     document.querySelectorAll('iframe').forEach(f=>{try{if(f.contentDocument)interceptLegacy(f.contentDocument);}catch(e){}});
+   });
+ }
  watchFrames();
- const observer=new MutationObserver(watchFrames);
- observer.observe(document.documentElement,{childList:true,subtree:true});
- document.querySelectorAll('iframe').forEach(frame=>frame.addEventListener('load',watchFrames));
+ const observer=new MutationObserver(scan);
+ observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+ document.querySelectorAll('iframe').forEach(frame=>frame.addEventListener('load',scan));
+ scan();
  /* Старая кнопка может отрисовываться динамически после открытия чек-листа. */
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
