@@ -29,7 +29,7 @@ test("Tayra defect descriptions are produced per block and only for negative ans
  assert.match(notice.html,/следы течи воды по уплотнениям/);
  assert.match(notice.html,/следы течи воды в месте сочленения вала/);
  assert.doesNotMatch(notice.html,/ЗАО «МЫС»/);
- assert.match(notice.html,/ПРОЕКТ УВЕДОМЛЕНИЯ/);
+ assert.match(notice.html,/Проект уведомления/);
  assert.ok(notice.missing.includes("регистрационный номер"));
  assert.ok(notice.missing.includes("дата регистрации"));
  assert.equal(notice.ready,false);
