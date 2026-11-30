@@ -104,6 +104,20 @@ function setup(){
   el.style.cssText='display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:7px';wrap.append(el);holder.append(wrap);
  });
  document.querySelectorAll('[data-n3920-close]').forEach(x=>x.addEventListener('click',()=>modal(false)));
+ document.getElementById('tmhN3920Template').addEventListener('change',async function(){
+   const f=this.files?.[0];if(!f)return;
+   try{
+     if(!/\.docx$/i.test(f.name))throw Error('Нужен файл .docx. Старый .doc не поддерживается.');
+     if(typeof JSZip==='undefined')throw Error('Библиотека Word пока не загрузилась; обновите страницу.');
+     const bytes=await f.arrayBuffer();const zip=await JSZip.loadAsync(bytes);
+     if(!zip.file('word/document.xml'))throw Error('Невозможно прочитать DOCX.');
+     const xml=await zip.file('word/document.xml').async('string');
+     if(!xml.includes('3920')||!xml.includes('25.11.2026'))throw Error('Выберите оригинальный эталон № 3920 от 25.11.2026.');
+     await remember(bytes);
+     document.getElementById('tmhN3920TemplateStatus').textContent='✓ Эталон № 3920 сохранён. Повторно загружать его не потребуется.';
+     alertError('');
+   }catch(e){this.value='';alertError(e.message||'Ошибка загрузки эталона');}
+ });
  document.getElementById('tmhN3920Generate').addEventListener('click',generate);
  /* Существующий синий блок «Уведомление по БЦВ ТАЙРА» имеет приоритет.
     Перехватываем только его кнопку, не меняя дизайн и логику показa блока. */
