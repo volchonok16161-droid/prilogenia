@@ -653,7 +653,7 @@ async function main() {
     const statsHook = "function updateStats(){const stats=computeStats();";
     if (source.split(statsHook).length !== 2) throw new Error("Native act readiness hook unavailable");
     source = source.replace(statsHook,
-      ACT_READY_UPDATE + "\nfunction updateStats(){const stats=computeStats();__tmhSyncActReady(stats);if(typeof window.__TMH_UPDATE_TAYRA_NOTICE__==='function')window.__TMH_UPDATE_TAYRA_NOTICE__(stats);");
+      ACT_READY_UPDATE + "\nfunction updateStats(){const stats=computeStats();__tmhSyncActReady(stats);try{if(typeof window.__TMH_UPDATE_TAYRA_NOTICE__==='function')window.__TMH_UPDATE_TAYRA_NOTICE__(stats);}catch(error){console.warn('Tayra notice update failed; checklist remains available',error);}");
     const headIndex = __tmhFindDocumentHeadClose(source);
     if (headIndex >= 0) source = source.slice(0,headIndex) +
       '<style id="tmhActReadyStyles">' + ACT_READY_STYLE + '</style>' + source.slice(headIndex);
