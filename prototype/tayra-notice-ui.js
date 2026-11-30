@@ -126,7 +126,7 @@ export function mountTayraNotice(){
     const signer=signers[Number(select.value)]||signers[0];
     signerTitle.textContent=signer.title+(signer.organization?" · "+signer.organization:"");
     const date=String(general.date||"").trim();
-    const formatDate=/^\\d{4}-\\d{2}-\\d{2}$/.test(date)?date.slice(8)+"."+date.slice(5,7)+"."+date.slice(0,4):date;
+    const formatDate=/^\d{4}-\d{2}-\d{2}$/.test(date)?date.slice(8)+"."+date.slice(5,7)+"."+date.slice(0,4):date;
     const rendered=buildTayraNotice({
       general:{...general,date:formatDate},cases,
       commissioningDate:commissioning.date,signer,
