@@ -21,7 +21,12 @@ const INPUTS=[
 function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 async function remember(bytes){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(bytes,KEY);t.oncomplete=()=>{d.close();resolve();};t.onerror=()=>{d.close();reject(t.error);};});}
 async function restore(){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction(STORE);const r=t.objectStore(STORE).get(KEY);r.onsuccess=()=>{d.close();resolve(r.result);};r.onerror=()=>{d.close();reject(r.error);};});}
-function details(){try{const cloud=window.__TMH_GET_NATIVE_CLOUD_BACKUP_CONTEXT?.();if(cloud?.state)return cloud.state;if(typeof STATE!=='undefined'&&STATE)return STATE;return null;}catch(e){return null;}}
+function details(){try{
+ const source=window.__TMH_NOTICE_SOURCE_WINDOW||window;
+ const cloud=source.__TMH_GET_NATIVE_CLOUD_BACKUP_CONTEXT?.();if(cloud?.state)return cloud.state;
+ if(source===window&&typeof STATE!=='undefined'&&STATE)return STATE;
+ return null;
+ }catch(e){return null;}}
 function value(s){return String(s??'').trim();}
 function dmy(s){s=value(s);if(/^\d{4}-\d\d-\d\d$/.test(s))return s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4);return s;}
 function iso(s){s=value(s);if(/^\d\d\.\d\d\.\d{4}$/.test(s))return s.slice(6)+'-'+s.slice(3,5)+'-'+s.slice(0,2);return s;}
@@ -113,13 +118,29 @@ function setup(){
    }
    return null;
  }
- /* Захват события до старого генератора, чтобы не создавать два файла. */
- document.addEventListener('click',function(e){
+ /* Захват до старого генератора, в том числе во встроенном iframe. */
+ function handleClick(e){
    const el=e.target.closest?.('button,[role="button"]');
-   if(!el||!(/сформировать\s+уведомление/i.test(el.textContent||''))||!(el===existingButton()||/бцв|тайра/i.test(el.closest('section,article,.card,[class*=notice],[class*=notification]')?.textContent||'')))return;
+   if(!el||!/сформировать\s+уведомление/i.test(el.textContent||''))return;
+   const card=el.closest('section,article,.card,[class*=notice],[class*=notification]')||el.parentElement?.parentElement;
+   if(!card||!/бцв|тайра/i.test(card.textContent||''))return;
    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   window.__TMH_NOTICE_SOURCE_WINDOW=e.view||window;
    openForm().catch(err=>alertError(err.message));
- },true);
+ }
+ document.addEventListener('click',handleClick,true);
+ function watchFrames(){
+   document.querySelectorAll('iframe').forEach(frame=>{
+     try{
+       const child=frame.contentDocument;if(!child||child.__tmhNotice3920Hooked)return;
+       child.addEventListener('click',handleClick,true);child.__tmhNotice3920Hooked=true;
+     }catch(e){/* cross-origin: no access */ }
+   });
+ }
+ watchFrames();
+ const observer=new MutationObserver(watchFrames);
+ observer.observe(document.documentElement,{childList:true,subtree:true});
+ document.querySelectorAll('iframe').forEach(frame=>frame.addEventListener('load',watchFrames));
  /* Старая кнопка может отрисовываться динамически после открытия чек-листа. */
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
