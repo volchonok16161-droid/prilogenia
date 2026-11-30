@@ -54,9 +54,8 @@ export function ensureTayraDialog(doc=document){
   '<div class="tmh-dialog-content"><label for="tmhTayraSignerSelect">Подписант уведомления</label>'+
   '<select id="tmhTayraSignerSelect"></select>'+
   '<p id="tmhTayraSignerTitle" class="tmh-signer-title"></p>'+
-  '<div class="tmh-template-picker"><label for="tmhTayraTemplateInput">Исходный Word-шаблон (загрузить один раз)</label>'+
-  '<input id="tmhTayraTemplateInput" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">'+
-  '<p id="tmhTayraTemplateStatus" class="tmh-signer-title">Для точного совпадения с оригиналом загрузите Word-образец.</p></div>'+
+  '<div class="tmh-template-picker"><strong>Эталон Word № 3920 от 25.11.2026</strong>'+
+  '<p id="tmhTayraTemplateStatus" class="tmh-signer-title">Подключаем встроенный оригинальный документ…</p></div>'+
   ''+
   '<div class="tmh-template-picker"><label>Регистрационный номер <input id="tmhTayraRegNumber" placeholder="Не присвоен" style="width:100%;padding:8px;box-sizing:border-box"></label>'+
   '<label>Дата регистрации <input id="tmhTayraRegDate" type="date" style="width:100%;padding:8px;box-sizing:border-box"></label>'+
@@ -64,8 +63,8 @@ export function ensureTayraDialog(doc=document){
   '<div id="tmhTayraMissing" class="tmh-missing"></div>'+
   '<p style="font:13px system-ui;color:#576d7f">Ниже — текстовый проект. Оригинальные шрифты, логотип, жёлтые выделения и расположение подписи сохраняются только в скачанном Word-файле по эталону № 3920.</p>'+
   '<iframe id="tmhTayraPreview" title="Текстовый проект уведомления"></iframe></div>'+
-  '<footer class="tmh-dialog-actions"><button type="button" class="tmh-primary" id="tmhTayraPrint">Печать / PDF</button>'+
-  '<button type="button" id="tmhTayraDownload">Скачать Word (.docx)</button>'+
+  '<footer class="tmh-dialog-actions"><button type="button" id="tmhTayraPrint" hidden>Печать / PDF</button>'+
+  '<button type="button" class="tmh-primary" id="tmhTayraDownload">Скачать Word (.docx)</button>'+
   '<button type="button" id="tmhTayraCancel">Закрыть</button></footer></div>';
  doc.body.appendChild(dialog);
  return dialog;
@@ -97,6 +96,8 @@ export function mountTayraNotice(){
  let lastFields=null;
  let originalTemplate=null;
  const dialog=ensureTayraDialog();
+ // Download the small embedded official template once and retain it for offline use.
+ loadOriginalWordTemplate().catch(error=>console.warn("Word № 3920 not cached yet",error));
  const byId=id=>dialog.querySelector("#"+id);
  const select=byId("tmhTayraSignerSelect"),preview=byId("tmhTayraPreview");
  const missing=byId("tmhTayraMissing"),signerTitle=byId("tmhTayraSignerTitle");
@@ -119,20 +120,8 @@ export function mountTayraNotice(){
    printWindow.print();
   }catch(e){window.alert("Печать недоступна: "+String(e.message||e)+". Скачайте HTML и распечатайте его из браузера.");}
  });
- const templateInput=byId("tmhTayraTemplateInput"),templateStatus=byId("tmhTayraTemplateStatus");
- templateInput.addEventListener("change",async()=>{
-  const file=templateInput.files?.[0];
-  if(!file)return;
-  templateStatus.textContent="Проверяем и сохраняем исходный Word…";
-  try{
-   if(!/\.docx$/i.test(file.name))throw new Error("Нужен формат .docx. Исходный .doc сначала нужно преобразовать.");
-   const bytes=await file.arrayBuffer();
-   await saveOriginalWordTemplate(bytes);
-   originalTemplate=bytes;
-   templateStatus.textContent="✓ Исходный документ сохранён на устройстве. При скачивании сохранится его оформление, логотип и выделения.";
-  }catch(e){templateStatus.textContent="Ошибка шаблона: "+String(e.message||e);originalTemplate=null;}
- });
-  byId("tmhTayraDownload").addEventListener("click",async()=>{
+ const templateStatus=byId("tmhTayraTemplateStatus");
+   byId("tmhTayraDownload").addEventListener("click",async()=>{
   if(!lastFields)return;
   let blob;
   try{
@@ -196,8 +185,9 @@ export function mountTayraNotice(){
    refresh();
    try{
     originalTemplate=await loadOriginalWordTemplate();
-    templateStatus.textContent=originalTemplate?"✓ Исходный Word-шаблон сохранён. Логотип и оформление будут сохранены.":"Выберите исходный DOCX № 3920 один раз. Он сохранится в браузере.";
-   }catch(e){templateStatus.textContent="Шаблон не сохранён. Выберите исходный DOCX № 3920.";}
+    templateStatus.textContent=originalTemplate?"✓ Оригинал № 3920 загружен автоматически. Оформление ТМХ и выделения сохраняются.":"Не удалось загрузить встроенный шаблон Word.";
+    byId("tmhTayraDownload").disabled=!originalTemplate;
+   }catch(e){templateStatus.textContent="Не удалось загрузить встроенный Word. Проверьте подключение и повторно откройте форму: "+String(e.message||e);byId("tmhTayraDownload").disabled=true;}
 
    savedScroll=document.body.style.overflow;
    document.body.style.overflow="hidden";
