@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v175';
+const CACHE_VERSION = 'checklist-cache-v176';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -132,7 +132,8 @@ APP_SHELL_PATHS.add(new URL('./prototype/checklist/', self.location.href).pathna
 APP_SHELL_PATHS.add(new URL('./prototype/checklist', self.location.href).pathname);
 
 // Критический минимум: без этих двух URL приложение нельзя открыть офлайн.
-const REQUIRED_APP_SHELL = ['./', './index.html', './prototype/checklist/index.html'];
+const RISK_OFFLINE_FILES = ['./zona_riska.xlsx', './oborudovanie.json', './examples.json'];
+const REQUIRED_APP_SHELL = ['./', './index.html', './prototype/checklist/index.html', ...RISK_OFFLINE_FILES];
 // Остальные ресурсы загружаются независимо: один отсутствующий файл не отменяет
 // установку всего Service Worker. Ошибки сохраняются в диагностическом отчёте.
 const OPTIONAL_APP_SHELL = APP_SHELL.filter((path) => !REQUIRED_APP_SHELL.includes(path));
@@ -142,9 +143,16 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE_VERSION);
     const requiredResults = await Promise.allSettled(
       REQUIRED_APP_SHELL.map(async (path) => {
-        const response = await fetch(path, { cache: 'no-cache' });
-        if (!response.ok) throw new Error(path + ': HTTP ' + response.status);
-        await cache.put(path, response);
+        try {
+          const response = await fetch(path, { cache: 'no-cache' });
+          if (!response.ok) throw new Error(path + ': HTTP ' + response.status);
+          await cache.put(path, response);
+        } catch (error) {
+          // A working previous offline copy is better than a partial update.
+          const previous = await caches.match(path);
+          if (!previous || !previous.ok) throw error;
+          await cache.put(path, previous);
+        }
         return path;
       })
     );
@@ -174,10 +182,22 @@ self.addEventListener('install', (event) => {
       .filter(Boolean);
 
     const cdnResults = await Promise.allSettled(CDN_LIBS.map(async (url) => {
-      const response = await fetch(url, { mode: 'cors', cache: 'no-cache' });
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      await cache.put(url, response);
+      try {
+        const response = await fetch(url, { mode: 'cors', cache: 'no-cache' });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        await cache.put(url, response);
+      } catch (error) {
+        const previous = await caches.match(url);
+        if (!previous || !previous.ok) throw error;
+        await cache.put(url, previous);
+      }
     }));
+    // ExcelJS is needed to read the risk XLSX, so this part is mandatory.
+    // The Supabase ESM entry remains optional for already offline devices.
+    const excelUrl = CDN_LIBS[0];
+    if (!(await cache.match(excelUrl))) {
+      throw new Error('Не удалось подготовить ExcelJS для офлайн-зоны риска');
+    }
     const failedCdn = cdnResults
       .map((result, index) => result.status === 'rejected'
         ? { url: CDN_LIBS[index], error: String(result.reason) }
@@ -188,6 +208,8 @@ self.addEventListener('install', (event) => {
       version: CACHE_VERSION,
       checkedAt: new Date().toISOString(),
       requiredCached: REQUIRED_APP_SHELL,
+      riskOfflineReady: (await Promise.all([...RISK_OFFLINE_FILES, CDN_LIBS[0]].map(
+        (path) => cache.match(path)))).every(Boolean),
       optionalCached: (await Promise.all(OPTIONAL_APP_SHELL.map(async (path) =>
         (await cache.match(path)) ? path : null))).filter(Boolean),
       failedOptional,
@@ -305,10 +327,12 @@ self.addEventListener('fetch', (event) => {
         networkPromise.then((response) => ({ response })).catch((error) => ({ error })),
         new Promise((resolve) => setTimeout(() => resolve({ timeout: true }), timeoutMs))
       ]);
-      if (outcome.response) return outcome.response;
+      if (outcome.response && outcome.response.ok) return outcome.response;
       if (cached) return cached;
-      if (outcome.error) throw outcome.error;
-      return new Response('', { status: 504, statusText: 'Offline cache is not ready' });
+      // Do not return an empty XLSX/JSON body: callers would treat it as data.
+      return new Response('Offline resource not available', {
+        status: 504, statusText: 'Offline cache is not ready'
+      });
     })());
     return;
   }
