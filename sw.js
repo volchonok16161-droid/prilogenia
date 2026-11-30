@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v186';
+const CACHE_VERSION = 'checklist-cache-v187';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -375,6 +375,36 @@ self.addEventListener('fetch', (event) => {
           await caches.match('./index.html');
         if (cached) return cached;
         return new Response('Offline', { status: 503 });
+      }
+    })());
+    return;
+  }
+
+  // Executable scripts need the latest deployed version on a connected device.
+  // Cache-first for JS kept a broken Tayra notification module in old sessions,
+  // even after a fix had been deployed. Fall back to the saved JS when offline.
+  if (isSameOrigin && /\\.(?:js|mjs)$/.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_VERSION);
+      const cached = await caches.match(cacheRequest);
+      const network = fetch(req, { cache: 'no-store' }).then(async (response) => {
+        if (!response || !response.ok) throw new Error('JavaScript update unavailable');
+        const copy = response.clone();
+        event.waitUntil(cache.put(cacheRequest, copy).catch(() => {}));
+        return response;
+      });
+      // For active connections, avoid serving a cached broken module.
+      // Offline fallback is retained, and the timeout is bounded.
+      try {
+        return await Promise.race([
+          network,
+          new Promise((_, reject) => setTimeout(() => reject(new Error('Script update timeout')), cached ? 4000 : 8000))
+        ]);
+      } catch {
+        if (cached) return cached;
+        return new Response('JavaScript temporarily unavailable', {
+          status: 504, statusText: 'Offline'
+        });
       }
     })());
     return;
