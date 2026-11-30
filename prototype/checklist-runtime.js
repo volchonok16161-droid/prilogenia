@@ -29,7 +29,7 @@ if(typeof source!=='string'||!source||source.indexOf('id="tmhCloudBackupBtn"')!=
 var footbar='<div class="footbar">';
 if(source.indexOf(footbar)===-1)return source;
 source=source.replace(footbar,footbar+'\n<button class="btn" id="tmhCloudBackupBtn" type="button">☁️ Сохранить в облако</button>\n<button class="btn" id="tmhCloudRestoreBtn" type="button">☁️ Восстановить из облака</button>\n<button class="btn" id="tmhActCopyUploadBtn" type="button" title="После формирования акта приложите подписанную копию">📎 Приложить подписанный акт</button>\n<input id="tmhActCopyFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>');
-if(mode==='k_mw4vcb4e')source=source.replace('id="tmhActCopyUploadBtn"','id="tmhActCopyUploadBtn"').replace('<input id="tmhActCopyFile"', '<button class="btn" id="tmhTayraNoticeBtn" type="button">📄 Сформировать уведомление «ТАЙРА»</button>\\n<input id="tmhActCopyFile"');
+if(mode==='k_mw4vcb4e')source=source.replace('<input id="tmhActCopyFile"', '<button class="btn" id="tmhTayraNoticeBtn" type="button">📄 Сформировать уведомление «ТАЙРА»</button>\n<input id="tmhActCopyFile"');
 var bridge=`<script>
 (function(){
   try {
