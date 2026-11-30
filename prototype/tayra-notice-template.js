@@ -8,6 +8,12 @@ export const TAYRA_WORKBOOK_SHEETS = Object.freeze([
 ]);
 export function normLocomotive(value){return String(value??"").replace(/[\s\u00a0]/g,"").toUpperCase().replace(/Ё/g,"Е")}
 export function normalizeDate(value){
+ // Excel may store a date as a numeric serial rather than displayed text.
+ const numeric=typeof value==="number"?value:(typeof value==="string"&&/^\\d{5}$/.test(value.trim())?Number(value):NaN);
+ if(Number.isFinite(numeric)&&numeric>20000&&numeric<100000){
+  const d=new Date(Date.UTC(1899,11,30)+Math.round(numeric)*86400000);
+  return normalizeDate(String(d.getUTCDate()).padStart(2,"0")+"."+String(d.getUTCMonth()+1).padStart(2,"0")+"."+d.getUTCFullYear());
+ }
  const t=String(value??"").trim();
  const m=t.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
  if(m){const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));return d.getUTCFullYear()===+m[3]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[1]?t:"";}
