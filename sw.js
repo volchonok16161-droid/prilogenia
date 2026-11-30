@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v181';
+const CACHE_VERSION = 'checklist-cache-v182';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -47,6 +47,8 @@ const APP_SHELL = [
   './prototype/checklist-act-ready.js',
   './prototype/checklist-act-in-checklist.js',
   './prototype/checklist-act-excel-status.js',
+  './prototype/tayra-notice-template.js',
+  './prototype/tayra-notice-ui.js',
   './prototype/notification-runtime.js',
   './prototype/supabase-cloud-delete.js',
   './prototype/supabase-auth.js',
