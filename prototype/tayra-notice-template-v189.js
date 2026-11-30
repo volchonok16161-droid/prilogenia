@@ -114,5 +114,6 @@ export function buildTayraNotice({general={},cases=[],commissioningDate="",signe
  '<div class="signature-name">'+esc(chosen.name||"[ФИО подписанта]")+'</div></div>'+
  '<div class="executor">СОГО,<br>8 (86352) 9-20-53<br>П.С. Зражевский</div>'+
  '</main></body></html>';
- return {html:doc,missing,caseCount:notices.length,defects:grouped.length,signer:chosen,ready:missing.length===0};
+ return {html:doc,missing,caseCount:notices.length,defects:grouped.length,signer:chosen,ready:missing.length===0,
+  fields:{series:ser,number,site,mileage,observed,commissioningDate,defectText,signerName:chosen.name||'',signerTitle:chosen.title||'',registrationNumber,registrationDate}};
 }
