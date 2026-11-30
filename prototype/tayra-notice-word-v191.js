@@ -141,36 +141,49 @@ export async function readDocxZip(buffer){
  if(!entries.some(([name])=>name==="word/document.xml"))throw new Error("В файле отсутствует текст Word");
  return entries;
 }
-function replaceVisibleText(p,value){
- const runs=Array.from(p.childNodes).filter(x=>x.localName==="r");
- const texts=runs.flatMap(r=>Array.from(r.getElementsByTagNameNS(nsWord,"t")));
- if(!texts.length)throw new Error("Не найдено текстовое поле исходного Word");
- texts[0].textContent=value;
- texts[0].setAttribute("xml:space","preserve");
- for(const t of texts.slice(1))t.textContent="";
-}
 function paragraphText(p){return Array.from(p.getElementsByTagNameNS(nsWord,"t")).map(x=>x.textContent).join("")}
-export function fillOriginalWordXml(xml,fields){
+function setStyledRun(p,index,value){
+ const runs=Array.from(p.childNodes).filter(x=>x.localName==="r");
+ const run=runs[index],t=run?.getElementsByTagNameNS(nsWord,"t")[0];
+ if(!t)throw new Error("Эталон Word №3920 изменился: не найден фрагмент "+index);
+ t.textContent=value;
+ t.setAttribute("xml:space","preserve");
+ const extra=Array.from(run.getElementsByTagNameNS(nsWord,"t")).slice(1);
+ extra.forEach(x=>x.textContent="");
+}
+function firstParagraph(doc,prefix){
+ return Array.from(doc.getElementsByTagNameNS(nsWord,"p")).find(p=>paragraphText(p).trim().startsWith(prefix));
+}
+export function fillOriginalWordXml(xml,fields={}){
  const doc=new DOMParser().parseFromString(xml,"application/xml");
- if(doc.getElementsByTagName("parsererror").length)throw new Error("Не удалось прочитать структуру Word");
- const paragraphs=Array.from(doc.getElementsByTagNameNS(nsWord,"p"));
- const find=(prefix)=>paragraphs.find(p=>paragraphText(p).trim().startsWith(prefix));
- const header=find("Уведомление №"),first=find("Сообщаю Вам, что"),second=find("Согласно договору поставки"),
-  signature=find("В.В. Марченко"),role=find("Начальник службы обеспечения");
- if(![header,first,second,signature,role].every(Boolean))throw new Error("Шаблон отличается от предоставленного уведомления № 3920");
- const observed=fields.observed||"[дата осмотра]",place=fields.site||"[место осмотра]";
- replaceVisibleText(header,"Уведомление № "+(fields.registrationNumber||"________")+" от "+(fields.registrationDate||"__.__.____"));
- const body='Сообщаю Вам, что в сутках '+observed+' года при проведении планового вида обслуживания в '+place+
- ' на электровозе '+(fields.series||"[серия]")+' № '+(fields.number||"[номер]")+
- ' с датой ввода в эксплуатацию '+(fields.commissioningDate||"[дата ввода]")+
- ' и пробегом на момент осмотра '+(fields.mileage||"[пробег]")+' км., '+(fields.defectText||"[описание неисправности]")+'.';
- replaceVisibleText(first,body);
- // Preserve highlight, font and layout in the second paragraph by changing only the depot text.
+ if(doc.getElementsByTagName("parsererror").length)throw new Error("Ошибка XML исходного Word");
+ const title=firstParagraph(doc,"Уведомление №"),first=firstParagraph(doc,"Сообщаю Вам, что"),
+ second=firstParagraph(doc,"Согласно договору поставки"),
+ signature=firstParagraph(doc,"В.В. Марченко"),
+ role=firstParagraph(doc,"Начальник службы обеспечения");
+ if(![title,first,second,signature,role].every(Boolean)
+ || !paragraphText(title).includes("3920")
+ || !paragraphText(first).includes("СЛД-11 БОГОТОЛ-СИБ"))
+  throw new Error("Шаблон отличается от предоставленного эталона № 3920");
+ const place=fields.site||"[место осмотра]";
+ const headerRun=Array.from(title.childNodes).filter(x=>x.localName==="r");
+ if(headerRun.length<2)throw new Error("Некорректная структура заголовка эталона");
+ setStyledRun(title,1,"№ "+(fields.registrationNumber||"________")+" от "+(fields.registrationDate||"__.__.____"));
+ // Меняем строго текст внутри исходных выделенных сегментов, не перенося
+ // оформление на другие абзацы и не уничтожая изображение TMX.
+ setStyledRun(first,1,(fields.observed||"[дата осмотра]")+" года");
+ setStyledRun(first,3,place+" на электровозе "+(fields.series||"[серия]")+" № "+(fields.number||"[номер]"));
+ setStyledRun(first,5,fields.commissioningDate||"[дата ввода]");
+ setStyledRun(first,7,(fields.mileage||"[пробег]")+" км.");
+ setStyledRun(first,9,fields.defectText||"[описание неисправности]");
+ setStyledRun(first,10,"");
+ setStyledRun(first,11,"");
  const t=Array.from(second.getElementsByTagNameNS(nsWord,"t"));
- const depotRun=t.find(x=>x.textContent.trim().includes("СЛД-11 БОГОТОЛ-СИБ"));
- if(depotRun)depotRun.textContent=depotRun.textContent.replace("СЛД-11 БОГОТОЛ-СИБ",place);
- replaceVisibleText(signature,fields.signerName||"[ФИО подписанта]");
- replaceVisibleText(role,fields.signerTitle||"[должность подписанта]");
+ const depotRun=t.find(x=>x.textContent.includes("СЛД-11 БОГОТОЛ-СИБ"));
+ if(!depotRun)throw new Error("Не найдено депо в эталоне");
+ depotRun.textContent=depotRun.textContent.replace("СЛД-11 БОГОТОЛ-СИБ",place);
+ setStyledRun(signature,0,fields.signerName||"В.В. Марченко");
+ setStyledRun(role,0,fields.signerTitle||"Начальник службы обеспечения гарантийных обязательств");
  return new XMLSerializer().serializeToString(doc);
 }
 export async function fillOriginalWordDocx(buffer,fields){
