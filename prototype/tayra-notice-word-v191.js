@@ -194,7 +194,7 @@ export async function fillOriginalWordDocx(buffer,fields){
    [name,data]);
  return zipDocx(updated);
 }
-const storageName="tmh-notice-templates",storeName="documents",itemKey="tayra-bcv-original-docx";
+const storageName="tmh-notice-templates",storeName="documents",itemKey="tayra-bcv-original-docx-v3920-2";
 async function templateDB(){
  if(!globalThis.indexedDB)throw new Error("Хранилище шаблонов недоступно");
  return new Promise((resolve,reject)=>{
@@ -213,11 +213,45 @@ export async function saveOriginalWordTemplate(buffer){
   tx.objectStore(storeName).put(buffer,itemKey);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
  }finally{db.close()}
 }
+// The supplied official document №3920 is bundled as six small base64 assets.
+// Each section is verified against the original before decoding, so a partially
+// deployed file cannot result in a corrupted or visually different notice.
+const officialTemplatePartCount=6;
+const officialTemplateLength=18716;
+const officialTemplateHash=1624764708;
+let officialTemplatePromise=null;
+function officialHash(s){let hash=0;for(let i=0;i<s.length;i++)hash=(Math.imul(hash,33)+s.charCodeAt(i))>>>0;return hash;}
+async function embeddedOfficialTemplate(){
+ const parts=await Promise.all(Array.from({length:officialTemplatePartCount},async (_,i)=>{
+  const path="./tayra-3920-original.part"+String(i+1).padStart(2,"0")+".txt";
+  const response=await fetch(new URL(path,import.meta.url),{cache:"no-cache"});
+  if(!response.ok)throw new Error("Не загружена часть эталона Word №3920 ("+(i+1)+")");
+  return (await response.text()).trim();
+ }));
+ const text=parts.join("");
+ if(text.length!==officialTemplateLength||officialHash(text)!==officialTemplateHash)
+  throw new Error("Проверка целостности встроенного шаблона №3920 не пройдена");
+ const binary=atob(text),bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ const buffer=bytes.buffer;
+ await saveOriginalWordTemplate(buffer);
+ return buffer;
+}
 export async function loadOriginalWordTemplate(){
- const db=await templateDB();
- try{return await new Promise((resolve,reject)=>{
-  const request=db.transaction(storeName,"readonly").objectStore(storeName).get(itemKey);
-  request.onsuccess=()=>resolve(request.result||null);
-  request.onerror=()=>reject(request.error);
- })}finally{db.close()}
+ if(officialTemplatePromise)return officialTemplatePromise;
+ officialTemplatePromise=(async()=>{
+  try{
+   const db=await templateDB();
+   try{
+    const saved=await new Promise((resolve,reject)=>{
+     const req=db.transaction(storeName,"readonly").objectStore(storeName).get(itemKey);
+     req.onsuccess=()=>resolve(req.result||null);
+     req.onerror=()=>reject(req.error);
+    });
+    if(saved)return saved;
+   }finally{db.close();}
+  }catch(error){console.warn("Локальный кэш эталона недоступен",error);}
+  return embeddedOfficialTemplate();
+ })().catch(error=>{officialTemplatePromise=null;throw error;});
+ return officialTemplatePromise;
 }
