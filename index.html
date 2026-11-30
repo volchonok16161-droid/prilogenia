@@ -2738,7 +2738,11 @@ let newHtml=htmlContent;
 newHtml=newHtml.replace(/<script[^>]*>\s*(?:const\s+|var\s+|window\.)__EMBEDDED_(?:MODE|STATE)[\s\S]*?<\/script>\s*/g,'');
 const headClose='</head>';const hi=newHtml.indexOf(headClose);
 if(hi!==-1)newHtml=newHtml.slice(0,hi)+embeddedScript+newHtml.slice(hi);
-else{const bc='</body>';const bi=newHtml.indexOf(bc);if(bi!==-1)newHtml=newHtml.slice(0,bi)+embeddedScript+newHtml.slice(bi);}
+else{const bc='
+<!-- ТМХ: DOCX формируется только из эталона уведомления №3920 -->
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="./notice-3920.js"></script>
+</body>';const bi=newHtml.indexOf(bc);if(bi!==-1)newHtml=newHtml.slice(0,bi)+embeddedScript+newHtml.slice(bi);}
 const blob=new Blob([newHtml],{type:'text/html; charset=utf-8'});
 const url=URL.createObjectURL(blob);const a=document.createElement('a');
 const tv=STATE.general.type||'без_серии';const nv=STATE.general.number||'';
