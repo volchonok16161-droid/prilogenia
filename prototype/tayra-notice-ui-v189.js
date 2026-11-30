@@ -1,5 +1,5 @@
 import { buildTayraNotice, lookupCommissioning, listNoticeSigners } from "./tayra-notice-template-v189.js";
-import { buildTayraWordDocx } from "./tayra-notice-word.js";
+import { buildTayraWordDocx,fillOriginalWordDocx,saveOriginalWordTemplate,loadOriginalWordTemplate } from "./tayra-notice-word.js";
 
 const TAYRA_NAME="ООО НЭМЗ «Тайра»";
 export function matchingTayraLeaks(cases){
@@ -33,6 +33,8 @@ export function ensureTayraDialog(doc=document){
  #tmhTayraDialog label{display:block;font:600 14px/1.4 system-ui,sans-serif;margin:0 0 7px}
  #tmhTayraDialog select{display:block;width:100%;min-height:48px;padding:10px 12px;font:16px system-ui,sans-serif;background:#f1f7fc;color:#16324f;border:1px solid #a9c8dc;border-radius:10px}
  #tmhTayraDialog .tmh-signer-title{font:13px/1.45 system-ui,sans-serif;color:#4e6577;margin:8px 0 12px}
+ #tmhTayraDialog .tmh-template-picker{background:#f4f8fc;border:1px solid #d5e2ed;padding:12px;border-radius:10px;margin-bottom:12px}
+ #tmhTayraDialog .tmh-template-picker input{max-width:100%;font-size:13px}
  #tmhTayraDialog .tmh-missing{font:13px/1.5 system-ui,sans-serif;color:#70501c;background:#fff6e3;border-radius:9px;padding:10px;margin:12px 0}
  #tmhTayraDialog iframe{width:100%;height:min(53dvh,610px);border:1px solid #c5d5e0;border-radius:9px;background:#fff}
  #tmhTayraDialog .tmh-dialog-actions{display:flex;gap:9px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid #d5e2ed}
@@ -52,6 +54,10 @@ export function ensureTayraDialog(doc=document){
   '<div class="tmh-dialog-content"><label for="tmhTayraSignerSelect">Подписант уведомления</label>'+
   '<select id="tmhTayraSignerSelect"></select>'+
   '<p id="tmhTayraSignerTitle" class="tmh-signer-title"></p>'+
+  '<div class="tmh-template-picker"><label for="tmhTayraTemplateInput">Исходный Word-шаблон (загрузить один раз)</label>'+
+  '<input id="tmhTayraTemplateInput" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">'+
+  '<p id="tmhTayraTemplateStatus" class="tmh-signer-title">Для точного совпадения с оригиналом загрузите Word-образец.</p></div>'+
+  ''+
   '<div id="tmhTayraMissing" class="tmh-missing"></div>'+
   '<iframe id="tmhTayraPreview" title="Предварительный просмотр уведомления"></iframe></div>'+
   '<footer class="tmh-dialog-actions"><button type="button" class="tmh-primary" id="tmhTayraPrint">Печать / PDF</button>'+
@@ -85,6 +91,7 @@ export function mountTayraNotice(){
  update();
  let lastDocument="";
  let lastFields=null;
+ let originalTemplate=null;
  const dialog=ensureTayraDialog();
  const byId=id=>dialog.querySelector("#"+id);
  const select=byId("tmhTayraSignerSelect"),preview=byId("tmhTayraPreview");
@@ -108,9 +115,26 @@ export function mountTayraNotice(){
    printWindow.print();
   }catch(e){window.alert("Печать недоступна: "+String(e.message||e)+". Скачайте HTML и распечатайте его из браузера.");}
  });
- byId("tmhTayraDownload").addEventListener("click",()=>{
+ const templateInput=byId("tmhTayraTemplateInput"),templateStatus=byId("tmhTayraTemplateStatus");
+ templateInput.addEventListener("change",async()=>{
+  const file=templateInput.files?.[0];
+  if(!file)return;
+  templateStatus.textContent="Проверяем и сохраняем исходный Word…";
+  try{
+   if(!/\\.docx$/i.test(file.name))throw new Error("Нужен формат .docx. Исходный .doc сначала нужно преобразовать.");
+   const bytes=await file.arrayBuffer();
+   await saveOriginalWordTemplate(bytes);
+   originalTemplate=bytes;
+   templateStatus.textContent="✓ Исходный документ сохранён на устройстве. При скачивании сохранится его оформление, логотип и выделения.";
+  }catch(e){templateStatus.textContent="Ошибка шаблона: "+String(e.message||e);originalTemplate=null;}
+ });
+  byId("tmhTayraDownload").addEventListener("click",async()=>{
   if(!lastFields)return;
-  const blob=buildTayraWordDocx(lastFields);
+  let blob;
+  try{
+   const saved=originalTemplate||await loadOriginalWordTemplate();
+   blob=saved?await fillOriginalWordDocx(saved,lastFields):buildTayraWordDocx(lastFields);
+  }catch(e){window.alert("Не удалось сформировать Word: "+String(e?.message||e));return;}
   const url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;
   a.download="Уведомление_БЦВ_ТАЙРА_проект.docx";
@@ -162,6 +186,11 @@ export function mountTayraNotice(){
    };
    select.onchange=refresh;
    refresh();
+   try{
+    originalTemplate=await loadOriginalWordTemplate();
+    templateStatus.textContent=originalTemplate?"✓ Исходный Word-шаблон сохранён. Логотип и оформление будут сохранены.":"Для точного совпадения с оригиналом загрузите Word-образец (.docx) один раз.";
+   }catch(e){templateStatus.textContent="Нет сохранённого шаблона. Вы можете загрузить его здесь.";}
+
    savedScroll=document.body.style.overflow;
    document.body.style.overflow="hidden";
    dialog.hidden=false;
