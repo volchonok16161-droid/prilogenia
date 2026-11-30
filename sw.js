@@ -383,7 +383,7 @@ self.addEventListener('fetch', (event) => {
   // Executable scripts need the latest deployed version on a connected device.
   // Cache-first for JS kept a broken Tayra notification module in old sessions,
   // even after a fix had been deployed. Fall back to the saved JS when offline.
-  if (isSameOrigin && /\\.(?:js|mjs)$/.test(url.pathname)) {
+  if (isSameOrigin && /\.(?:js|mjs)$/.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_VERSION);
       const cached = await caches.match(cacheRequest);
