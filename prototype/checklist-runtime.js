@@ -29,7 +29,29 @@ if(typeof source!=='string'||!source||source.indexOf('id="tmhCloudBackupBtn"')!=
 var footbar='<div class="footbar">';
 if(source.indexOf(footbar)===-1)return source;
 source=source.replace(footbar,footbar+'\n<button class="btn" id="tmhCloudBackupBtn" type="button">☁️ Сохранить в облако</button>\n<button class="btn" id="tmhCloudRestoreBtn" type="button">☁️ Восстановить из облака</button>\n<button class="btn" id="tmhActCopyUploadBtn" type="button" title="После формирования акта приложите подписанную копию">📎 Приложить подписанный акт</button>\n<input id="tmhActCopyFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>');
-if(mode==='k_mw4vcb4e')source=source.replace('<input id="tmhActCopyFile"', '<button class="btn" id="tmhTayraNoticeBtn" type="button">📄 Сформировать уведомление «ТАЙРА»</button>\n<input id="tmhActCopyFile"');
+if(mode==='k_mw4vcb4e'){
+  // Keep the worker's footer for save/export/act; the notification is contextual.
+  // Place its card next to the detected issues and hide it until a Tayra leak exists.
+  const riskAnchor='<div id="equipRoot"></div>';
+  if(source.split(riskAnchor).length!==2)throw new Error('Tayra notification card anchor unavailable');
+  const card='<section id="tmhTayraNoticePanel" hidden aria-live="polite">'+
+    '<div class="tmh-tayra-title">📄 Уведомление по БЦВ «ТАЙРА»</div>'+
+    '<div id="tmhTayraNoticeSummary" class="tmh-tayra-summary"></div>'+
+    '<button id="tmhTayraNoticeBtn" class="btn primary" type="button" disabled>Сформировать уведомление</button>'+
+    '<div id="tmhTayraNoticeProgress" class="tmh-tayra-progress"></div></section>';
+  source=source.replace(riskAnchor,card+riskAnchor);
+  const css='<style id="tmhTayraNoticeStyles">'+
+    '#tmhTayraNoticePanel[hidden]{display:none!important}'+
+    '#tmhTayraNoticePanel{margin:18px 0;padding:16px;border:1px solid #e4be6c;border-left:5px solid #d59b16;border-radius:14px;background:#fffaf0;color:#433514;box-shadow:0 4px 16px #775f2514}'+
+    '#tmhTayraNoticePanel .tmh-tayra-title{font-size:17px;font-weight:750;margin-bottom:8px}'+
+    '#tmhTayraNoticePanel .tmh-tayra-summary{font-size:14px;line-height:1.45;margin:0 0 12px}'+
+    '#tmhTayraNoticePanel #tmhTayraNoticeBtn{width:100%;min-height:48px;white-space:normal;font-size:15px}'+
+    '#tmhTayraNoticePanel #tmhTayraNoticeBtn:disabled{opacity:.55;cursor:not-allowed}'+
+    '#tmhTayraNoticePanel .tmh-tayra-progress{font-size:12px;margin-top:8px;color:#745b25}'+
+    '</style>';
+  const head=__tmhFindDocumentHeadClose(source);
+  if(head>=0)source=source.slice(0,head)+css+source.slice(head);
+}
 var bridge=`<script>
 (function(){
   try {
@@ -631,7 +653,7 @@ async function main() {
     const statsHook = "function updateStats(){const stats=computeStats();";
     if (source.split(statsHook).length !== 2) throw new Error("Native act readiness hook unavailable");
     source = source.replace(statsHook,
-      ACT_READY_UPDATE + "\nfunction updateStats(){const stats=computeStats();__tmhSyncActReady(stats);");
+      ACT_READY_UPDATE + "\nfunction updateStats(){const stats=computeStats();__tmhSyncActReady(stats);if(typeof window.__TMH_UPDATE_TAYRA_NOTICE__==='function')window.__TMH_UPDATE_TAYRA_NOTICE__(stats);");
     const headIndex = __tmhFindDocumentHeadClose(source);
     if (headIndex >= 0) source = source.slice(0,headIndex) +
       '<style id="tmhActReadyStyles">' + ACT_READY_STYLE + '</style>' + source.slice(headIndex);
