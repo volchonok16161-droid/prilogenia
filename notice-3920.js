@@ -21,7 +21,7 @@ const INPUTS=[
 function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 async function remember(bytes){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(bytes,KEY);t.oncomplete=()=>{d.close();resolve();};t.onerror=()=>{d.close();reject(t.error);};});}
 async function restore(){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction(STORE);const r=t.objectStore(STORE).get(KEY);r.onsuccess=()=>{d.close();resolve(r.result);};r.onerror=()=>{d.close();reject(r.error);};});}
-function details(){try{return window.__TMH_GET_NATIVE_CLOUD_BACKUP_CONTEXT?.().state||null;}catch(e){return null;}}
+function details(){try{const cloud=window.__TMH_GET_NATIVE_CLOUD_BACKUP_CONTEXT?.();if(cloud?.state)return cloud.state;if(typeof STATE!=='undefined'&&STATE)return STATE;return null;}catch(e){return null;}}
 function value(s){return String(s??'').trim();}
 function dmy(s){s=value(s);if(/^\d{4}-\d\d-\d\d$/.test(s))return s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4);return s;}
 function iso(s){s=value(s);if(/^\d\d\.\d\d\.\d{4}$/.test(s))return s.slice(6)+'-'+s.slice(3,5)+'-'+s.slice(0,2);return s;}
@@ -63,7 +63,7 @@ async function generate(){
   if(doc.getElementsByTagName('parsererror').length)throw Error('XML документа повреждён');
   const body=doc.getElementsByTagNameNS(wtag(),'body')[0];
   const ps=Array.from(body.childNodes).filter(n=>n.localName==='p'&&n.namespaceURI===wtag());
-  if(!pText(ps[0]).startsWith('Уведомление № 3920 от 25.11.2026')||!pText(ps[8]).startsWith('Сообщаю Вам, что в сутках 20.11.2026')||!pText(ps[9]).includes('СЛД-11 БОГОТОЛ-СИБ')||!zip.file('word/media/image1.png')&&!Object.keys(zip.files).some(x=>x.startsWith('word/media/')))throw Error('Выбран другой шаблон. Разрешён только оригинал № 3920.');
+  if(!pText(ps[0]).startsWith('Уведомление № 3920 от 25.11.2026')||!pText(ps[8]).startsWith('Сообщаю Вам, что в сутках 20.11.2026')||!pText(ps[9]).includes('СЛД-11 БОГОТОЛ-СИБ')||!Object.keys(zip.files).some(x=>x.startsWith('word/media/')))throw Error('Выбран другой шаблон. Разрешён только оригинал № 3920.');
   replaceRun(ps[0],1,'№ '+raw.notice_number+' от '+raw.notice_date);
   replaceRun(ps[8],1,raw.inspection_date+' года');
   replaceRun(ps[8],3,raw.depot+' на электровозе '+raw.locomotive_series+' № '+raw.locomotive_number);
@@ -86,9 +86,9 @@ async function generate(){
  finally{button.disabled=false;}
 }
 function setup(){
- if(document.getElementById('tmhN3920Button'))return;
+ if(document.getElementById('tmhN3920Modal'))return;
  const foot=document.querySelector('.footbar');if(!foot)return;
- const btn=document.createElement('button');btn.className='btn';btn.type='button';btn.id='tmhN3920Button';btn.textContent='📄 Уведомление ТАЙРА (Word)';btn.style.display='none';btn.title='Формирование только при несоответствии оборудования ТАЙРА';foot.insertBefore(btn,foot.querySelector('#btnExportJson'));btn.addEventListener('click',openForm);
+ /* Не добавлять вторую кнопку: управление через существующую синюю кнопку. */
  document.body.insertAdjacentHTML('beforeend',HTML);
  const holder=document.getElementById('tmhN3920Fields');
  INPUTS.forEach(([key,label,kind])=>{
@@ -116,15 +116,11 @@ function setup(){
  /* Захват события до старого генератора, чтобы не создавать два файла. */
  document.addEventListener('click',function(e){
    const el=e.target.closest?.('button,[role="button"]');
-   if(!el||el!==existingButton())return;
+   if(!el||!(/сформировать\s+уведомление/i.test(el.textContent||''))||!(el===existingButton()||/бцв|тайра/i.test(el.closest('section,article,.card,[class*=notice],[class*=notification]')?.textContent||'')))return;
    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
    openForm().catch(err=>alertError(err.message));
  },true);
- const watcher=()=>{
-   const existing=existingButton();
-   btn.style.display=existing?'none':(status()?'':'none');
- };
- watcher();setInterval(watcher,5000);
+ /* Старая кнопка может отрисовываться динамически после открытия чек-листа. */
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
