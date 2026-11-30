@@ -175,7 +175,7 @@ export function fillOriginalWordXml(xml,fields={}){
  setStyledRun(first,3,place+" на электровозе "+(fields.series||"[серия]")+" № "+(fields.number||"[номер]"));
  setStyledRun(first,5,fields.commissioningDate||"[дата ввода]");
  setStyledRun(first,7,(fields.mileage||"[пробег]")+" км.");
- setStyledRun(first,9,fields.defectText||"[описание неисправности]");
+ setStyledRun(first,9,(fields.defectText||"[описание неисправности]").replace(/[.!?;\\s]+$/,"")+".");
  setStyledRun(first,10,"");
  setStyledRun(first,11,"");
  const t=Array.from(second.getElementsByTagNameNS(nsWord,"t"));
