@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated": "2026-11-12T12:56:53.678Z",
+  "updated": "2026-11-23T08:29:36.991Z",
   "equipment": [
     {
       "id": "c_mvs318ku",
@@ -206,7 +206,7 @@
         },
         {
           "key": "f2",
-          "label": "Отсутствуют течи по уплотнениям БЦВ",
+          "label": "Течи по уплотнениям БЦВ отсутствуют",
           "type": "select",
           "options": [
             "Да",
@@ -222,7 +222,7 @@
         },
         {
           "key": "f3",
-          "label": "Отсутствие течи в месте сочленения вала БЦВ",
+          "label": "Течи в месте сочленения вала БЦВ отсутствуют",
           "type": "select",
           "options": [
             "Да",
@@ -273,8 +273,12 @@
         {
           "key": "f2",
           "label": "Год изготовления",
-          "type": "text",
-          "options": [],
+          "type": "select",
+          "options": [
+            "2024",
+            "2025",
+            "2026"
+          ],
           "ok": [],
           "photo": "never",
           "calc": true,
@@ -305,10 +309,13 @@
           "options": [
             "Левый",
             "Правый",
-            "Оба"
+            "Оба",
+            "Нет"
           ],
-          "ok": [],
-          "photo": "deviation",
+          "ok": [
+            "Нет"
+          ],
+          "photo": "always",
           "calc": true,
           "hint": "",
           "explain": ""
@@ -378,28 +385,13 @@
           "calc": false,
           "hint": "",
           "explain": ""
-        },
-        {
-          "key": "f10",
-          "label": "Общее фото оттисков линии касаний",
-          "type": "select",
-          "options": [
-            "Общее фото оттисков линии касаний"
-          ],
-          "ok": [],
-          "photo": "always",
-          "calc": false,
-          "hint": "",
-          "explain": ""
         }
       ]
     },
     {
       "id": "c_mwejasz2",
       "title": "Оттиски линии касаний",
-      "checklists": [
-        "complex"
-      ],
+      "checklists": [],
       "layout": {
         "scope": "all",
         "blocks": [
