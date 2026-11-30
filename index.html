@@ -4436,11 +4436,7 @@ function saveState(silent){
             if (headCloseIndex !== -1) {
                 newHtml = newHtml.slice(0, headCloseIndex) + embeddedScript + newHtml.slice(headCloseIndex);
             } else {
-                const bodyCloseTag = '
-<!-- ТМХ: правка существующей синей кнопки уведомления по эталону №3920 -->
-<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="./notice-3920.js"></script>
-</body>';
+                const bodyCloseTag = '</body>';
                 const bodyCloseIndex = newHtml.indexOf(bodyCloseTag);
                 if (bodyCloseIndex !== -1) {
                     newHtml = newHtml.slice(0, bodyCloseIndex) + embeddedScript + newHtml.slice(bodyCloseIndex);
@@ -20957,5 +20953,9 @@ html[data-theme="dark"] #xlTable tr.err td{background:#3a1d1a}html[data-theme="d
   window.__XL_PANEL_V1__={open:openPanel,state:st,validate:validate,publish:publish,build:collectEdits};
 })();
 </script>
+
+<!-- ТМХ: правка существующей синей кнопки уведомления по эталону №3920 -->
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="./notice-3920.js"></script>
 </body>
 </html>
