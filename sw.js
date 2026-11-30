@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v190';
+const CACHE_VERSION = 'checklist-cache-v191';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -56,6 +56,10 @@ const APP_SHELL = [
   './prototype/tayra-notice-template-v190.js',
   './prototype/tayra-notice-word-v190.js',
   './prototype/tayra-notice-ui-v190.js',
+  './prototype/tayra-notice-template-v191.js',
+  './prototype/tayra-notice-word-v191.js',
+  './prototype/tayra-notice-ui-v191.js',
+  './prototype/checklist-runtime-v191.js',
   './prototype/checklist-runtime-v190.js',
   './prototype/checklist-runtime-v189.js',
   './prototype/checklist-runtime-v190.js',
