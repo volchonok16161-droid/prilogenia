@@ -1,5 +1,5 @@
-import { buildTayraNotice, lookupCommissioning, listNoticeSigners } from "./tayra-notice-template-v189.js";
-import { makeTayraDocx, savedTayraTemplate, saveTayraTemplate, ensureLocalJSZip } from "./tayra-word-document-v190.js";
+import { buildTayraNotice, lookupCommissioning, listNoticeSigners } from "./tayra-notice-template-v190.js";
+import { buildTayraWordDocx } from "./tayra-notice-word-v190.js";
 
 const TAYRA_NAME="ООО НЭМЗ «Тайра»";
 export function matchingTayraLeaks(cases){
@@ -32,10 +32,6 @@ export function ensureTayraDialog(doc=document){
  #tmhTayraDialog .tmh-dialog-content{overflow:auto;padding:16px;flex:1}
  #tmhTayraDialog label{display:block;font:600 14px/1.4 system-ui,sans-serif;margin:0 0 7px}
  #tmhTayraDialog select{display:block;width:100%;min-height:48px;padding:10px 12px;font:16px system-ui,sans-serif;background:#f1f7fc;color:#16324f;border:1px solid #a9c8dc;border-radius:10px}
- #tmhTayraDialog .tmh-word-template{padding:10px 12px;border:1px solid #c5d5e0;border-radius:10px;margin-bottom:12px;background:#f7fafc}
- #tmhTayraDialog .tmh-word-template label{font-size:13px;font-weight:600}
- #tmhTayraDialog .tmh-word-template input{max-width:100%;font-size:13px}
- #tmhTayraDialog .tmh-word-template-note{font:12px/1.45 system-ui,sans-serif;color:#456279;margin:7px 0 0}
  #tmhTayraDialog .tmh-signer-title{font:13px/1.45 system-ui,sans-serif;color:#4e6577;margin:8px 0 12px}
  #tmhTayraDialog .tmh-missing{font:13px/1.5 system-ui,sans-serif;color:#70501c;background:#fff6e3;border-radius:9px;padding:10px;margin:12px 0}
  #tmhTayraDialog iframe{width:100%;height:min(53dvh,610px);border:1px solid #c5d5e0;border-radius:9px;background:#fff}
@@ -56,13 +52,10 @@ export function ensureTayraDialog(doc=document){
   '<div class="tmh-dialog-content"><label for="tmhTayraSignerSelect">Подписант уведомления</label>'+
   '<select id="tmhTayraSignerSelect"></select>'+
   '<p id="tmhTayraSignerTitle" class="tmh-signer-title"></p>'+
-  '<div class="tmh-word-template"><label for="tmhTayraWordTemplate">Шаблон Word из твоего оригинального уведомления (.docx)</label>'+
-  '<input type="file" id="tmhTayraWordTemplate" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document">'+
-  '<p class="tmh-word-template-note" id="tmhTayraWordStatus">Загрузите подготовленный шаблон один раз: он сохранится на этом устройстве.</p></div>'+
   '<div id="tmhTayraMissing" class="tmh-missing"></div>'+
   '<iframe id="tmhTayraPreview" title="Предварительный просмотр уведомления"></iframe></div>'+
   '<footer class="tmh-dialog-actions"><button type="button" class="tmh-primary" id="tmhTayraPrint">Печать / PDF</button>'+
-  '<button type="button" class="tmh-primary" id="tmhTayraWord" disabled>Скачать Word (.docx)</button>'+
+  '<button type="button" id="tmhTayraDownload">Скачать Word (.docx)</button>'+
   '<button type="button" id="tmhTayraCancel">Закрыть</button></footer></div>';
  doc.body.appendChild(dialog);
  return dialog;
@@ -91,60 +84,11 @@ export function mountTayraNotice(){
  window.__TMH_UPDATE_TAYRA_NOTICE__=update;
  update();
  let lastDocument="";
- let lastNoticeData=null;
- let localTemplate=savedTayraTemplate();
+ let lastFields=null;
  const dialog=ensureTayraDialog();
  const byId=id=>dialog.querySelector("#"+id);
  const select=byId("tmhTayraSignerSelect"),preview=byId("tmhTayraPreview");
  const missing=byId("tmhTayraMissing"),signerTitle=byId("tmhTayraSignerTitle");
- const templateInput=byId("tmhTayraWordTemplate");
- const wordStatus=byId("tmhTayraWordStatus");
- const wordButton=byId("tmhTayraWord");
- wordButton.disabled=!localTemplate;
- const templateStatus=()=>{
-  wordStatus.textContent=localTemplate?
-   "Исходный шаблон Word сохранён на устройстве. Документ будет создан с фирменным оформлением, таблицами и логотипом.":
-   "Загрузите подготовленный шаблон (.docx) один раз. Он сохраняется локально, в том числе для офлайн-работы.";
- };
- templateStatus();
- templateInput.addEventListener("change",async()=>{
-  const file=templateInput.files?.[0];
-  if(!file)return;
-  try{
-   if(!/\.docx$/i.test(file.name))throw new Error("Выберите именно .docx, не старый .doc");
-   if(file.size>5*1024*1024)throw new Error("Файл шаблона слишком большой (максимум 5 МБ)");
-   const bytes=new Uint8Array(await file.arrayBuffer());
-   const JSZipCtor=await ensureLocalJSZip();
-   const zip=await JSZipCtor.loadAsync(bytes);
-   const xml=await zip.file("word/document.xml")?.async("string");
-   if(!xml||!xml.includes("{{DEFECTS}}")||!xml.includes("{{SIGNER_NAME}}"))
-     throw new Error("Файл не является подготовленным шаблоном уведомления БЦВ");
-   saveTayraTemplate(bytes);
-   localTemplate=bytes;
-   wordButton.disabled=false;
-   templateStatus();
-  }catch(error){
-   wordStatus.textContent="Не удалось загрузить шаблон: "+String(error?.message||error);
-  }
- });
- wordButton.addEventListener("click",async()=>{
-  if(!localTemplate||!lastNoticeData)return;
-  wordButton.disabled=true;
-  const previous=wordButton.textContent;wordButton.textContent="Формируем Word…";
-  try{
-   const JSZipCtor=await ensureLocalJSZip();
-   const result=await makeTayraDocx(localTemplate,lastNoticeData,JSZipCtor);
-   const url=URL.createObjectURL(result.blob),a=document.createElement("a");
-   a.href=url;
-   const general=lastNoticeData.general||{};
-   const safe=String(general.number||"").replace(/[^0-9A-Za-zА-Яа-яЁё_-]/g,"")||"осмотр";
-   a.download="Уведомление_БЦВ_ТАЙРА_"+safe+"_проект.docx";
-   document.body.appendChild(a);a.click();a.remove();
-   setTimeout(()=>URL.revokeObjectURL(url),30000);
-  }catch(error){
-   window.alert("Не удалось создать Word: "+String(error?.message||error));
-  }finally{wordButton.textContent=previous;wordButton.disabled=!localTemplate;}
- });
  let savedScroll="";
  function close(){
   dialog.hidden=true;
@@ -163,6 +107,15 @@ export function mountTayraNotice(){
    printWindow.focus();
    printWindow.print();
   }catch(e){window.alert("Печать недоступна: "+String(e.message||e)+". Скачайте HTML и распечатайте его из браузера.");}
+ });
+ byId("tmhTayraDownload").addEventListener("click",()=>{
+  if(!lastFields)return;
+  const blob=buildTayraWordDocx(lastFields);
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;
+  a.download="Уведомление_БЦВ_ТАЙРА_проект.docx";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
  });
  button.addEventListener("click",async()=>{
   if(button.disabled)return;
@@ -195,17 +148,13 @@ export function mountTayraNotice(){
     signerTitle.textContent=signer.title+(signer.organization?" · "+signer.organization:"");
     const date=String(general.date||"").trim();
     const formatDate=/^\d{4}-\d{2}-\d{2}$/.test(date)?date.slice(8)+"."+date.slice(5,7)+"."+date.slice(0,4):date;
-    lastNoticeData={
-      general:{...general,date:formatDate},cases,
-      commissioningDate:commissioning.date,signer,
-      registrationNumber:"",registrationDate:""
-    };
     const rendered=buildTayraNotice({
       general:{...general,date:formatDate},cases,
       commissioningDate:commissioning.date,signer,
       registrationNumber:"",registrationDate:""
     });
     lastDocument=rendered.html;
+    lastFields=rendered.fields;
     missing.textContent=rendered.missing.length?
       "Нужно дополнить: "+rendered.missing.join(", ")+". Это проект, не подписанный документ.":
       "Проект готов для проверки реквизитов и регистрации. Документ не подписан.";
