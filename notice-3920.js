@@ -1,0 +1,106 @@
+/* ТМХ: уведомление по пользовательскому эталону №3920.
+   Не генерирует новый документ: редактирует строго заданные OOXML runs исходного DOCX.
+   Эталон хранится только локально в IndexedDB браузера. */
+(function(){
+'use strict';
+const DB_NAME='tmh-notice-3920',STORE='templates',KEY='official-3920';
+const MISSING='Необходимо заполнить все обязательные сведения для уведомления.';
+const HTML='<div id="tmhN3920Modal" style="position:fixed;inset:0;background:#0009;z-index:2147483640;display:none;align-items:center;justify-content:center;padding:15px"><section style="background:var(--card,#fff);color:var(--text,#222);width:min(650px,100%);max-height:92vh;overflow:auto;border-radius:14px;padding:20px;box-shadow:0 12px 38px #0005"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3 style="margin:0">Уведомление БЦВ «ТАЙРА» — эталон № 3920</h3><button type="button" class="btn" data-n3920-close>✕</button></div><p style="font-size:13px">Формируется только из оригинального DOCX, созданного на основе документа «№ 3920 от 25.11.2026». Фирменное оформление и текст договора не изменяются.</p><label style="display:block;margin:10px 0">Эталон Word (загрузить один раз)<input type="file" id="tmhN3920Template" accept=".docx" style="display:block;margin-top:5px;width:100%"></label><small id="tmhN3920TemplateStatus"></small><div id="tmhN3920Fields" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px;margin:12px 0"></div><label style="display:block">Описание несоответствия (проверить формулировку по чек-листу)<textarea id="tmhN3920Defects" rows="4" style="box-sizing:border-box;width:100%;margin-top:5px" placeholder="Выявлены ... ."></textarea></label><p id="tmhN3920Error" role="alert" style="color:#b91c1c;min-height:1.5em"></p><div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" type="button" data-n3920-close>Отмена</button><button class="btn primary" type="button" id="tmhN3920Generate">Сформировать Word</button></div></section></div>';
+const INPUTS=[
+['notice_number','№ уведомления','text'],
+['notice_date','Дата уведомления','date'],
+['inspection_date','Дата обнаружения','date'],
+['depot','Депо','text'],
+['locomotive_series','Серия электровоза','text'],
+['locomotive_number','Номер электровоза','text'],
+['commissioning_date','Дата ввода в эксплуатацию','date'],
+['mileage_km','Пробег, км','number'],
+['signer_title','Должность подписанта','text'],
+['signer_name','ФИО подписанта','select']
+];
+function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=()=>r.result.createObjectStore(STORE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+async function remember(bytes){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction(STORE,'readwrite');t.objectStore(STORE).put(bytes,KEY);t.oncomplete=()=>{d.close();resolve();};t.onerror=()=>{d.close();reject(t.error);};});}
+async function restore(){const d=await db();return new Promise((resolve,reject)=>{const t=d.transaction(STORE);const r=t.objectStore(STORE).get(KEY);r.onsuccess=()=>{d.close();resolve(r.result);};r.onerror=()=>{d.close();reject(r.error);};});}
+function details(){try{return window.__TMH_GET_NATIVE_CLOUD_BACKUP_CONTEXT?.().state||null;}catch(e){return null;}}
+function value(s){return String(s??'').trim();}
+function dmy(s){s=value(s);if(/^\d{4}-\d\d-\d\d$/.test(s))return s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4);return s;}
+function iso(s){s=value(s);if(/^\d\d\.\d\d\.\d{4}$/.test(s))return s.slice(6)+'-'+s.slice(3,5)+'-'+s.slice(0,2);return s;}
+function status(){const st=details();if(!st)return false;const txt=JSON.stringify(st.values||{}).toLowerCase();return /тайра|tayra/.test(txt)&&/(nok|несоответ|неисправ|течь|течи|"нет")/.test(txt);}
+function collectDefects(st){const list=[];Object.entries(st?.values||{}).forEach(([iid,fields])=>{if(!fields||typeof fields!=='object')return;const text=JSON.stringify(fields).toLowerCase();if(!/тайра|tayra|бцв/.test(iid.toLowerCase()+' '+text))return;Object.entries(fields).forEach(([name,v])=>{const val=value(v);if(/^(nok|нет|не соответствует)$/i.test(val))list.push(iid+': '+name+' — '+val);});});return list.join('; ');}
+function field(root,id){return root.querySelector('[data-n3920-field="'+id+'"]');}
+function alertError(msg){document.getElementById('tmhN3920Error').textContent=msg;}
+function modal(open){document.getElementById('tmhN3920Modal').style.display=open?'flex':'none';}
+async function openForm(){
+ const st=details();if(!st){alert('Нет данных чек-листа. Откройте заполненный чек-лист.');return;}
+ const g=st.general||{},root=document.getElementById('tmhN3920Modal');
+ const defaults={notice_number:'',notice_date:new Date().toISOString().slice(0,10),inspection_date:iso(g.date),depot:g.depot||g.place||'',locomotive_series:g.type||'',locomotive_number:g.number||'',commissioning_date:g.commissioning_date||'',mileage_km:g.mileage||'',signer_title:'Начальник службы обеспечения гарантийных обязательств',signer_name:'В.В. Марченко'};
+ INPUTS.forEach(([key,,kind])=>{const el=field(root,key);el.value=kind==='date'?iso(defaults[key]):defaults[key];});
+ root.querySelector('#tmhN3920Defects').value=collectDefects(st);
+ alertError('');modal(true);
+ const saved=await restore().catch(()=>null);
+ root.querySelector('#tmhN3920TemplateStatus').textContent=saved?'✓ Эталон № 3920 сохранён в этом браузере':'Не загружен эталон. Выберите DOCX, соответствующий оригиналу № 3920.';
+}
+function wtag(tag){return 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';}
+function runText(run){return Array.from(run.getElementsByTagNameNS(wtag(),'t')).map(e=>e.textContent).join('');}
+function pText(p){return Array.from(p.getElementsByTagNameNS(wtag(),'r')).map(runText).join('');}
+function runs(p){return Array.from(p.childNodes).filter(n=>n.localName==='r'&&n.namespaceURI===wtag());}
+function replaceRun(p,index,newText){const r=runs(p)[index];if(!r)throw Error('Эталон изменён: отсутствует фрагмент № '+index);const ts=Array.from(r.getElementsByTagNameNS(wtag(),'t'));if(!ts.length)throw Error('Эталон изменён: отсутствует текстовый фрагмент');ts[0].textContent=newText;ts[0].setAttribute('xml:space','preserve');ts.slice(1).forEach(e=>e.textContent='');}
+function allChildren(node,name){return Array.from(node.getElementsByTagNameNS(wtag(),name));}
+function validate(p){const keys=['notice_number','notice_date','inspection_date','depot','locomotive_series','locomotive_number','commissioning_date','mileage_km','signer_title','signer_name','defects'];const missing=keys.filter(k=>!value(p[k]));if(missing.length)throw Error(MISSING+' Не заполнено: '+missing.join(', '));for(const k of ['notice_date','inspection_date','commissioning_date'])if(!/^\d\d\.\d\d\.\d{4}$/.test(p[k]))throw Error('Дата '+k+' должна быть в формате ДД.ММ.ГГГГ');if(!/^\d+$/.test(p.mileage_km.replace(/\s/g,'')))throw Error('Некорректный пробег');if(!/[.!?]$/.test(p.defects))throw Error('Описание неисправности должно завершаться точкой');if(p.defects.length>3000)throw Error('Описание слишком длинное для шаблона');}
+async function generate(){
+ const button=document.getElementById('tmhN3920Generate');button.disabled=true;alertError('');
+ try {
+  if(typeof JSZip==='undefined')throw Error('Библиотека формирования Word недоступна. Проверьте подключение к интернету.');
+  const raw={};for(const [key,,kind] of INPUTS)raw[key]=kind==='date'?dmy(field(document,key).value):value(field(document,key).value);
+  raw.defects=value(document.getElementById('tmhN3920Defects').value);
+  validate(raw);
+  const input=document.getElementById('tmhN3920Template');
+  const bytes=input.files?.[0]?await input.files[0].arrayBuffer():await restore();
+  if(!bytes)throw Error('Сначала выберите эталон Word № 3920 (DOCX).');
+  const zip=await JSZip.loadAsync(bytes);
+  const orig=zip.file('word/document.xml');if(!orig)throw Error('Файл не является документом Word DOCX.');
+  const doc=new DOMParser().parseFromString(await orig.async('string'),'application/xml');
+  if(doc.getElementsByTagName('parsererror').length)throw Error('XML документа повреждён');
+  const body=doc.getElementsByTagNameNS(wtag(),'body')[0];
+  const ps=Array.from(body.childNodes).filter(n=>n.localName==='p'&&n.namespaceURI===wtag());
+  if(!pText(ps[0]).startsWith('Уведомление № 3920 от 25.11.2026')||!pText(ps[8]).startsWith('Сообщаю Вам, что в сутках 20.11.2026')||!pText(ps[9]).includes('СЛД-11 БОГОТОЛ-СИБ')||!zip.file('word/media/image1.png')&&!Object.keys(zip.files).some(x=>x.startsWith('word/media/')))throw Error('Выбран другой шаблон. Разрешён только оригинал № 3920.');
+  replaceRun(ps[0],1,'№ '+raw.notice_number+' от '+raw.notice_date);
+  replaceRun(ps[8],1,raw.inspection_date+' года');
+  replaceRun(ps[8],3,raw.depot+' на электровозе '+raw.locomotive_series+' № '+raw.locomotive_number);
+  replaceRun(ps[8],5,raw.commissioning_date);
+  replaceRun(ps[8],7,raw.mileage_km+' км.');
+  replaceRun(ps[8],9,raw.defects);
+  replaceRun(ps[8],10,'');replaceRun(ps[8],11,'');
+  replaceRun(ps[9],1,raw.depot);
+  const tables=Array.from(body.childNodes).filter(n=>n.localName==='tbl'&&n.namespaceURI===wtag());
+  if(tables.length!==2)throw Error('Структура оригинального шаблона изменена');
+  const firstP=allChildren(tables[1],'p')[0];replaceRun(firstP,0,raw.signer_title);
+  replaceRun(ps[16],0,raw.signer_name);
+  const xml=new XMLSerializer().serializeToString(doc);
+  zip.file('word/document.xml',xml);
+  const output=await zip.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  if(input.files?.[0]){await remember(bytes);document.getElementById('tmhN3920TemplateStatus').textContent='✓ Эталон сохранён';}
+  const link=document.createElement('a');const url=URL.createObjectURL(output);link.href=url;link.download='Уведомление_ТАЙРА_'+raw.locomotive_series+'_'+raw.locomotive_number+'.docx';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  modal(false);
+ }catch(e){alertError(e.message||'Ошибка формирования');console.error('[ТМХ уведомление №3920]',e);}
+ finally{button.disabled=false;}
+}
+function setup(){
+ if(document.getElementById('tmhN3920Button'))return;
+ const foot=document.querySelector('.footbar');if(!foot)return;
+ const btn=document.createElement('button');btn.className='btn';btn.type='button';btn.id='tmhN3920Button';btn.textContent='📄 Уведомление ТАЙРА (Word)';btn.style.display='none';btn.title='Формирование только при несоответствии оборудования ТАЙРА';foot.insertBefore(btn,foot.querySelector('#btnExportJson'));btn.addEventListener('click',openForm);
+ document.body.insertAdjacentHTML('beforeend',HTML);
+ const holder=document.getElementById('tmhN3920Fields');
+ INPUTS.forEach(([key,label,kind])=>{
+  const wrap=document.createElement('label');wrap.textContent=label;wrap.style.cssText='font-size:13px;display:block';
+  const el=document.createElement(kind==='select'?'select':'input');el.dataset.n3920Field=key;
+  if(kind==='select'){['В.В. Марченко'].forEach(n=>{const opt=document.createElement('option');opt.value=n;opt.textContent=n;el.append(opt);});}
+  else {el.type=kind;if(kind==='number')el.min='0';}
+  el.style.cssText='display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:7px';wrap.append(el);holder.append(wrap);
+ });
+ document.querySelectorAll('[data-n3920-close]').forEach(x=>x.addEventListener('click',()=>modal(false)));
+ document.getElementById('tmhN3920Generate').addEventListener('click',generate);
+ const watcher=()=>{btn.style.display=status()?'':'none';};watcher();setInterval(watcher,1800);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
+})();
