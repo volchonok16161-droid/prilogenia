@@ -2144,6 +2144,8 @@ function initThemeSwitch(){document.querySelectorAll('#themeSwitch button').forE
 window.addEventListener('storage',function(e){if(e.key===THEME_KEY&&THEME_VALUES.includes(e.newValue)){document.documentElement.setAttribute('data-theme',e.newValue);document.querySelectorAll('#themeSwitch button').forEach(b=>{b.classList.toggle('active',b.dataset.themeValue===e.newValue);});}});
 
 function setupCommonHandlers(){
+    if(window.__TMH_COMMON_HANDLERS_READY)return;
+    window.__TMH_COMMON_HANDLERS_READY=true;
     document.getElementById('loginBtn').onclick = async function() {
         const l=document.getElementById('loginInput').value.trim();
         const p=document.getElementById('passwordInput').value;
@@ -2155,15 +2157,42 @@ function setupCommonHandlers(){
     document.getElementById('loginInput').onkeypress=function(e){if(e.key==='Enter')document.getElementById('loginBtn').click();};
     document.getElementById('passwordInput').onkeypress=function(e){if(e.key==='Enter')document.getElementById('loginBtn').click();};
     document.getElementById('logoutBtn').onclick=doLogout;
-    document.getElementById('continueBtn').onclick=function(){loadState();startApp(false);};
+    document.getElementById('continueBtn').onclick=async function(){
+      var btn=this;
+      if(btn.disabled)return;
+      var oldText=btn.textContent;
+      btn.disabled=true;
+      btn.textContent='Восстанавливаем чек-лист…';
+      var warning=document.getElementById('tmhContinueRestoreError');
+      if(warning)warning.remove();
+      try{
+        await startApp(false);
+      }catch(error){
+        console.error('Checklist continue failed',error);
+        var text=document.createElement('p');
+        text.id='tmhContinueRestoreError';
+        text.setAttribute('role','alert');
+        text.style.cssText='color:#b4312c;font:14px/1.5 system-ui,sans-serif;padding:8px 0';
+        text.textContent='Не удалось восстановить чек-лист: '+String(error&&error.message||error)+'. Сохранённые данные не удалены. Попробуйте ещё раз.';
+        var modal=document.getElementById('continueDialog');
+        var row=modal&&modal.querySelector('.btn-row');
+        if(row)row.parentNode.insertBefore(text,row);
+      }finally{
+        btn.disabled=false;
+        btn.textContent=oldText;
+      }
+    };
     document.getElementById('newBtn').onclick = async function() {
     const api = __getTMHAuthApi();
     if (api && typeof api.beginNewOfflineChecklistInstance === 'function' && window.__TMH_STORAGE_UID) {
       try { await api.beginNewOfflineChecklistInstance(LS_KEY); }
       catch (error) { showToast('Не удалось создать новый чек-лист: ' + (error.message || error)); return; }
     }
-    fullClearState();
-    startApp(true);
+    try { await startApp(true); }
+    catch (error) {
+      console.error('New checklist initialization failed',error);
+      showToast('Не удалось открыть новый чек-лист: '+String(error&&error.message||error));
+    }
   };
     document.getElementById('btnSave').onclick=()=>saveState();
     document.getElementById('btnSaveHtml').onclick=saveAsHtmlFile;
@@ -2367,6 +2396,9 @@ async function init(){
     try {
     initPhotoModal();
     updateModeTitle();
+    // Register the Continue/New handlers before any asynchronous auth check.
+    // Embedded startup can return early while awaiting the parent auth event.
+    setupCommonHandlers();
     const hasAuth = await checkAuth();
     if(!hasAuth){
       if(__tmhIsEmbeddedRuntime()){
@@ -2405,7 +2437,6 @@ async function init(){
       try { await showContinueDialogOrStart(); }
       catch (error) { __tmhShowStartupFailure(error); }
     }
-    setupCommonHandlers();
     } finally {
       window.__TMH_INIT_PENDING = false;
     }
