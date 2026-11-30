@@ -9,7 +9,7 @@ export function wordNoticeReplacements({general={},cases=[],commissioningDate=""
  for(const item of matched){
   const block=String(item.block||"").trim();
   const section=String(item.section||"").trim();
-  const loc=[block?"блока сх. "+block:"",section?"на "+section.toLowerCase():""].filter(Boolean).join(" ");
+  const loc=[block?"блока сх. "+block:"",section?"на "+section.toLowerCase().replace(/^секция\b/,"секции"):""].filter(Boolean).join(" ");
   if(item.seal==="Нет")defects.push("выявлены следы течи воды по уплотнениям корпуса БЦВ "+loc);
   if(item.shaft==="Нет")defects.push("выявлены следы течи воды в месте сочленения вала электродвигателя с улиткой БЦВ "+loc);
  }
