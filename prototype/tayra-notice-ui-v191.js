@@ -121,7 +121,7 @@ export function mountTayraNotice(){
   if(!file)return;
   templateStatus.textContent="Проверяем и сохраняем исходный Word…";
   try{
-   if(!/\\.docx$/i.test(file.name))throw new Error("Нужен формат .docx. Исходный .doc сначала нужно преобразовать.");
+   if(!/\.docx$/i.test(file.name))throw new Error("Нужен формат .docx. Исходный .doc сначала нужно преобразовать.");
    const bytes=await file.arrayBuffer();
    await saveOriginalWordTemplate(bytes);
    originalTemplate=bytes;
@@ -133,7 +133,8 @@ export function mountTayraNotice(){
   let blob;
   try{
    const saved=originalTemplate||await loadOriginalWordTemplate();
-   blob=saved?await fillOriginalWordDocx(saved,lastFields):buildTayraWordDocx(lastFields);
+   if(!saved)throw new Error("Не загружен оригинальный шаблон № 3920. Выберите DOCX один раз, чтобы сохранить логотип и оформление.");
+   blob=await fillOriginalWordDocx(saved,lastFields);
   }catch(e){window.alert("Не удалось сформировать Word: "+String(e?.message||e));return;}
   const url=URL.createObjectURL(blob),a=document.createElement("a");
   a.href=url;
@@ -188,8 +189,8 @@ export function mountTayraNotice(){
    refresh();
    try{
     originalTemplate=await loadOriginalWordTemplate();
-    templateStatus.textContent=originalTemplate?"✓ Исходный Word-шаблон сохранён. Логотип и оформление будут сохранены.":"Для точного совпадения с оригиналом загрузите Word-образец (.docx) один раз.";
-   }catch(e){templateStatus.textContent="Нет сохранённого шаблона. Вы можете загрузить его здесь.";}
+    templateStatus.textContent=originalTemplate?"✓ Исходный Word-шаблон сохранён. Логотип и оформление будут сохранены.":"Выберите исходный DOCX № 3920 один раз. Он сохранится в браузере.";
+   }catch(e){templateStatus.textContent="Шаблон не сохранён. Выберите исходный DOCX № 3920.";}
 
    savedScroll=document.body.style.overflow;
    document.body.style.overflow="hidden";
