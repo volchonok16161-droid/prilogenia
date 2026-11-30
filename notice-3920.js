@@ -100,7 +100,31 @@ function setup(){
  });
  document.querySelectorAll('[data-n3920-close]').forEach(x=>x.addEventListener('click',()=>modal(false)));
  document.getElementById('tmhN3920Generate').addEventListener('click',generate);
- const watcher=()=>{btn.style.display=status()?'':'none';};watcher();setInterval(watcher,5000);
+ /* Существующий синий блок «Уведомление по БЦВ ТАЙРА» имеет приоритет.
+    Перехватываем только его кнопку, не меняя дизайн и логику показa блока. */
+ function existingButton(){
+   for(const node of document.querySelectorAll('button,[role="button"]')){
+     if(node.id==='tmhN3920Button'||node.id==='tmhN3920Generate')continue;
+     if(!/сформировать\s+уведомление/i.test((node.textContent||'').trim()))continue;
+     const card=node.closest('.card,section,article,.notice-card,.notification-card,[class*="notice"],[class*="notification"]');
+     if(card&&/бцв/i.test(card.textContent||'')&&/тайра/i.test(card.textContent||''))return node;
+     const parent=node.parentElement?.parentElement;
+     if(parent&&/уведомление\s+по\s+бцв/i.test(parent.textContent||''))return node;
+   }
+   return null;
+ }
+ /* Захват события до старого генератора, чтобы не создавать два файла. */
+ document.addEventListener('click',function(e){
+   const el=e.target.closest?.('button,[role="button"]');
+   if(!el||el!==existingButton())return;
+   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   openForm().catch(err=>alertError(err.message));
+ },true);
+ const watcher=()=>{
+   const existing=existingButton();
+   btn.style.display=existing?'none':(status()?'':'none');
+ };
+ watcher();setInterval(watcher,5000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();
