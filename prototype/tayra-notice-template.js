@@ -64,23 +64,56 @@ export function buildTayraNotice({general={},cases=[],commissioningDate="",signe
  if(!registrationDate)missing.push("дата регистрации");
  if(!chosen?.title||!chosen?.name)missing.push("должность и ФИО подписанта");
  if(!grouped.length)missing.push("подтверждённое несоответствие БЦВ «ТАЙРА»");
- const list=grouped.map((x,i)=>'<li>'+esc(x.loc)+": "+esc(x.text)+'.</li>').join("");
- const doc='<html lang="ru"><head><meta charset="utf-8"><title>Проект уведомления БЦВ ТАЙРА</title>'+
- '<style>@page{size:A4;margin:19mm 20mm}body{font-family:"Times New Roman",serif;font-size:13pt;line-height:1.28;color:#111;max-width:780px;margin:20px auto}.head{text-align:right;font-size:11pt}.brand{font-family:Arial,sans-serif;font-weight:700;color:#14609e;font-size:19pt;float:left}.clear{clear:both}.title{font-weight:bold;margin-top:30px}.paragraph{text-indent:28px;text-align:justify;margin:14px 0}.signature{display:flex;justify-content:space-between;margin-top:62px;gap:40px}.draft{border:2px solid #aa5a10;padding:9px;color:#8a4011;background:#fff7e6;font:12pt Arial,sans-serif;margin:18px 0}.note{font:10pt Arial;color:#555}@media print{.draft{display:block}}</style></head><body>'+
- '<div class="brand">ТМХ · НЭВЗ</div><div class="head">ООО «ПК «НЭВЗ»<br>ООГО-290<br>Тел.: +7 863 529 20 53<br>Email: OGSE@nevz.com</div><div class="clear"></div>'+
- '<div class="draft">ПРОЕКТ УВЕДОМЛЕНИЯ. Не зарегистрирован, не подписан и не отправлен.</div>'+
- '<div class="title">Уведомление № '+esc(registrationNumber||"________")+' от '+esc(registrationDate||"__.__.____")+'</div>'+
- '<p><b>Отправитель:</b><br>ООО «ПК «НЭВЗ»</p>'+
- '<p><b>Получатели:</b><br>АО «Торговый дом ТМХ» — td.tmh@tmholding.ru;<br>ООО НЭМЗ «ТАЙРА» — mail@tayra.ru;<br>АО «ТМХ-Локомотивы» — s.vedyaev@tmholding.ru</p>'+
- '<p class="paragraph">Сообщаю Вам, что '+esc(observed||"[дата осмотра]")+' при проведении обслуживания в '+esc(site||"[место осмотра]")+
- ' на электровозе '+esc(ser||"[серия]")+' № '+esc(number||"[номер]")+' с датой ввода в эксплуатацию '+esc(commissioningDate||"[дата ввода]")+
- ' и пробегом на момент осмотра '+esc(mileage||"[пробег]")+' км выявлены следующие несоответствия блоков центробежных вентиляторов (БЦВ) производства ООО НЭМЗ «ТАЙРА»:</p>'+
- '<ol>'+list+'</ol>'+
- '<p class="paragraph">Согласно договору поставки 1/2022 от 21.12.2021, прошу командировать в '+esc(site||"[место осмотра]")+
- ' вашего представителя для решения рекламационного вопроса, принятия мер по ремонту или замене неисправного оборудования либо подтвердить отгрузку кондиционного оборудования в депо с правом рассмотрения случая в одностороннем порядке. Решение прошу сообщить во все адреса в суточный срок.</p>'+
- '<p class="paragraph">По итогам анализа причин выявленного несоответствия прошу направить в адрес ООО «ПК «НЭВЗ» техническое заключение о причинах выхода из строя оборудования и мероприятия, направленные на исключение подобных неисправностей в дальнейшем.</p>'+
- '<p class="paragraph">При отсутствии ответа неисправность будет рассмотрена в одностороннем порядке. ООО «ПК «НЭВЗ» произведёт ремонт либо замену оборудования с последующим предъявлением затрат в ваш адрес.</p>'+
- '<div class="signature"><div>'+esc(chosen.title||"[должность подписанта]")+'</div><div>'+esc(chosen.name||"[ФИО]")+'</div></div>'+
- '<p class="note">Составлено автоматически из ответов чек-листа. Проверьте договор, адресатов, формулировки и реквизиты до регистрации.</p></body></html>';
+ const defectText=grouped.length?grouped.map(x=>{
+  const location=x.loc?" ("+x.loc+")":"";
+  return x.text+location;
+ }).join("; "):"[описание выявленного несоответствия]";
+ const incident=grouped.length===1?"выявлены следы течи воды":"выявлены следы течи воды";
+ const reg="Уведомление № "+(registrationNumber||"________")+" от "+(registrationDate||"__.__.____");
+ // The layout below follows the uploaded one-page official-style reference:
+ // top-right sender details, notification number, recipient block, four prose
+ // paragraphs, signature line and executor contacts. This is still a draft.
+ const doc='<!doctype html><html lang="ru"><head><meta charset="utf-8">'+
+ '<meta name="viewport" content="width=device-width,initial-scale=1">'+
+ '<title>Уведомление БЦВ ТАЙРА — проект</title>'+
+ '<style>'+
+ '@page{size:A4 portrait;margin:17mm 19mm 18mm 19mm}'+
+ '*{box-sizing:border-box}html{background:#e8ecf1}body{margin:0;color:#111;background:#e8ecf1;font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.16}'+
+ '.paper{width:210mm;min-height:297mm;margin:16px auto;padding:17mm 19mm 18mm 19mm;background:#fff;box-shadow:0 6px 24px #0002;position:relative}'+
+ '.sender-head{width:51%;margin-left:auto;text-align:left;white-space:normal;line-height:1.14;margin-bottom:25px}'+
+ '.notice-number{margin:0 0 8px;font-weight:bold}'+
+ '.recipients{margin-bottom:20px;line-height:1.15}'+
+ '.recipients-label{margin:7px 0 1px}.sender-line{margin:0}'+
+ '.body-paragraph{text-align:justify;text-indent:26px;margin:0 0 11px;hyphens:auto}'+
+ '.signature{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:45px}'+
+ '.signature-role{max-width:71%;white-space:pre-line}.signature-name{white-space:nowrap;margin-left:auto}'+
+ '.executor{margin-top:35px;font-size:11pt;line-height:1.12}'+
+ '.draft-label{font-family:Arial,sans-serif;font-size:9pt;color:#666;margin:0 0 10px}'+
+ '@media screen and (max-width:850px){.paper{width:100%;min-height:0;margin:0;padding:16px;box-shadow:none}.sender-head{width:58%}.body-paragraph{line-height:1.28}.signature{gap:10px}}'+
+ '@media print{html,body{background:#fff;margin:0}.paper{margin:0;padding:0;width:auto;min-height:0;box-shadow:none}.draft-label{display:none}.paper:before{content:"ПРОЕКТ";position:fixed;left:33%;top:46%;font:600 52pt Arial,sans-serif;color:rgba(120,120,120,.09);transform:rotate(-30deg);pointer-events:none;z-index:0}.paper>*{position:relative}}'+
+ '</style></head><body><main class="paper">'+
+ '<p class="draft-label">Проект уведомления. Не зарегистрирован, не подписан и не отправлен.</p>'+
+ '<div class="sender-head">ООО «ПК «НЭВЗ»<br>ООГО-290<br><br>Тел.: +7 863 529 20 53<br>Email: OGSE@nevz.com</div>'+
+ '<p class="notice-number">'+esc(reg)+'</p>'+
+ '<div class="recipients"><div>Отправитель:</div><div class="sender-line">ООО «ПК «НЭВЗ»</div>'+
+ '<div class="recipients-label">Получатели:</div>'+
+ '<div>АО "Торговый дом ТМХ" td.tmh@tmholding.ru;</div>'+
+ '<div>ООО НЭМЗ "ТАЙРА" mail@tayra.ru;</div>'+
+ '<div>АО «ТМХ-Локомотивы» (s.vedyaev@tmholding.ru)</div></div>'+
+ '<p class="body-paragraph">Сообщаю Вам, что в сутках '+esc(observed||"[дата осмотра]")+
+ ' года при проведении планового вида обслуживания в '+esc(site||"[место осмотра]")+
+ ' на электровозе '+esc(ser||"[серия]")+' № '+esc(number||"[номер]")+
+ ' с датой ввода в эксплуатацию '+esc(commissioningDate||"[дата ввода]")+
+ ' и пробегом на момент осмотра '+esc(mileage||"[пробег]")+
+ ' км., '+esc(defectText)+'.</p>'+
+ '<p class="body-paragraph">Согласно договору поставки 1/2022 от 21.12.2021, прошу командировать в '+
+ esc(site||"[место осмотра]")+
+ ' вашего представителя для решения рекламационного вопроса, принятия мер проведения ремонта, замены неисправного оборудования, или подтвердите отгрузку в депо кондиционного оборудования с правом рассмотрения случая в одностороннем порядке. Ваше решение прошу сообщить во все адреса в суточный срок.</p>'+
+ '<p class="body-paragraph">По итогам анализа причин выявленного несоответствия, прошу Вас направить в адрес ООО «ПК «НЭВЗ» техническое заключение о причинах выхода из строя данного оборудования, и мероприятия, направленные на исключение вышеуказанной неисправности в дальнейшем.</p>'+
+ '<p class="body-paragraph">При отсутствии ответа данная неисправность будет рассмотрена в одностороннем порядке, ООО «ПК «НЭВЗ» произведёт ремонт либо замену оборудования с последующим предъявлением затрат в ваш адрес.</p>'+
+ '<div class="signature"><div class="signature-role">'+esc(chosen.title||"[должность подписанта]")+'</div>'+
+ '<div class="signature-name">'+esc(chosen.name||"[ФИО подписанта]")+'</div></div>'+
+ '<div class="executor">СОГО,<br>8 (86352) 9-20-53<br>П.С. Зражевский</div>'+
+ '</main></body></html>';
  return {html:doc,missing,caseCount:notices.length,defects:grouped.length,signer:chosen,ready:missing.length===0};
 }
