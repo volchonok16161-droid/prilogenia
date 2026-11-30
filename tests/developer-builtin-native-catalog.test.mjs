@@ -27,7 +27,9 @@ test("built-in editor uses the actual complex checklist operation names, keys, c
  assert.match(target[2].hint,/касания регулировочного болта/);
  assert.equal(catalog.msud.length,5);
  assert.equal(catalog.nb514.length,6);
- assert.equal(Object.values(catalog).reduce((n,x)=>n+x.length,0),54);
+ assert.equal(Object.values(catalog).reduce((n,x)=>n+x.length,0),76);
+ assert.equal(catalog.tt.length,15);
+ assert.equal(catalog.gidro.length,7);
  assert.ok(source.includes("EQUIPMENT.push({id:'vb8'"));
 });
 test("native examples are shown as published reference photos and are not written into editable overrides",()=>{
