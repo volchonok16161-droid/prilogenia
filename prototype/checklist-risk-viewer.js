@@ -138,9 +138,8 @@
     body.appendChild(footer);
     ui.issues=el('div');body.appendChild(ui.issues);
     var loco=locomotive();
-    if(loco){ui.number.value=loco.number;}
+    if(loco){ui.series.value=C.normSeries(loco.series);ui.number.value=loco.number;}
     populateSeries();
-    if(loco){ui.series.value=C.normSeries(loco.series);}
     var change=function(){
       if(!ui)return;
       if(refreshTimer)clearTimeout(refreshTimer);
