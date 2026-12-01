@@ -607,6 +607,9 @@ async function main() {
     const bookName=archiveAnchor.startsWith("const buf=")?"wb":"workbook";
     if(source.split(archiveAnchor).length!==2)throw new Error("Photo archive export anchor unavailable");
     source=source.replace(archiveAnchor,"const __tmhPhotoCount=await __tmhCreatePhotoArchive("+bookName+",STATE.values,EQUIPMENT);\n"+archiveAnchor);
+    // Android Chrome may still be starting the download after click().
+    // Revoking the blob URL synchronously can yield a truncated/cancelled file.
+    source=source.replaceAll("URL.revokeObjectURL(url);","setTimeout(function(){URL.revokeObjectURL(url);},30000);");
     const exportFunction="async function exportWithPhotos()";
     if(source.split(exportFunction).length!==2)throw new Error("Photo exporter missing");
     source=source.replace(exportFunction,PHOTO_ARCHIVE_RUNTIME+"\n"+exportFunction);
