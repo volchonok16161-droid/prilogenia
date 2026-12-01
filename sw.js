@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v191-tayra3920-2';
+const CACHE_VERSION = 'checklist-cache-v192-pilot-no-notices';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -48,29 +48,10 @@ const APP_SHELL = [
   './prototype/checklist-act-ready.js',
   './prototype/checklist-act-in-checklist.js',
   './prototype/checklist-act-excel-status.js',
-  './prototype/tayra-notice-template.js',
-  './prototype/tayra-notice-ui.js',
-  './prototype/tayra-notice-ui-v187.js',
-  './prototype/tayra-notice-template-v189.js',
-  './prototype/tayra-notice-ui-v189.js',
-  './prototype/tayra-notice-template-v190.js',
-  './prototype/tayra-notice-word-v190.js',
-  './prototype/tayra-notice-ui-v190.js',
-  './prototype/tayra-notice-template-v191.js',
-  './prototype/tayra-notice-word-v191.js',
-  './prototype/tayra-notice-ui-v191.js',
-  './prototype/tayra-3920-original.part01.txt',
-  './prototype/tayra-3920-original.part02.txt',
-  './prototype/tayra-3920-original.part03.txt',
-  './prototype/tayra-3920-original.part04.txt',
-  './prototype/tayra-3920-original.part05.txt',
-  './prototype/tayra-3920-original.part06.txt',
   './prototype/checklist-runtime-v191.js',
   './prototype/checklist-runtime-v190.js',
   './prototype/checklist-runtime-v189.js',
   './prototype/checklist-runtime-v190.js',
-  './prototype/tayra-notice-ui-v190.js',
-  './prototype/tayra-word-document-v190.js',
   './prototype/vendor/jszip.min.js',
   './prototype/notification-runtime.js',
   './prototype/supabase-cloud-delete.js',
