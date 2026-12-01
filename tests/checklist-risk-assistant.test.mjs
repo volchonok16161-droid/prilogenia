@@ -54,10 +54,21 @@ test("missing sheets remain uncertain instead of saying not required",()=>{
 test("risk UI shows source rows and mode opening only after recommendation",async()=>{
  const source=await readFile(new URL("../prototype/checklist-risk-viewer.js",import.meta.url),"utf8");
  const runtime=await readFile(new URL("../prototype/checklist-runtime-v191.js",import.meta.url),"utf8");
- assert.match(source,/Помощник: какие чек-листы выполнить/);
+ assert.match(source,/Какой чек-лист нужен/);
  assert.match(source,/__TMH_RISK_ASSISTANT__/);
- assert.match(source,/Строка /);
- assert.match(source,/url\.searchParams\.set\('mode',row\.id\)/);
+ assert.match(source,/строка /);
+ assert.match(source,/url\.searchParams\.set\('mode',id\)/);
  assert.match(runtime,/checklist-risk-assistant\.js/);
  assert.ok(runtime.indexOf("checklist-risk-assistant.js")<runtime.indexOf("checklist-risk-viewer.js"));
+});
+
+
+test("mobile advisor shows one series/number search and keeps catalogue collapsed",async()=>{
+ const source=await readFile(new URL("../prototype/checklist-risk-viewer.js",import.meta.url),"utf8");
+ assert.match(source,/rz-advisor-fields/);
+ assert.match(source,/ui\.catalog=el\('details'/);
+ assert.match(source,/catalogLimit:12/);
+ assert.match(source,/matches\.slice\(0,limit\)/);
+ assert.doesNotMatch(source,/ui\.depot=el\('select'/);
+ assert.doesNotMatch(source,/ui\.q=el\('input'/);
 });
