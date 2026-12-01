@@ -79,12 +79,6 @@
       btn.type='button';btn.addEventListener('click',function(){openChecklist(item.id);});card.appendChild(btn);
       target.appendChild(card);
     });
-    if(result.unknown.length){
-      var warn=el('details','rz-advisor-caveat');
-      warn.appendChild(el('summary',null,'Нет данных для '+result.unknown.length+' чек-листов'));
-      result.unknown.forEach(function(x){warn.appendChild(el('p',null,x.title+': '+x.reason));});
-      target.appendChild(warn);
-    }
     if(!n&&result.unmatched.length)target.appendChild(el('p','rz-advisor-note','Для остальных типов чек-листов в справочнике нет совпадений.'));
   }
   function render(){
