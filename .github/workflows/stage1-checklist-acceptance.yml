@@ -18,6 +18,7 @@ jobs:
           node --test \
             tests/checklist-connection-status.test.mjs \
             tests/checklist-risk-assistant.test.mjs \
+            tests/checklist-risk-navigation.test.mjs \
             tests/photo-excel-export-integrity.test.mjs \
             tests/phase1-export-completion-acceptance.test.mjs \
             tests/pilot-15-centers-notices-paused.test.mjs \
