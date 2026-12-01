@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v192-pilot-no-notices';
+const CACHE_VERSION = 'checklist-cache-v193-photo-export-integrity';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -49,6 +49,7 @@ const APP_SHELL = [
   './prototype/checklist-act-in-checklist.js',
   './prototype/checklist-act-excel-status.js',
   './prototype/checklist-runtime-v191.js',
+  './prototype/checklist-photo-archive.js',
   './prototype/checklist-runtime-v190.js',
   './prototype/checklist-runtime-v189.js',
   './prototype/checklist-runtime-v190.js',
