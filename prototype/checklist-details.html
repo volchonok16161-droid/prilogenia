@@ -133,11 +133,11 @@ h1{font-size:23px;margin:2px 0 5px}h2{font-size:17px;margin:0 0 12px}.muted{colo
   <div id="attention" class="attention hidden" role="status"></div>
 </section>
 <section class="panel">
-  <h2>Документы и уведомления</h2>
+  <h2>Документы</h2>
   <div class="document-line"><span>Excel</span><strong id="excel">Нет сведений</strong></div>
   <div class="document-line"><span>Акт осмотра</span><strong id="actUpload">Нет сведений</strong></div>
-  <div class="document-line"><span>Уведомления</span><strong id="notificationStatus">Нет данных</strong></div>
-  <p id="notificationDetail" class="note hidden"></p>
+  <div class="document-line hidden" aria-hidden="true"><span>Уведомления</span><strong id="notificationStatus">Не используется на данном этапе</strong></div>
+  <p id="notificationDetail" class="note hidden" aria-hidden="true"></p>
   <div class="actions">
     <button id="uploadAct" type="button" class="btn">Приложить подписанный акт</button>
     <button id="viewAct" type="button" class="btn hidden">Открыть акт</button>
@@ -237,12 +237,6 @@ function render(row,act){
  const alerts=[];
  if(w.counted&&w.total>w.filled)alerts.push("Осталось заполнить "+(w.total-w.filled)+" полей");
  if(Number.isSafeInteger(dev)&&dev>0)alerts.push("Зафиксировано несоответствий: "+dev);
- if(w.notifications?.required){
-   const n=w.notifications;
-   if(n.pending||n.notSent||n.missingEvidence){
-     alerts.push("Уведомления требуют внимания: "+(n.notSent+n.pending)+(n.missingEvidence?" · без обязательного фото: "+n.missingEvidence:""));
-   }
- }
  setText("attention",alerts.join(" · "));
  $("attention").classList.toggle("hidden",alerts.length===0);
  const notifications=w.notifications;
