@@ -601,9 +601,12 @@ async function main() {
       "var done=function(result){try{callback(result);}finally{window.__tmhPhotoPending--;}};"+
       "try{return __tmhOriginalCompressImage(file,maxSize,quality,done);}catch(e){window.__tmhPhotoPending--;throw e;}};\n"+
       photoHook);
-    const archiveAnchor="const buf=await wb.xlsx.writeBuffer();";
+    const archiveAnchor=source.includes("const buf=await wb.xlsx.writeBuffer();")
+      ?"const buf=await wb.xlsx.writeBuffer();"
+      :"const buffer = await workbook.xlsx.writeBuffer();";
+    const bookName=archiveAnchor.startsWith("const buf=")?"wb":"workbook";
     if(source.split(archiveAnchor).length!==2)throw new Error("Photo archive export anchor unavailable");
-    source=source.replace(archiveAnchor,"const __tmhPhotoCount=__tmhCreatePhotoArchive(wb,STATE.values);\n"+archiveAnchor);
+    source=source.replace(archiveAnchor,"const __tmhPhotoCount=__tmhCreatePhotoArchive("+bookName+",STATE.values);\n"+archiveAnchor);
     const exportFunction="async function exportWithPhotos()";
     if(source.split(exportFunction).length!==2)throw new Error("Photo exporter missing");
     source=source.replace(exportFunction,PHOTO_ARCHIVE_RUNTIME+"\n"+exportFunction);
