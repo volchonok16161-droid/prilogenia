@@ -619,11 +619,11 @@ async function main() {
       "var __tmhBaseComputeStats=computeStats;"+
       "computeStats=function(){var s=__tmhBaseComputeStats();"+
       "if(!Number.isSafeInteger(Number(s.totalInstances))||Number(s.totalInstances)<1||Number(s.totalFields)<=6){"+
-      "return Object.assign({},s,{percent:0,scopeNotSelected:true});}return s;};\\n"+
+      "return Object.assign({},s,{percent:0,scopeNotSelected:true});}return s;};\n"+
       "var __tmhBaseUpdateStats=updateStats;"+
       "updateStats=function(){__tmhBaseUpdateStats();var s=computeStats();"+
       "var b=document.getElementById('btnExport');if(b&&s.percent<100){b.disabled=true;b.title=s.scopeNotSelected?"+
-      "'Сначала выберите оборудование и секции для осмотра':'Экспорт разрешён после 100% заполнения обязательных операций';}};\\n"+
+      "'Сначала выберите оборудование и секции для осмотра':'Экспорт разрешён после 100% заполнения обязательных операций';}};\n"+
       originalComputeMarker);
     const guardAnchor="await __psEnsureCloudReady();}catch(e){showToast(";
     if(!source.includes(guardAnchor))throw new Error("Photo guard not installed");
@@ -635,8 +635,13 @@ async function main() {
       "if(typeof __tmhOfflineSaveChain!=='undefined'&&__tmhOfflineSaveChain)"+
       "{await __tmhOfflineSaveChain;if(typeof __tmhOfflineSaveError!=='undefined'&&__tmhOfflineSaveError){"+
       "showToast('⚠️ Ошибка локального сохранения. Экспорт отменён.');return;}}";
-    source=source.replace(/(async function exportWithPhotos\(\)\{try\{if\(window\.__tmhPhotoPending>0\)[\s\S]*?\}catch\(e\)\{showToast\('[^']*'\+String\(e\.message\|\|e\)\);return;\}\})/,
-      function(m){return m+statGuard;});
+    const exportPosition=source.indexOf("async function exportWithPhotos(){");
+    const guardPosition=source.indexOf("await __psEnsureCloudReady();",exportPosition);
+    const guardEnd=source.indexOf("return;}",guardPosition);
+    if(exportPosition<0||guardPosition<exportPosition||guardEnd<guardPosition||guardEnd-guardPosition>200){
+      throw new Error("Completion guard installation point missing");
+    }
+    source=source.slice(0,guardEnd+8)+statGuard+source.slice(guardEnd+8);
     if(!source.includes("var __tmhExportStats=computeStats();"))throw new Error("Completion guard not inserted");
     const exportFunction="async function exportWithPhotos()";
     if(source.split(exportFunction).length!==2)throw new Error("Photo exporter missing");
