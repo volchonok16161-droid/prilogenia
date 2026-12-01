@@ -84,3 +84,10 @@ test("series picker is a native dropdown populated from the risk workbook",async
  assert.ok(!source.includes("ui.series=el('input')"));
  assert.ok(runtime.includes(".rz-advisor-fields input,.rz-advisor-fields select"));
 });
+
+
+test("risk zone hides missing-checklist-data notices from workers",async()=>{
+ const source=await readFile(new URL("../prototype/checklist-risk-viewer.js",import.meta.url),"utf8");
+ assert.ok(!source.includes("Нет данных для "));
+ assert.ok(!source.includes("result.unknown.forEach"));
+});
