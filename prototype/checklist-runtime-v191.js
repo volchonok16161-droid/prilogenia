@@ -492,9 +492,35 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
 .rz-depot{font-size:13px;color:var(--ink-dim,#6d84a0)}
 .rz-comm{margin-top:6px;font-size:13px;color:var(--ink-dim,#6d84a0);line-height:1.4;white-space:pre-wrap}
 #riskBtnBar{font-weight:700}
-@media(max-width:560px){#iframeBar{flex-wrap:wrap;gap:6px;padding-left:8px;padding-right:8px}#iframeModeLabel{order:3;flex:1 1 100%;font-size:12.5px}#iframeBar .btn{flex:1 1 0;min-width:0;padding:6px 6px;font-size:12px;line-height:1.2;white-space:normal;text-align:center}#riskBtnBar{margin-left:0!important}}</style><div id="riskOverlay" role="dialog" aria-label="Зона риска" aria-modal="true"><div id="riskBar"><b id="riskTitle">📍 Зона риска</b><button class="btn" id="riskClose" type="button">✕ Закрыть</button></div><div id="riskBody"></div></div>`;
+#riskBar{min-height:54px;padding:8px 12px!important}#riskTitle{font-size:16px!important}#riskClose{min-height:38px;padding:7px 12px!important;font-size:13px!important}
+#riskBody{max-width:760px;padding:12px 12px calc(22px + env(safe-area-inset-bottom))!important}
+.rz-advisor-top{background:var(--panel,#fff);border:1px solid var(--line,#cfe0f0);border-radius:14px;padding:16px;margin-bottom:10px}
+.rz-advisor-top h3{margin:0 0 12px;font-size:18px;line-height:1.3}
+.rz-advisor-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.rz-advisor-fields label{font-size:12px;font-weight:600;display:flex;flex-direction:column;gap:5px;color:var(--ink-dim,#6d84a0)}
+.rz-advisor-fields input{width:100%;min-width:0;box-sizing:border-box;padding:12px 10px;font:inherit;font-size:16px;border:1px solid var(--line,#cfe0f0);border-radius:10px;background:var(--panel2,#f2f7fc);color:var(--ink,#16324f)}
+.rz-advisor-count{font-weight:750;margin:0 0 8px;font-size:15px}
+.rz-advisor-note,.rz-advisor-stamp{color:var(--ink-dim,#6d84a0);font-size:12px;line-height:1.45;margin:5px 0}
+.rz-advisor-result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;align-items:center;border:1px solid var(--line,#cfe0f0);border-radius:10px;padding:10px 12px;margin:8px 0}
+.rz-advisor-result-main{min-width:0;display:flex;flex-direction:column;gap:3px}
+.rz-advisor-result-main strong{font-size:14px;line-height:1.4}
+.rz-advisor-reason{font-size:12px;line-height:1.35;color:var(--ink-dim,#6d84a0);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rz-advisor-result>.btn{padding:9px 13px;min-height:38px;border-radius:8px;white-space:nowrap;font-size:13px}
+.rz-advisor-evidence{grid-column:1/-1;color:var(--ink-dim,#6d84a0);font-size:12px}
+.rz-advisor-evidence summary,.rz-advisor-caveat summary{cursor:pointer}
+.rz-advisor-evidence p,.rz-advisor-caveat p{white-space:normal;margin:5px 0;font-size:12px;overflow-wrap:anywhere}
+.rz-advisor-caveat{font-size:12px;margin-top:8px}
+.rz-advisor-footer{display:flex;gap:7px 10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:8px 3px 14px}
+.rz-advisor-footer>.btn{font-size:12px;padding:7px 10px}
+.rz-advisor-catalog{background:var(--panel,#fff);border:1px solid var(--line,#cfe0f0);border-radius:12px;padding:12px 14px}
+.rz-advisor-catalog>summary{font-size:14px;font-weight:700;cursor:pointer}
+.rz-advisor-record{padding:9px 0;border-bottom:1px solid var(--line,#cfe0f0);display:grid;grid-template-columns:minmax(0,1fr);gap:3px}
+.rz-advisor-record b{font-size:14px}.rz-advisor-record span,.rz-advisor-record small{color:var(--ink-dim,#6d84a0);font-size:12px}
+@media(max-width:420px){.rz-advisor-top{padding:12px}.rz-advisor-fields{gap:7px}.rz-advisor-result{padding:9px}.rz-advisor-result>.btn{padding:8px 10px}#riskBar b{font-size:14px!important}}
+
+@media(max-width:560px){#iframeBar{flex-wrap:wrap;gap:6px;padding-left:8px;padding-right:8px}#iframeModeLabel{order:3;flex:1 1 100%;font-size:12.5px}#iframeBar .btn{flex:1 1 0;min-width:0;padding:6px 6px;font-size:12px;line-height:1.2;white-space:normal;text-align:center}#riskBtnBar{margin-left:0!important}}</style><div id="riskOverlay" role="dialog" aria-label="Зона риска" aria-modal="true"><div id="riskBar"><b id="riskTitle">📍 Зона риска</b><button class="btn" id="riskClose" type="button">✕</button></div><div id="riskBody"></div></div>`;
   const riskViewerScript = '<script src="prototype/checklist-risk-assistant.js?v=1"></script>' +
-    '<script src="prototype/checklist-risk-viewer.js?v=2"></script>';
+    '<script src="prototype/checklist-risk-viewer.js?v=3"></script>';
   const modeModal = '<div class="modal-overlay" id="modeSelectModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modeModalTitle" tabindex="-1">' +
     '<div class="tmh-mode-modal"><h2 id="modeModalTitle">Сменить чек-лист</h2>' +
     '<p id="modeModalSubtitle">Выберите режим. Данные каждого режима сохраняются отдельно.</p>' +
