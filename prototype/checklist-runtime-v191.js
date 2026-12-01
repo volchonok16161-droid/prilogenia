@@ -610,6 +610,34 @@ async function main() {
     // Android Chrome may still be starting the download after click().
     // Revoking the blob URL synchronously can yield a truncated/cancelled file.
     source=source.replaceAll("URL.revokeObjectURL(url);","setTimeout(function(){URL.revokeObjectURL(url);},30000);");
+    // A filled general header is not a completed inspection. In particular,
+    // hydro can have zero selected equipment and previously reported 100%.
+    const originalComputeMarker="async function exportWithPhotos()";
+    const originalStatsMarker="function updateStats()";
+    if(source.split(originalStatsMarker).length!==2)throw new Error("Cannot verify checklist completion logic");
+    source=source.replace(originalComputeMarker,
+      "var __tmhBaseComputeStats=computeStats;"+
+      "computeStats=function(){var s=__tmhBaseComputeStats();"+
+      "if(!Number.isSafeInteger(Number(s.totalInstances))||Number(s.totalInstances)<1||Number(s.totalFields)<=6){"+
+      "return Object.assign({},s,{percent:0,scopeNotSelected:true});}return s;};\\n"+
+      "var __tmhBaseUpdateStats=updateStats;"+
+      "updateStats=function(){__tmhBaseUpdateStats();var s=computeStats();"+
+      "var b=document.getElementById('btnExport');if(b&&s.percent<100){b.disabled=true;b.title=s.scopeNotSelected?"+
+      "'Сначала выберите оборудование и секции для осмотра':'Экспорт разрешён после 100% заполнения обязательных операций';}};\\n"+
+      originalComputeMarker);
+    const guardAnchor="await __psEnsureCloudReady();}catch(e){showToast(";
+    if(!source.includes(guardAnchor))throw new Error("Photo guard not installed");
+    const tryBoundary="return;}"+ "\\n";
+    // Insert at the start of the existing exporter after the photo recovery guard.
+    const statGuard="var __tmhExportStats=computeStats();"+
+      "if(__tmhExportStats.percent!==100||__tmhExportStats.totalInstances<1){"+
+      "showToast('⚠️ Экспорт невозможен: заполнено '+__tmhExportStats.percent+'%. Проверьте выбранное оборудование, секции и обязательные фото.');return;}"+
+      "if(typeof __tmhOfflineSaveChain!=='undefined'&&__tmhOfflineSaveChain)"+
+      "{await __tmhOfflineSaveChain;if(typeof __tmhOfflineSaveError!=='undefined'&&__tmhOfflineSaveError){"+
+      "showToast('⚠️ Ошибка локального сохранения. Экспорт отменён.');return;}}";
+    source=source.replace(/(async function exportWithPhotos\(\)\{try\{if\(window\.__tmhPhotoPending>0\)[\s\S]*?\}catch\(e\)\{showToast\('[^']*'\+String\(e\.message\|\|e\)\);return;\}\})/,
+      function(m){return m+statGuard;});
+    if(!source.includes("var __tmhExportStats=computeStats();"))throw new Error("Completion guard not inserted");
     const exportFunction="async function exportWithPhotos()";
     if(source.split(exportFunction).length!==2)throw new Error("Photo exporter missing");
     source=source.replace(exportFunction,PHOTO_ARCHIVE_RUNTIME+"\n"+exportFunction);
