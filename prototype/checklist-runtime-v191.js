@@ -622,7 +622,13 @@ async function main() {
       "return Object.assign({},s,{percent:0,scopeNotSelected:true});}return s;};\n"+
       "var __tmhBaseUpdateStats=updateStats;"+
       "updateStats=function(){__tmhBaseUpdateStats();var s=computeStats();"+
-      "var b=document.getElementById('btnExport');if(b&&s.percent<100){b.disabled=true;b.title=s.scopeNotSelected?"+
+      "var b=document.getElementById('btnExport');"+
+      "if(b){var pc=0;for(var iid in STATE.values){var obj=STATE.values[iid];if(!obj)continue;"+
+      "for(var key in obj){if(key.slice(-6)==='_photo'&&obj[key])pc++;}}"+
+      "b.textContent='📷 Экспорт Excel · '+pc+' фото';"+
+      "if(window.__tmhPhotoPending>0)b.title='Фото обрабатываются: '+window.__tmhPhotoPending;"+
+      "}"+
+      "if(b&&s.percent<100){b.disabled=true;b.title=s.scopeNotSelected?"+
       "'Сначала выберите оборудование и секции для осмотра':'Экспорт разрешён после 100% заполнения обязательных операций';}};\n"+
       originalComputeMarker);
     const guardAnchor="await __psEnsureCloudReady();}catch(e){showToast(";
