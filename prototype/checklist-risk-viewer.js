@@ -59,15 +59,7 @@
       card.appendChild(main);
       var btn=el('button','btn primary','Открыть');
       btn.type='button';btn.addEventListener('click',function(){openChecklist(item.id);});card.appendChild(btn);
-      var details=el('details','rz-advisor-evidence');
-      details.appendChild(el('summary',null,'Почему назначен'));
-      item.rows.forEach(function(row){
-        var text='Лист «'+item.sheet+'», строка '+row.row+' · '+row.numberRule;
-        if(row.depot)text+=' · '+row.depot;
-        if(row.place)text+=' · '+row.place;
-        if(row.comment)text+=' · '+row.comment;
-        details.appendChild(el('p',null,text));
-      });card.appendChild(details);target.appendChild(card);
+      target.appendChild(card);
     });
     if(result.unknown.length){
       var warn=el('details','rz-advisor-caveat');
@@ -77,37 +69,9 @@
     }
     if(!n&&result.unmatched.length)target.appendChild(el('p','rz-advisor-note','Для остальных типов чек-листов в справочнике нет совпадений.'));
   }
-  function catalogEntries(){
-    var mode=selectedMode();return C.entriesFor(mode)||[];
-  }
-  function renderCatalog(){
-    if(!ui||!ui.catalog.open)return;
-    var entries=catalogEntries();
-    var text=(ui.number.value||'').trim();
-    var ser=C.normSeries(ui.series.value||'');
-    var matches=entries.filter(function(e){
-      if(ser&&e.series&&C.normSeries(e.series)!==ser)return false;
-      if(text&&!C.numberMatches(e.number,text))return false;
-      return true;
-    });
-    ui.catalogList.replaceChildren();
-    ui.catalogCount.textContent='Записей: '+matches.length;
-    var limit=ui.catalogLimit;
-    matches.slice(0,limit).forEach(function(e){
-      var row=el('div','rz-advisor-record');
-      row.appendChild(el('b',null,(e.series||'Серия не указана')+' № '+(e.number||'вся серия')));
-      row.appendChild(el('span',null,e.depot||'Приписка не указана'));
-      if(e.place)row.appendChild(el('small',null,'Место: '+e.place));
-      else if(e.places&&e.places.length)row.appendChild(el('small',null,'Места: '+e.places.join('; ')));
-      if(e.comment)row.appendChild(el('small',null,e.comment));
-      ui.catalogList.appendChild(row);
-    });
-    ui.more.hidden=matches.length<=limit;
-  }
   function render(){
     if(!ui)return;
     renderSuggestions();
-    if(ui.catalog.open)renderCatalog();
     ui.stamp.textContent=store.stamp?'Данные обновлены: '+store.stamp:'';
     ui.issues.replaceChildren();
     var mode=selectedMode(),issues=(store.issues[mode]||[]).concat(store.nodeIssues[mode]||[]);
@@ -133,10 +97,10 @@
     });
   }
   function build(){
-    body.replaceChildren();ui={catalogLimit:12};
-    heading.textContent='Зона риска · помощник';
+    body.replaceChildren();ui={};
+    heading.textContent='Зона риска';
     var top=el('section','rz-advisor-top');
-    top.appendChild(el('h3',null,'Какой чек-лист нужен?'));
+    top.appendChild(el('h3',null,'Чек-листы для локомотива'));
     var controls=el('div','rz-advisor-fields');
     var a=el('label',null,'Серия');
     ui.series=el('input');ui.series.type='text';ui.series.placeholder='2ЭС5К';
@@ -156,16 +120,6 @@
     var refresh=el('button','btn','↻ Обновить данные');refresh.type='button';
     refresh.addEventListener('click',function(){void fetchData(true);});footer.appendChild(refresh);
     body.appendChild(footer);
-    ui.catalog=el('details','rz-advisor-catalog');
-    ui.catalog.appendChild(el('summary',null,'Справочник локомотивов'));
-    ui.catalogCount=el('p','rz-advisor-stamp');
-    ui.catalog.appendChild(ui.catalogCount);
-    ui.catalogList=el('div');ui.catalog.appendChild(ui.catalogList);
-    ui.more=el('button','btn','Показать ещё');ui.more.type='button';
-    ui.more.addEventListener('click',function(){ui.catalogLimit+=12;renderCatalog();});
-    ui.catalog.appendChild(ui.more);
-    ui.catalog.addEventListener('toggle',function(){if(ui&&ui.catalog.open)renderCatalog();});
-    body.appendChild(ui.catalog);
     ui.issues=el('div');body.appendChild(ui.issues);
     var loco=locomotive();
     if(loco){ui.series.value=loco.series;ui.number.value=loco.number;}
