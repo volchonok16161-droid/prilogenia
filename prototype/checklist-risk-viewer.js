@@ -32,6 +32,24 @@
   function appendInfo(box,text,kind){
     box.appendChild(el('div','rz-banner '+(kind||'info'),text));
   }
+  function populateSeries(){
+    if(!ui||!ui.series)return;
+    var current=ui.series.value;
+    var names=new Set();
+    if(typeof C.builtinSeries==='function')C.builtinSeries().forEach(function(x){if(x)names.add(C.normSeries(x));});
+    modes().forEach(function(m){
+      (C.entriesFor(m.id)||[]).forEach(function(row){
+        if(row&&row.series)names.add(C.normSeries(row.series));
+      });
+    });
+    if(current)names.add(C.normSeries(current));
+    var all=Array.from(names).filter(Boolean).sort(function(a,b){return a.localeCompare(b,'ru',{numeric:true});});
+    ui.series.replaceChildren();
+    var placeholder=el('option',null,'Выберите серию');
+    placeholder.value='';ui.series.appendChild(placeholder);
+    all.forEach(function(name){var option=el('option',null,name);option.value=name;ui.series.appendChild(option);});
+    ui.series.value=current?C.normSeries(current):'';
+  }
   function renderSuggestions(){
     if(!ui)return;
     var target=ui.suggestions;target.replaceChildren();
@@ -71,6 +89,7 @@
   }
   function render(){
     if(!ui)return;
+    populateSeries();
     renderSuggestions();
     ui.stamp.textContent=store.stamp?'Данные обновлены: '+store.stamp:'';
     ui.issues.replaceChildren();
@@ -103,11 +122,8 @@
     top.appendChild(el('h3',null,'Чек-листы для локомотива'));
     var controls=el('div','rz-advisor-fields');
     var a=el('label',null,'Серия');
-    ui.series=el('input');ui.series.type='text';ui.series.placeholder='2ЭС5К';
-    ui.series.setAttribute('list','rzAssistantSeries');
-    var options=el('datalist');options.id='rzAssistantSeries';
-    ['2ЭС5К','3ЭС5К','4ЭС5К'].forEach(function(x){var option=el('option');option.value=x;options.appendChild(option);});
-    a.appendChild(ui.series);a.appendChild(options);
+    ui.series=el('select');ui.series.id='rzAssistantSeries';
+    a.appendChild(ui.series);
     var b=el('label',null,'Номер');
     ui.number=el('input');ui.number.type='search';ui.number.inputMode='numeric';ui.number.placeholder='821';
     b.appendChild(ui.number);controls.appendChild(a);controls.appendChild(b);top.appendChild(controls);
@@ -122,13 +138,15 @@
     body.appendChild(footer);
     ui.issues=el('div');body.appendChild(ui.issues);
     var loco=locomotive();
-    if(loco){ui.series.value=loco.series;ui.number.value=loco.number;}
+    if(loco){ui.number.value=loco.number;}
+    populateSeries();
+    if(loco){ui.series.value=C.normSeries(loco.series);}
     var change=function(){
       if(!ui)return;
       if(refreshTimer)clearTimeout(refreshTimer);
       refreshTimer=setTimeout(function(){if(ui)render();},120);
     };
-    ui.series.addEventListener('input',change);ui.number.addEventListener('input',change);
+    ui.series.addEventListener('change',change);ui.number.addEventListener('input',change);
     render();
   }
   function open(){
