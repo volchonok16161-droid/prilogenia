@@ -498,7 +498,7 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
 .rz-advisor-top h3{margin:0 0 12px;font-size:18px;line-height:1.3}
 .rz-advisor-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
 .rz-advisor-fields label{font-size:12px;font-weight:600;display:flex;flex-direction:column;gap:5px;color:var(--ink-dim,#6d84a0)}
-.rz-advisor-fields input{width:100%;min-width:0;box-sizing:border-box;padding:12px 10px;font:inherit;font-size:16px;border:1px solid var(--line,#cfe0f0);border-radius:10px;background:var(--panel2,#f2f7fc);color:var(--ink,#16324f)}
+.rz-advisor-fields input,.rz-advisor-fields select{width:100%;min-width:0;box-sizing:border-box;padding:12px 10px;font:inherit;font-size:16px;border:1px solid var(--line,#cfe0f0);border-radius:10px;background:var(--panel2,#f2f7fc);color:var(--ink,#16324f)}
 .rz-advisor-count{font-weight:750;margin:0 0 8px;font-size:15px}
 .rz-advisor-note,.rz-advisor-stamp{color:var(--ink-dim,#6d84a0);font-size:12px;line-height:1.45;margin:5px 0}
 .rz-advisor-result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;align-items:center;border:1px solid var(--line,#cfe0f0);border-radius:10px;padding:10px 12px;margin:8px 0}
@@ -520,7 +520,7 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
 
 @media(max-width:560px){#iframeBar{flex-wrap:wrap;gap:6px;padding-left:8px;padding-right:8px}#iframeModeLabel{order:3;flex:1 1 100%;font-size:12.5px}#iframeBar .btn{flex:1 1 0;min-width:0;padding:6px 6px;font-size:12px;line-height:1.2;white-space:normal;text-align:center}#riskBtnBar{margin-left:0!important}}</style><div id="riskOverlay" role="dialog" aria-label="Зона риска" aria-modal="true"><div id="riskBar"><b id="riskTitle">Зона риска</b><button class="btn" id="riskClose" type="button">✕</button></div><div id="riskBody"></div></div>`;
   const riskViewerScript = '<script src="prototype/checklist-risk-assistant.js?v=1"></script>' +
-    '<script src="prototype/checklist-risk-viewer.js?v=4"></script>';
+    '<script src="prototype/checklist-risk-viewer.js?v=5"></script>';
   const modeModal = '<div class="modal-overlay" id="modeSelectModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modeModalTitle" tabindex="-1">' +
     '<div class="tmh-mode-modal"><h2 id="modeModalTitle">Сменить чек-лист</h2>' +
     '<p id="modeModalSubtitle">Выберите режим. Данные каждого режима сохраняются отдельно.</p>' +
