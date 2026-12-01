@@ -30,17 +30,6 @@ source=source.replace(footbar,footbar+'\n<button class="btn" id="tmhCloudBackupB
 var bridge=`<script>
 (function(){
   try {
-    window.__TMH_GET_TAYRA_CASES__=function(){
-      var result=[],found=Array.isArray(EQUIPMENT)?EQUIPMENT.find(function(x){return x.id==='c_mw4vsicv';}):null;
-      if(!found||typeof found.instances!=='function')return result;
-      found.instances().forEach(function(inst,index){
-        var selected=STATE.selectedSections||[];
-        if(selected.length&&selected.indexOf(inst.section)<0)return;
-        var iid=instId(found.id,inst,index);
-        result.push({manufacturer:getVal(iid,'f1'),seal:getVal(iid,'f2'),shaft:getVal(iid,'f3'),
-          section:inst.section,block:inst.block||inst.group||inst.sub||''});
-      });return result;
-    };
     window.__TMH_MARK_ACT_PREPARED__=function(metadata){
       if(window.__TMH_DEVELOPER_PREVIEW__)return;
       STATE.__tmhWorkflow=STATE.__tmhWorkflow||{};
@@ -59,24 +48,14 @@ var bridge=`<script>
           var effectiveSelection=selected.length?selected:available.map(function(eq){return eq.id;});
           var selectedSections=Array.isArray(STATE.selectedSections)?STATE.selectedSections:[];
           var allSections=(typeof getSections==='function'&&STATE.general&&STATE.general.type)?getSections(STATE.general.type):[];
-          var noticeVerified=typeof __tmhNoticeItems==='function';
-          var triggered=noticeVerified?__tmhNoticeItems():[];
-          var delivered=triggered.filter(function(x){return x.status==='Да';}).length;
-          var notDelivered=triggered.filter(function(x){return x.status==='Нет';}).length;
-          var missingEvidence=triggered.filter(function(x){return x.status==='Да'&&x.rule.requirePhoto!==false&&!x.photo;}).length;
           return {
             selection:{selectedEquipment:effectiveSelection.length,availableEquipment:available.length,
               selectedOperations:available.filter(function(eq){return effectiveSelection.indexOf(eq.id)!==-1;}).reduce(function(sum,eq){return sum+(Array.isArray(eq.fields)?eq.fields.length:0);},0),
               availableOperations:available.reduce(function(sum,eq){return sum+(Array.isArray(eq.fields)?eq.fields.length:0);},0),
               selectedSections:selectedSections.length,availableSections:allSections.length},
-            notifications:{required:triggered.length,delivered:delivered,notDelivered:notDelivered,
-              pending:triggered.length-delivered-notDelivered,missingEvidence:missingEvidence,
-              verified:noticeVerified,calculatedAt:noticeVerified?new Date().toISOString():null},
-            documentItems:triggered.map(function(x){return {
-              equipmentId:x.eq.id,equipmentName:x.eq.title,instanceId:x.iid,
-              fieldKey:x.field.key,operationName:x.field.label,answer:x.answer,
-              notificationStatus:x.status,notificationMarkedAt:x.time||null
-            };}),
+            // Notice workflow paused for the 15-center pilot.
+            notifications:null,
+            documentItems:[],
             excel:(STATE.__tmhWorkflow&&STATE.__tmhWorkflow.excel)||null,
             act:(STATE.__tmhWorkflow&&STATE.__tmhWorkflow.act)||null
           };
