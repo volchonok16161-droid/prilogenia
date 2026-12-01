@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v195-stage1-acceptance';
+const CACHE_VERSION = 'checklist-cache-v196-connection-status';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -50,6 +50,7 @@ const APP_SHELL = [
   './prototype/checklist-act-excel-status.js',
   './prototype/checklist-runtime-v191.js',
   './prototype/checklist-photo-archive.js',
+  './prototype/checklist-connection-status.js',
   './prototype/checklist-runtime-v190.js',
   './prototype/checklist-runtime-v189.js',
   './prototype/checklist-runtime-v190.js',
@@ -212,7 +213,7 @@ APP_SHELL_PATHS.add(new URL('./prototype/checklist', self.location.href).pathnam
 
 // Критический минимум: без этих двух URL приложение нельзя открыть офлайн.
 const RISK_OFFLINE_FILES = ['./zona_riska.xlsx', './oborudovanie.json', './examples.json'];
-const REQUIRED_APP_SHELL = ['./', './index.html', './prototype/checklist/index.html', './prototype/checklist-runtime-v191.js', './prototype/checklist-photo-archive.js', ...RISK_OFFLINE_FILES];
+const REQUIRED_APP_SHELL = ['./', './index.html', './prototype/checklist/index.html', './prototype/checklist-runtime-v191.js', './prototype/checklist-photo-archive.js', './prototype/checklist-connection-status.js', ...RISK_OFFLINE_FILES];
 // Остальные ресурсы загружаются независимо: один отсутствующий файл не отменяет
 // установку всего Service Worker. Ошибки сохраняются в диагностическом отчёте.
 const OPTIONAL_APP_SHELL = APP_SHELL.filter((path) => !REQUIRED_APP_SHELL.includes(path));
