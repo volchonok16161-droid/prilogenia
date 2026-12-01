@@ -5,6 +5,7 @@ import { STANDALONE_PATCHES } from "./standalone-patches.js";
 import { ACT_READY_STYLE, ACT_READY_UPDATE, ACT_READY_MOUNT } from "./checklist-act-ready.js";
 import { createChecklistCloudBackup } from "./supabase-cloud-backup.js";
 import { createChecklistPhotoSync } from "./supabase-cloud-photos.js";
+import { PHOTO_ARCHIVE_RUNTIME } from "./checklist-photo-archive.js";
 
 function __tmhFindDocumentHeadClose(source) {
   if (typeof source !== "string") return -1;
@@ -581,6 +582,32 @@ async function main() {
   // resolve locally rather than waiting for a non-existent host shell.
   source = source.replaceAll("window.parent", "window");
   source = risk.applyRegistry(source, mode) || source;
+  // Preserve all photos independently of the 30 legacy columns on the first
+  // photo worksheet. Never export before photo compression and IndexedDB sync.
+  if(mode === "complex" || mode === "housings" || /^k_/.test(String(mode)) || mode==="tt" || mode==="bi" || mode==="hydro") {
+    const exportStart=/async function exportWithPhotos\(\)\s*\{\s*try\s*\{\s*await __psReady\(\);\s*\}\s*catch\s*\(e\)\s*\{\s*\}/;
+    if(!exportStart.test(source))throw new Error("Cannot safely install photo export guard: start missing");
+    source=source.replace(exportStart,
+      "async function exportWithPhotos(){"+
+      "try{if(window.__tmhPhotoPending>0)throw new Error('Фотографии ещё обрабатываются: '+window.__tmhPhotoPending+'. Дождитесь окончания загрузки.');"+
+      "await __psEnsureCloudReady();}catch(e){showToast('⚠️ Экспорт отменён: '+String(e.message||e));return;}");
+    const photoHook="function updatePhotoRequirementForField(";
+    if(source.split(photoHook).length!==2)throw new Error("Photo processing guard anchor unavailable");
+    source=source.replace(photoHook,
+      "window.__tmhPhotoPending=0;\n"+
+      "var __tmhOriginalCompressImage=compressImage;\n"+
+      "compressImage=function(file,maxSize,quality,callback){"+
+      "window.__tmhPhotoPending++;"+
+      "var done=function(result){try{callback(result);}finally{window.__tmhPhotoPending--;}};"+
+      "try{return __tmhOriginalCompressImage(file,maxSize,quality,done);}catch(e){window.__tmhPhotoPending--;throw e;}};\n"+
+      photoHook);
+    const archiveAnchor="const buf=await wb.xlsx.writeBuffer();";
+    if(source.split(archiveAnchor).length!==2)throw new Error("Photo archive export anchor unavailable");
+    source=source.replace(archiveAnchor,"const __tmhPhotoCount=__tmhCreatePhotoArchive(wb,STATE.values);\n"+archiveAnchor);
+    const exportFunction="async function exportWithPhotos()";
+    if(source.split(exportFunction).length!==2)throw new Error("Photo exporter missing");
+    source=source.replace(exportFunction,PHOTO_ARCHIVE_RUNTIME+"\n"+exportFunction);
+  }
   // Phase 1 rollout: notices are intentionally disabled. Keep underlying
   // checklist answers and existing stored records; do not delete user data.
   if (mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) {
