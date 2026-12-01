@@ -67,7 +67,7 @@ test("zone of risk stays compact without catalogue or explanation disclosures",a
  const runtime=await readFile(new URL("../prototype/checklist-runtime-v191.js",import.meta.url),"utf8");
  assert.match(source,/rz-advisor-fields/);
  assert.match(source,/heading.textContent='Зона риска'/);
- assert.match(runtime,/📍 Зона риска<\\/button>/);
+ assert.ok(runtime.includes('📍 Зона риска</button>'));
  assert.doesNotMatch(source,/Почему назначен|Справочник локомотивов|rz-advisor-catalog|catalogLimit/);
  assert.doesNotMatch(source,/ui\\.depot=el\\('select'/);
  assert.doesNotMatch(source,/ui\\.q=el\\('input'/);
