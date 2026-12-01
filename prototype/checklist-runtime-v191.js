@@ -493,7 +493,8 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
 .rz-comm{margin-top:6px;font-size:13px;color:var(--ink-dim,#6d84a0);line-height:1.4;white-space:pre-wrap}
 #riskBtnBar{font-weight:700}
 @media(max-width:560px){#iframeBar{flex-wrap:wrap;gap:6px;padding-left:8px;padding-right:8px}#iframeModeLabel{order:3;flex:1 1 100%;font-size:12.5px}#iframeBar .btn{flex:1 1 0;min-width:0;padding:6px 6px;font-size:12px;line-height:1.2;white-space:normal;text-align:center}#riskBtnBar{margin-left:0!important}}</style><div id="riskOverlay" role="dialog" aria-label="Зона риска" aria-modal="true"><div id="riskBar"><b id="riskTitle">📍 Зона риска</b><button class="btn" id="riskClose" type="button">✕ Закрыть</button></div><div id="riskBody"></div></div>`;
-  const riskViewerScript = '<script src="prototype/checklist-risk-viewer.js?v=1"></script>';
+  const riskViewerScript = '<script src="prototype/checklist-risk-assistant.js?v=1"></script>' +
+    '<script src="prototype/checklist-risk-viewer.js?v=2"></script>';
   const modeModal = '<div class="modal-overlay" id="modeSelectModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="modeModalTitle" tabindex="-1">' +
     '<div class="tmh-mode-modal"><h2 id="modeModalTitle">Сменить чек-лист</h2>' +
     '<p id="modeModalSubtitle">Выберите режим. Данные каждого режима сохраняются отдельно.</p>' +
