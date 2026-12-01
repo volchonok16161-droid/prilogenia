@@ -77,5 +77,5 @@ export function mountChecklistConnectionStatus(win=window, doc=document) {
   }
   if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 }
-export const CONNECTION_RUNTIME="("+mountChecklistConnectionStatus.toString().replace("function mountChecklistConnectionStatus","function")+")";
+export const CONNECTION_RUNTIME=describeConnection.toString()+";("+mountChecklistConnectionStatus.toString()+")();";
 export const CONNECTION_STYLES="#tmhConnectionBadge{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:2147483000;display:flex;align-items:center;gap:7px;max-width:calc(100vw - 20px);padding:8px 12px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:#17324f;color:#fff;box-shadow:0 3px 14px rgba(0,0,0,.24);font:600 12px/1.2 system-ui,sans-serif;pointer-events:none}#tmhConnectionDot{width:9px;height:9px;min-width:9px;border-radius:50%;background:#ffbd4a;flex:none}";
