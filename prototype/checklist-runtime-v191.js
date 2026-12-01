@@ -7,6 +7,7 @@ import { createChecklistCloudBackup } from "./supabase-cloud-backup.js";
 import { createChecklistPhotoSync } from "./supabase-cloud-photos.js";
 import { PHOTO_ARCHIVE_RUNTIME } from "./checklist-photo-archive.js";
 import { CONNECTION_RUNTIME, CONNECTION_STYLES } from "./checklist-connection-status.js";
+import { RISK_SELECTION_RUNTIME } from "./checklist-risk-navigation.js";
 
 function __tmhFindDocumentHeadClose(source) {
   if (typeof source !== "string") return -1;
@@ -619,6 +620,23 @@ async function main() {
   source=source.slice(0,legacyStart)+source.slice(legacyEnd);
 
   source = risk.applyRegistry(source, mode) || source;
+
+  // Risk-zone handoff occurs AFTER signed-in draft restoration in startApp.
+  {
+    const startMark="async function startApp(";
+    const pos=source.indexOf(startMark);
+    if(pos<0||source.indexOf(startMark,pos+1)>=0)throw new Error("Risk handoff: ambiguous startApp");
+    const handoff=RISK_SELECTION_RUNTIME+"\n"+"\nvar __tmhRiskRequest=readRiskSelection(window.location.search);\nfunction __tmhApplyPendingRiskSelection(){\n  if(!__tmhRiskRequest)return 'none';\n  var sel=__tmhRiskRequest;\n  var result=applyRiskSelection(STATE,sel,typeof kzcRecord==='function'?kzcRecord:null);\n  if(result.status==='applied')saveState(true);\n  if(result.status==='applied'||result.status==='same'){\n    __tmhRiskRequest=null;\n    try{var url=new URL(window.location.href);\n      url.searchParams.delete('riskSeries');url.searchParams.delete('riskNumber');\n      window.history.replaceState(null,'',url.pathname+url.search+url.hash);\n    }catch(error){}\n  }\n  if(result.status==='conflict'){\n    setTimeout(function(){\n      var grid=document.getElementById('generalGrid');\n      if(!grid||document.getElementById('tmhRiskDifferentLoco'))return;\n      var note=document.createElement('div');\n      note.id='tmhRiskDifferentLoco';note.setAttribute('role','alert');\n      note.style.cssText='padding:12px;border:1px solid #d5a027;border-radius:10px;background:#fff3dc;color:#704900;margin:0 0 12px;font:14px/1.5 system-ui';\n      note.textContent='Вы выбрали '+sel.series+' № '+sel.number+'. Здесь уже сохранён другой электровоз. Его данные не изменены. Для нового осмотра используйте «Начать новый», предварительно убедившись, что прежний сохранён в облаке.';\n      grid.prepend(note);\n    },0);\n  }\n  return result.status;\n}\n";
+    source=source.slice(0,pos)+handoff+source.slice(pos);
+    const start=source.indexOf(startMark);
+    const section=source.slice(start,start+3600);
+    const typeRx=/const type\s*=\s*STATE\.general\.type\s*\|\|\s*'';/;
+    const match=typeRx.exec(section);
+    if(!match)throw new Error("Risk handoff: general state initialization not found");
+    const insertAt=start+match.index;
+    source=source.slice(0,insertAt)+"__tmhApplyPendingRiskSelection();\n"+source.slice(insertAt);
+  }
+
   // Preserve all photos independently of the 30 legacy columns on the first
   // photo worksheet. Never export before photo compression and IndexedDB sync.
   if(mode === "complex" || mode === "housings" || /^k_/.test(String(mode)) || mode==="tt" || mode==="bi" || mode==="hydro") {
