@@ -51,24 +51,24 @@ test("missing sheets remain uncertain instead of saying not required",()=>{
  assert.equal(r.unknown[0].reason,"Лист отсутствует в источнике");
 });
 
-test("risk UI shows source rows and mode opening only after recommendation",async()=>{
+test("risk UI shows checklist actions after recommendation",async()=>{
  const source=await readFile(new URL("../prototype/checklist-risk-viewer.js",import.meta.url),"utf8");
  const runtime=await readFile(new URL("../prototype/checklist-runtime-v191.js",import.meta.url),"utf8");
- assert.match(source,/Какой чек-лист нужен/);
+ assert.match(source,/Чек-листы для локомотива/);
  assert.match(source,/__TMH_RISK_ASSISTANT__/);
- assert.match(source,/строка /);
  assert.match(source,/url\.searchParams\.set\('mode',id\)/);
  assert.match(runtime,/checklist-risk-assistant\.js/);
  assert.ok(runtime.indexOf("checklist-risk-assistant.js")<runtime.indexOf("checklist-risk-viewer.js"));
 });
 
 
-test("mobile advisor shows one series/number search and keeps catalogue collapsed",async()=>{
+test("zone of risk stays compact without catalogue or explanation disclosures",async()=>{
  const source=await readFile(new URL("../prototype/checklist-risk-viewer.js",import.meta.url),"utf8");
+ const runtime=await readFile(new URL("../prototype/checklist-runtime-v191.js",import.meta.url),"utf8");
  assert.match(source,/rz-advisor-fields/);
- assert.match(source,/ui\.catalog=el\('details'/);
- assert.match(source,/catalogLimit:12/);
- assert.match(source,/matches\.slice\(0,limit\)/);
- assert.doesNotMatch(source,/ui\.depot=el\('select'/);
- assert.doesNotMatch(source,/ui\.q=el\('input'/);
+ assert.match(source,/heading.textContent='Зона риска'/);
+ assert.match(runtime,/📍 Зона риска<\\/button>/);
+ assert.doesNotMatch(source,/Почему назначен|Справочник локомотивов|rz-advisor-catalog|catalogLimit/);
+ assert.doesNotMatch(source,/ui\\.depot=el\\('select'/);
+ assert.doesNotMatch(source,/ui\\.q=el\\('input'/);
 });
