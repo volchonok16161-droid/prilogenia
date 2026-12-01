@@ -12,8 +12,8 @@
   }
   function riskLoco(){
     var current=curLoco();
-    var type=ui&&ui.series&&ui.series.value.trim()||current&&current.t||'';
-    var number=ui&&ui.number&&ui.number.value.trim()||'';
+    var type=ui&&ui.series?ui.series.value.trim():(current&&current.t||'');
+    var number=ui&&ui.number?ui.number.value.trim():(current&&current.n||'');
     return {series:type,number:number};
   }
   function resultCard(row){
