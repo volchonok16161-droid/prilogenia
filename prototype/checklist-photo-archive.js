@@ -1,6 +1,6 @@
 // Shared lossless photo archive for the worker Excel export.
 // This function is also embedded as source into the standalone legacy checklists.
-export async function createPhotoArchive(workbook, values) {
+export async function createPhotoArchive(workbook, values, equipment=[]) {
   const photos=[];
   for(const [instance, fields] of Object.entries(values||{})){
     if(!fields||typeof fields!=="object")continue;
@@ -11,20 +11,23 @@ export async function createPhotoArchive(workbook, values) {
       if(!match)throw new Error("Фото "+instance+" / "+field+" повреждено или имеет неподдерживаемый формат. Экспорт отменён.");
       const base64=match[2];
       if(base64.length<32||base64.length%4!==0)throw new Error("Фото "+instance+" / "+field+" не полностью загружено. Экспорт отменён.");
-      photos.push({instance,field,base64,extension:match[1].toLowerCase()==="png"?"png":match[1].toLowerCase()==="webp"?"webp":"jpeg"});
+      const eq=Array.isArray(equipment)?equipment.find(x=>instance===x?.id||instance.startsWith(x?.id+"|")):null;
+      const fieldEntry=Array.isArray(eq?.fields)?eq.fields.find(x=>x.key+"_photo"===field):null;
+      photos.push({instance,field,equipmentName:String(eq?.title||""),operation:String(fieldEntry?.label||field.replace(/_photo$/,"")),base64,extension:match[1].toLowerCase()==="png"?"png":match[1].toLowerCase()==="webp"?"webp":"jpeg"});
     }
   }
   const sheet=workbook.addWorksheet("Все фото");
   sheet.columns=[
     {header:"№",key:"index",width:9},
+    {header:"Оборудование",key:"equipment",width:31},
     {header:"Позиция / экземпляр",key:"instance",width:39},
-    {header:"Операция / поле",key:"field",width:32},
+    {header:"Контрольная операция",key:"operation",width:52},
     {header:"Фотография",key:"photo",width:25}
   ];
   sheet.getRow(1).font={bold:true};
   let written=0;
   for(const photo of photos){
-    const row=sheet.addRow({index:written+1,instance:photo.instance,field:photo.field,photo:""});
+    const row=sheet.addRow({index:written+1,equipment:photo.equipmentName,instance:photo.instance,operation:photo.operation,photo:""});
     let imageData=photo.base64,extension=photo.extension;
     if(extension==="webp"){
       // ExcelJS supports JPEG and PNG, but restored cloud photos can be WebP.
@@ -51,7 +54,7 @@ export async function createPhotoArchive(workbook, values) {
       imageData=encoded.split(",")[1];extension="jpeg";
     }
     const imageId=workbook.addImage({base64:imageData,extension});
-    sheet.addImage(imageId,{tl:{col:3.1,row:row.number-1+0.07},ext:{width:125,height:100}});
+    sheet.addImage(imageId,{tl:{col:4.1,row:row.number-1+0.07},ext:{width:125,height:100}});
     row.height=82;
     written++;
   }
