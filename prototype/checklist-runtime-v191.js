@@ -2,8 +2,6 @@ import "./supabase-auth.js";
 import { attachDeveloperTools } from "./developer-tools-runtime.js";
 import "./checklist-risk-core.js";
 import { STANDALONE_PATCHES } from "./standalone-patches.js";
-import { NOTIFICATION_RUNTIME } from "./notification-runtime.js";
-import { DOCUMENT_EXPORT_RUNTIME } from "./checklist-document-export.js";
 import { ACT_READY_STYLE, ACT_READY_UPDATE, ACT_READY_MOUNT } from "./checklist-act-ready.js";
 import { createChecklistCloudBackup } from "./supabase-cloud-backup.js";
 import { createChecklistPhotoSync } from "./supabase-cloud-photos.js";
@@ -29,29 +27,6 @@ if(typeof source!=='string'||!source||source.indexOf('id="tmhCloudBackupBtn"')!=
 var footbar='<div class="footbar">';
 if(source.indexOf(footbar)===-1)return source;
 source=source.replace(footbar,footbar+'\n<button class="btn" id="tmhCloudBackupBtn" type="button">☁️ Сохранить в облако</button>\n<button class="btn" id="tmhCloudRestoreBtn" type="button">☁️ Восстановить из облака</button>\n<button class="btn" id="tmhActCopyUploadBtn" type="button" title="После формирования акта приложите подписанную копию">📎 Приложить подписанный акт</button>\n<input id="tmhActCopyFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" hidden>');
-if(mode==='k_mw4vcb4e'){
-  // Keep the worker's footer for save/export/act; the notification is contextual.
-  // Place its card next to the detected issues and hide it until a Tayra leak exists.
-  const riskAnchor='<div id="equipRoot"></div>';
-  if(source.split(riskAnchor).length!==2)throw new Error('Tayra notification card anchor unavailable');
-  const card='<section id="tmhTayraNoticePanel" hidden aria-live="polite">'+
-    '<div class="tmh-tayra-title">📄 Уведомление по БЦВ «ТАЙРА»</div>'+
-    '<div id="tmhTayraNoticeSummary" class="tmh-tayra-summary"></div>'+
-    '<button id="tmhTayraNoticeBtn" class="btn primary" type="button" disabled>Сформировать уведомление</button>'+
-    '<div id="tmhTayraNoticeProgress" class="tmh-tayra-progress"></div></section>';
-  source=source.replace(riskAnchor,card+riskAnchor);
-  const css='<style id="tmhTayraNoticeStyles">'+
-    '#tmhTayraNoticePanel[hidden]{display:none!important}'+
-    '#tmhTayraNoticePanel{margin:18px 0;padding:16px;border:1px solid #e4be6c;border-left:5px solid #d59b16;border-radius:14px;background:#fffaf0;color:#433514;box-shadow:0 4px 16px #775f2514}'+
-    '#tmhTayraNoticePanel .tmh-tayra-title{font-size:17px;font-weight:750;margin-bottom:8px}'+
-    '#tmhTayraNoticePanel .tmh-tayra-summary{font-size:14px;line-height:1.45;margin:0 0 12px}'+
-    '#tmhTayraNoticePanel #tmhTayraNoticeBtn{width:100%;min-height:48px;white-space:normal;font-size:15px}'+
-    '#tmhTayraNoticePanel #tmhTayraNoticeBtn:disabled{opacity:.55;cursor:not-allowed}'+
-    '#tmhTayraNoticePanel .tmh-tayra-progress{font-size:12px;margin-top:8px;color:#745b25}'+
-    '</style>';
-  const head=__tmhFindDocumentHeadClose(source);
-  if(head>=0)source=source.slice(0,head)+css+source.slice(head);
-}
 var bridge=`<script>
 (function(){
   try {
@@ -169,8 +144,6 @@ import { createChecklistCloudRestore } from './prototype/supabase-cloud-restore.
 import { createChecklistPhotoSync } from './prototype/supabase-cloud-photos.js';
 import { uploadActFromChecklist } from './prototype/checklist-act-in-checklist.js';
 import { inspectActForExcel } from './prototype/checklist-act-excel-status.js';
-import { mountTayraNotice } from './prototype/tayra-notice-ui-v191.js';
-mountTayraNotice();
 window.__TMH_INSPECT_ACT_FOR_EXCEL__=()=>inspectActForExcel({getContext:window.__TMH_GET_CLOUD_BACKUP_CONTEXT,getApi:async()=>window.TMHAuthReady?await window.TMHAuthReady:window.TMHAuth,storage:window.localStorage});
 const restoreButton=document.getElementById('tmhCloudRestoreBtn');
 const __autoOpenChecklistId=(function(){try{return new URLSearchParams(window.location.search).get('openChecklist');}catch(e){return null;}})();
@@ -629,35 +602,33 @@ async function main() {
   // resolve locally rather than waiting for a non-existent host shell.
   source = source.replaceAll("window.parent", "window");
   source = risk.applyRegistry(source, mode) || source;
-  // Attach notification controls to the same renderer used by workers and the draft preview.
+  // Phase 1 rollout: notices are intentionally disabled. Keep underlying
+  // checklist answers and existing stored records; do not delete user data.
   if (mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) {
-    const anchor = "init().catch(function(error)";
-    if (source.split(anchor).length !== 2) throw new Error("Notification runtime injection target unavailable");
-    source = source.replace(anchor, NOTIFICATION_RUNTIME + "\n" + DOCUMENT_EXPORT_RUNTIME + "\n" + anchor);
-    const statsAnchor = "const tf=gf.length+afc;";
-    if (source.split(statsAnchor).length !== 2) throw new Error("Notification completion rule insertion failed");
-    source = source.replace(statsAnchor,
-      "const noticeProgress=__tmhNoticeProgress();afc+=noticeProgress.total;ffc+=noticeProgress.filled;\n" + statsAnchor);
     const exportAnchor = "const wb=new ExcelJS.Workbook();";
-    if (source.split(exportAnchor).length !== 2) throw new Error("Notification export validation anchor unavailable");
+    if (source.split(exportAnchor).length !== 2) throw new Error("Act Excel verification hook unavailable");
     source = source.replace(exportAnchor,
-      "const noticeIssues=__tmhNoticeValidation();if(noticeIssues.length){showToast('⚠ Уведомления не завершены: '+noticeIssues[0]);return;}\n" +
       "var __tmhVerifiedActExportInfo={status:'Проверка недоступна',uploadedAt:'',checklistId:''};\n" +
       "if(typeof window.__TMH_INSPECT_ACT_FOR_EXCEL__==='function'){try{__tmhVerifiedActExportInfo=await window.__TMH_INSPECT_ACT_FOR_EXCEL__();}catch(e){console.warn('Act status for Excel unavailable',e);}}\n" + exportAnchor);
-    const sheetAnchor = "const wsS=wb.addWorksheet('Сводная');";
-    if (source.split(sheetAnchor).length !== 2) throw new Error("Notification report anchor unavailable");
-    source = source.replace(sheetAnchor, sheetAnchor + "\n__tmhNoticeExcel(wb);\n__tmhDocumentRegisterExcel(wb,__tmhVerifiedActExportInfo);");
   }
   // Highlight the existing act button only after the native completion reaches 100%.
   if (mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) {
     const statsHook = "function updateStats(){const stats=computeStats();";
     if (source.split(statsHook).length !== 2) throw new Error("Native act readiness hook unavailable");
     source = source.replace(statsHook,
-      ACT_READY_UPDATE + "\nfunction updateStats(){const stats=computeStats();__tmhSyncActReady(stats);try{if(typeof window.__TMH_UPDATE_TAYRA_NOTICE__==='function')window.__TMH_UPDATE_TAYRA_NOTICE__(stats);}catch(error){console.warn('Tayra notice update failed; checklist remains available',error);}");
+      ACT_READY_UPDATE + "\nfunction updateStats(){const stats=computeStats();__tmhSyncActReady(stats);");
     const headIndex = __tmhFindDocumentHeadClose(source);
     if (headIndex >= 0) source = source.slice(0,headIndex) +
       '<style id="tmhActReadyStyles">' + ACT_READY_STYLE + '</style>' + source.slice(headIndex);
   }
+  // Disable obsolete notification presentation during the 15-center pilot.
+  // This is presentation-only; never remove answers, photographs or audit records.
+  const noticeCss = '<style id="tmhNoticePilotDisabled">'+
+    '#toggleNavBtn,#noticeList,.notice-badge,.tmh-notification-control,'+
+    '#tmhTayraNoticePanel,#tmhTayraDialog{display:none!important}'+
+    '</style>';
+  const noticeHead = __tmhFindDocumentHeadClose(source);
+  if (noticeHead >= 0) source = source.slice(0,noticeHead) + noticeCss + source.slice(noticeHead);
   // Retain the already assembled native checklist template for an isolated developer preview.
   // It contains the same operation renderer and registry as the worker form.
   const nativePreviewSource = source;
