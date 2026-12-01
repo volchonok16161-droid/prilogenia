@@ -69,6 +69,6 @@ test("zone of risk stays compact without catalogue or explanation disclosures",a
  assert.match(source,/heading.textContent='Зона риска'/);
  assert.ok(runtime.includes('📍 Зона риска</button>'));
  assert.doesNotMatch(source,/Почему назначен|Справочник локомотивов|rz-advisor-catalog|catalogLimit/);
- assert.doesNotMatch(source,/ui\\.depot=el\\('select'/);
- assert.doesNotMatch(source,/ui\\.q=el\\('input'/);
+ assert.ok(!source.includes("ui.depot=el('select'"));
+ assert.ok(!source.includes("ui.q=el('input'"));
 });
