@@ -25,9 +25,19 @@
     return builtins.concat(list).filter(function(m){if(!m.id||seen[m.id])return false;seen[m.id]=true;return true;});
   }
   function openChecklist(id){
+    if(!ui)return;
+    var series=ui.series.value.trim(),number=ui.number.value.trim();
+    if(!series||!/^[0-9]{1,6}$/.test(number)){
+      appendInfo(ui.suggestions,'Выберите серию и укажите номер электровоза.','warn');
+      return;
+    }
+    // Same-tab navigation preserves the installed browser context rather
+    // than opening an extra Chrome Custom Tab with its own address toolbar.
     var url=new URL('prototype/checklist/',document.baseURI);
     url.searchParams.set('mode',id);
-    window.open(url.href,'_blank','noopener');
+    url.searchParams.set('riskSeries',series);
+    url.searchParams.set('riskNumber',number);
+    window.location.assign(url.href);
   }
   function appendInfo(box,text,kind){
     box.appendChild(el('div','rz-banner '+(kind||'info'),text));
