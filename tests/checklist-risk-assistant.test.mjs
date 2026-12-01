@@ -72,3 +72,15 @@ test("zone of risk stays compact without catalogue or explanation disclosures",a
  assert.ok(!source.includes("ui.depot=el('select'"));
  assert.ok(!source.includes("ui.q=el('input'"));
 });
+
+
+test("series picker is a native dropdown populated from the risk workbook",async()=>{
+ const source=await readFile(new URL("../prototype/checklist-risk-viewer.js",import.meta.url),"utf8");
+ const runtime=await readFile(new URL("../prototype/checklist-runtime-v191.js",import.meta.url),"utf8");
+ assert.ok(source.includes("ui.series=el('select')"));
+ assert.ok(source.includes("C.entriesFor(m.id)"));
+ assert.ok(source.includes("C.builtinSeries()"));
+ assert.ok(source.includes("ui.series.addEventListener('change',change)"));
+ assert.ok(!source.includes("ui.series=el('input')"));
+ assert.ok(runtime.includes(".rz-advisor-fields input,.rz-advisor-fields select"));
+});
