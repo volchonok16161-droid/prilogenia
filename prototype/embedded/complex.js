@@ -1899,7 +1899,7 @@ async function exportWithPhotos(){ try{await __psReady();}catch(e){}
         URL.revokeObjectURL(url);
         if(!window.__TMH_DEVELOPER_PREVIEW__){
           STATE.__tmhWorkflow=STATE.__tmhWorkflow||{};
-          STATE.__tmhWorkflow.excel={requestedAt:new Date().toISOString(),fileName:a.download};
+          STATE.__tmhWorkflow.excel={requestedAt:new Date().toISOString(),fileName:a.download,completionPercent:computeStats().percent};
           saveState(true);
         }
         let __tmhExcelCloudSaved = false;
