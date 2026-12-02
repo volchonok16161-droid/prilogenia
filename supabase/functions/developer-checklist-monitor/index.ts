@@ -78,7 +78,35 @@ Deno.serve(async req=>{
       mode:r.mode,series:r.series,number:r.loco_number,percent:r.percent,
       durationSeconds:r.active_seconds,updatedAt:r.updated_at};
   });
-  return json({records:all.map(r=>overview(r,byId.get(r.owner_id)||{})),live,centers:(people||[]).map((p:Record<string,unknown>)=>({id:p.id,name:p.display_name,role:p.role})),truncated:all.length>=1000,updatedAt:new Date().toISOString()});
+  // Merge heartbeat progress at the API boundary, before any UI ranking.
+  // Cloud backups often omit stats entirely but still advance updated_at,
+  // so comparing timestamps alone incorrectly hides active employee work.
+  const records=all.map(r=>overview(r,byId.get(r.owner_id)||{}));
+  const canonical=(v:unknown)=>String(v??"").trim().toLowerCase().replace(/^0+(?=\\d)/,"");
+  for(const progress of live){
+    const same=records.find(r=>r.ownerId===progress.ownerId &&
+      r.mode===progress.mode &&
+      canonical(r.series)===canonical(progress.series) &&
+      canonical(r.number)===canonical(progress.number));
+    if(!same){
+      records.push({...progress,id:null,exportedAt:null,complete:false,live:true,
+        title:string(progress.mode,90),liveUpdatedAt:progress.updatedAt});
+      continue;
+    }
+    const liveNewer=Date.parse(String(progress.updatedAt))>=Date.parse(String(same.updatedAt));
+    const missing= same.percent===null || same.percent===undefined ||
+      (Number(same.percent)===0&&Number(progress.percent)>0);
+    if(liveNewer||missing){
+      same.percent=progress.percent;
+      same.complete=Number(progress.percent)===100&&!!same.exportedAt;
+      same.live=true;
+      same.liveUpdatedAt=progress.updatedAt;
+    }
+    if(Number(progress.durationSeconds)>0 &&
+       (same.durationSeconds===null||Number(same.durationSeconds)===0||liveNewer))
+      same.durationSeconds=progress.durationSeconds;
+  }
+  return json({records,live,centers:(people||[]).map((p:Record<string,unknown>)=>({id:p.id,name:p.display_name,role:p.role})),truncated:all.length>=1000,updatedAt:new Date().toISOString()});
  }
  if(body.action==="detail"){
   const id=body.id;
