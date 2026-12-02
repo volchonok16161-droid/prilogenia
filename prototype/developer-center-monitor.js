@@ -185,15 +185,25 @@ export async function renderDeveloperCenterMonitor(host,api){
     if(!shown)list.append(el("p","tmh-monitor-small","По выбранным условиям локомотивы не найдены."));
     dashboard.append(list);
     const unassigned=records.filter(r=>(selectedCenter==="all"||r.center===selectedCenter)&&
-      !assignments.some(x=>x.record?.id===r.id));
+      !assignments.some(x=>x.loco.center===r.center&&x.task.mode===r.mode&&
+        norm(x.loco.series)===norm(r.series)&&num(x.loco.number)===num(r.number))&&
+      (!query||norm(r.series+" "+r.number+" "+r.ownerName).includes(query))&&
+      (only==="all"||(only==="done"&&r.complete)||
+       (only==="inprogress"&&r.percent>0&&!r.complete)||
+       (only==="todo"&&!r.percent)));
     if(unassigned.length){
-      const extra=el("details","tmh-monitor-loco");
-      extra.append(el("summary","","Другие облачные копии ("+unassigned.length+")"));
+      const extra=el("details","tmh-monitor-loco tmh-monitor-extra");
+      extra.open=unassigned.some(r=>r.percent>0&&!r.complete);
+      extra.append(el("summary","","Вне плана осмотров · фактические работы ("+unassigned.length+")"));
+      extra.append(el("p","tmh-monitor-warning","Эти электровозы или виды проверки отсутствуют в загруженном плане. Результаты сотрудников сохранены и не должны теряться из контроля."));
       for(const r of unassigned){
         const row=el("div","tmh-monitor-row");
         row.append(el("div","tmh-monitor-rowtitle",r.center+" · "+r.ownerName+" · "+(r.series||"Серия не указана")+" № "+(r.number||"—")+" · "+(modeName[r.mode]||r.mode)),
           pill(status(r),r.complete?"done":""),el("span","tmh-monitor-time","Время: "+duration(r.durationSeconds)));
-        const btn=el("button","btn secondary tmh-monitor-inspect","Посмотреть");btn.type="button";btn.onclick=()=>showDetail(host,api,r.id);row.append(btn);extra.append(row);
+        if(r.id){const btn=el("button","btn secondary tmh-monitor-inspect","Открыть форму");
+          btn.type="button";btn.onclick=()=>showDetail(host,api,r.id);row.append(btn);}
+        else row.append(el("span","tmh-monitor-small","Доступен процент; форма появится после облачного сохранения"));
+        extra.append(row);
       }
       dashboard.append(extra);
     }
@@ -219,6 +229,7 @@ export const DEVELOPER_MONITOR_CSS=`
 .tmh-monitor-warning{background:#fff7e2;border-radius:9px;padding:12px;color:#8a5900;font-size:13px}
 .tmh-monitor-loco{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin:8px 0}
 .tmh-monitor-loco>summary{cursor:pointer;font-weight:750;display:flex;gap:7px;align-items:center;justify-content:space-between}
+.tmh-monitor-extra{border-color:#e4bd70;background:color-mix(in srgb,#ffefd1 30%,var(--card))}
 .tmh-monitor-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:11px 0}
 .tmh-monitor-rowtitle{flex:1 1 100%;font-size:13px;font-weight:650;line-height:1.45}
 .tmh-monitor-row .tmh-monitor-small{flex:1 1 100%;margin:0}
