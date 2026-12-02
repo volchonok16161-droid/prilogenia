@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v204-risk-loco-handoff';
+const CACHE_VERSION = 'checklist-cache-v205-offline-cabinet';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -215,7 +215,38 @@ APP_SHELL_PATHS.add(new URL('./prototype/checklist', self.location.href).pathnam
 
 // Критический минимум: без этих двух URL приложение нельзя открыть офлайн.
 const RISK_OFFLINE_FILES = ['./zona_riska.xlsx', './oborudovanie.json', './examples.json'];
-const REQUIRED_APP_SHELL = ['./', './index.html', './prototype/checklist/index.html', './prototype/checklist-runtime-v191.js', './prototype/checklist-photo-archive.js', './prototype/checklist-connection-status.js', './prototype/checklist-risk-assistant.js', './prototype/checklist-risk-navigation.js', ...RISK_OFFLINE_FILES];
+// The cabinet, local vault and checklist details must be present in the
+// installed offline build, rather than silently becoming optional.
+const CABINET_OFFLINE_FILES = [
+  './account.html',
+  './employee-login.html',
+  './prototype/checklist-details.html',
+  './prototype/supabase-auth.js',
+  './prototype/checklist-status.js',
+  './prototype/checklist-workflow-status.js',
+  './prototype/checklist-equipment-details.js',
+  './prototype/checklist-acts.js',
+  './prototype/checklist-act-status.js',
+  './prototype/offline-vault.js',
+  './prototype/offline-vault-crypto.js',
+  './prototype/offline-vault-db.js',
+  './prototype/offline-vault-session.js',
+  './prototype/offline-checklist-store.js',
+  './prototype/offline-checklist-instances.js',
+  './prototype/offline-checklist-schema.js',
+  './prototype/offline-cloud-mapper.js',
+  './prototype/offline-sync-coordinator.js',
+  './prototype/offline-sync-runner.js',
+  './prototype/supabase-cloud-sync.js',
+  './prototype/supabase-cloud-photos.js',
+  './prototype/supabase-cloud-delete.js'
+];
+const REQUIRED_APP_SHELL = [...new Set([
+  './', './index.html', './prototype/checklist/index.html',
+  './prototype/checklist-runtime-v191.js', './prototype/checklist-photo-archive.js',
+  './prototype/checklist-connection-status.js', './prototype/checklist-risk-assistant.js',
+  './prototype/checklist-risk-navigation.js', ...CABINET_OFFLINE_FILES, ...RISK_OFFLINE_FILES
+])];
 // Остальные ресурсы загружаются независимо: один отсутствующий файл не отменяет
 // установку всего Service Worker. Ошибки сохраняются в диагностическом отчёте.
 const OPTIONAL_APP_SHELL = APP_SHELL.filter((path) => !REQUIRED_APP_SHELL.includes(path));
@@ -290,6 +321,8 @@ self.addEventListener('install', (event) => {
       version: CACHE_VERSION,
       checkedAt: new Date().toISOString(),
       requiredCached: REQUIRED_APP_SHELL,
+      cabinetOfflineReady: (await Promise.all(CABINET_OFFLINE_FILES.map(
+        (path) => cache.match(path)))).every(Boolean),
       riskOfflineReady: (await Promise.all([...RISK_OFFLINE_FILES, CDN_LIBS[0]].map(
         (path) => cache.match(path)))).every(Boolean),
       optionalCached: (await Promise.all(OPTIONAL_APP_SHELL.map(async (path) =>
