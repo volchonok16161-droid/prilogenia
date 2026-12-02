@@ -309,6 +309,8 @@ function __tmhAttachFooterLayout(source){
     'var summary=document.createElement("summary");summary.textContent="Ещё действия";summary.setAttribute("aria-label","Ещё действия — дополнительные операции");'+
     'var more=document.createElement("div");more.className="tmh-footer-more-grid";'+
     'details.appendChild(summary);details.appendChild(more);footer.appendChild(main);footer.appendChild(details);'+
+    'var cabinet=document.createElement("button");cabinet.type="button";cabinet.id="tmhAccountModuleBtn";cabinet.className="btn";cabinet.textContent="👤 Личный кабинет";cabinet.setAttribute("aria-label","Открыть личный кабинет");'+
+    'cabinet.addEventListener("click",function(){var open=window.__TMH_OPEN_APP_MODULE__;if(typeof open==="function"){try{open("/account.html?embedded=1","Личный кабинет");return;}catch(err){console.error("Cabinet module error",err);}}window.location.href="/account.html";});more.appendChild(cabinet);'+
     'function move(id,target){var el=document.getElementById(id);if(el&&el.parentNode!==target)target.appendChild(el);return el;}'+
     'function mount(){'+
       'var backup=move("tmhCloudBackupBtn",main),act=move("actPrintBtnV5",main),excel=move("btnExport",main)||move("btnExportWithPhotos",main),find=move("btnFindUnfilled",main);'+
@@ -460,7 +462,8 @@ function injectUnifiedChrome(source, mode) {
     source = head + style + source.slice(headCloseIndex);
   }
   source = source.replace(/<button class="mode-picker-btn" id="modePickerBtn"[\s\S]*?<\/button>\s*/i, "");
-  source = source.replace(/(<button class="logout-btn"[^>]*>)/i, '<a class="tmh-account-link" href="/account.html" data-tmh-module="account">Личный кабинет</a>$1');
+  // Account access lives in the shared actions menu, not as a header link.
+  source = source.replace(/<a\\b[^>]*class="[^"]*tmh-account-link[^"]*"[^>]*>[^<]*<\\/a>/gi, "");
   const userInfoPattern = /(<div class="user-info"[^>]*>)/i;
   const topbarPattern = /<\/div>\s*(<div class="stat-bar")/i;
   if (userInfoPattern.test(source)) source = source.replace(userInfoPattern, chrome + "$1");
