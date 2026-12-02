@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v220-center-open-link';
+const CACHE_VERSION = 'checklist-cache-v221-live-progress-native-review';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -17,6 +17,7 @@ const APP_SHELL = [
   './prototype/center-checklist-plan.json',
   './prototype/center-plan.js',
   './prototype/developer-center-monitor.js',
+  './prototype/developer-native-review.js',
   './prototype/center-plan-admin.html',
   './instruction.html',
   './manifest.json',
@@ -225,6 +226,7 @@ const CABINET_OFFLINE_FILES = [
   './account.html',
   './prototype/center-plan.js',
   './prototype/developer-center-monitor.js',
+  './prototype/developer-native-review.js',
   './employee-login.html',
   './prototype/checklist-details.html',
   './prototype/supabase-auth.js',
