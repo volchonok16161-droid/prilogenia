@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v209-embedded-workspace';
+const CACHE_VERSION = 'checklist-cache-v210-render-center-plan';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -14,7 +14,7 @@ const APP_SHELL = [
   './examples.json',
   './oborudovanie.json',
   './zona_riska.xlsx',
-  './center-checklist-plan.json',
+  './prototype/center-checklist-plan.json',
   './prototype/center-plan.js',
   './prototype/center-plan-admin.html',
   './instruction.html',
@@ -217,7 +217,7 @@ APP_SHELL_PATHS.add(new URL('./prototype/checklist/', self.location.href).pathna
 APP_SHELL_PATHS.add(new URL('./prototype/checklist', self.location.href).pathname);
 
 // Критический минимум: без этих двух URL приложение нельзя открыть офлайн.
-const RISK_OFFLINE_FILES = ['./zona_riska.xlsx', './oborudovanie.json', './examples.json', './center-checklist-plan.json'];
+const RISK_OFFLINE_FILES = ['./zona_riska.xlsx', './oborudovanie.json', './examples.json', './prototype/center-checklist-plan.json'];
 // The cabinet, local vault and checklist details must be present in the
 // installed offline build, rather than silently becoming optional.
 const CABINET_OFFLINE_FILES = [
