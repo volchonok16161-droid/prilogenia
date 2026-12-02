@@ -118,8 +118,8 @@ html.tmh-account-embedded main{padding-top:0}
    <div class="stat"><div class="stat-label">Последнее сохранение</div><div class="stat-value" id="lastSaved" style="font-size:17px">—</div></div>
   </section>
   <section class="panel hidden" id="developerMonitorPanel" aria-labelledby="developerMonitorHeading">
-   <div class="tmh-monitor-heading"><h2 id="developerMonitorHeading">Контроль центров · парк локомотивов</h2><button class="btn secondary" type="button" id="developerMonitorRefresh">Обновить</button></div>
-   <div id="developerMonitorRealtime" role="status" aria-live="polite" class="tmh-monitor-connection">Подключение контроля в реальном времени…</div>
+   <div class="tmh-monitor-heading"><h2 id="developerMonitorHeading">Контроль центров · парк локомотивов</h2><button class="btn secondary" type="button" id="developerMonitorRefresh">Обновить статус</button></div>
+   <div id="developerMonitorRealtime" role="status" aria-live="polite" class="tmh-monitor-connection">Проценты сотрудников передаются автоматически. Нажмите «Обновить статус» для проверки.</div>
    <div id="developerMonitorBody">Загрузка сведений центров…</div>
   </section>
   <section class="panel" id="centerPlanPanel"><h2>План осмотров центра</h2><p class="muted" id="centerPlanMessage">Загрузка плана осмотров…</p><div id="centerPlanItems"></div></section>
@@ -178,78 +178,31 @@ const developerStyles=document.createElement("style");developerStyles.textConten
   ".tmh-monitor-heading{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:8px}.tmh-monitor-heading h2{margin:0}"+
   "#developerMonitorPanel{border-color:var(--blue)}.tmh-monitor-connection{font-size:12px;color:var(--muted);margin:4px 0 11px}.tmh-monitor-connection.connected{color:#17643b}";document.head.append(developerStyles);
 let developerMonitorApi=null;
-let developerRealtimeChannel=null;
-let developerRealtimeClient=null;
-let developerRealtimeTimer=null;
-function developerMonitorVisible(){
- if(!developerMonitorApi||document.hidden||!navigator.onLine||
-    document.getElementById("content").classList.contains("hidden"))return false;
- try{
-  if(window.parent!==window){
-   const parentDoc=window.parent.document;
-   const box=parentDoc.getElementById("tmhCabinetWorkspace");
-   if(box && box.style.display==="none")return false;
-   const old=parentDoc.getElementById("tmhAppWorkspace");
-   if(!box&&old&&!old.classList.contains("open"))return false;
-  }
- }catch{return false}
- return true;
-}
-function setDeveloperConnection(text,connected=false){
- const el=document.getElementById("developerMonitorRealtime");
- if(el){el.textContent=text;el.classList.toggle("connected",connected)}
-}
-function scheduleDeveloperRealtimeRefresh(){
- if(!developerMonitorVisible())return;
- if(developerRealtimeTimer)clearTimeout(developerRealtimeTimer);
- developerRealtimeTimer=setTimeout(()=>{developerRealtimeTimer=null;void refreshDeveloperMonitor()},700);
-}
-function stopDeveloperRealtime(){
- if(developerRealtimeTimer)clearTimeout(developerRealtimeTimer);
- developerRealtimeTimer=null;
- if(developerRealtimeClient&&developerRealtimeChannel){
-  void developerRealtimeClient.removeChannel(developerRealtimeChannel).catch(()=>{});
- }
- developerRealtimeClient=null;developerRealtimeChannel=null;
-}
-async function startDeveloperRealtime(api){
- stopDeveloperRealtime();
- const client=api?.client||await api?.getClient?.();
- if(!client||developerMonitorApi!==api)return;
- developerRealtimeClient=client;
- setDeveloperConnection("Подключаем живые изменения…");
- developerRealtimeChannel=client.channel("tmh-center-progress-developer-"+Math.random().toString(36).slice(2))
- .on("postgres_changes",{event:"*",schema:"public",table:"center_checklist_progress"},()=>{
-   scheduleDeveloperRealtimeRefresh();
- })
- .subscribe((state)=>{
-   if(developerMonitorApi!==api)return;
-   if(state==="SUBSCRIBED"){
-     setDeveloperConnection("● Онлайн · изменения сотрудников поступают автоматически",true);
-     scheduleDeveloperRealtimeRefresh();
-   }else if(state==="CHANNEL_ERROR"||state==="TIMED_OUT"||state==="CLOSED"){
-     setDeveloperConnection("Нет подключения Realtime · ручное обновление доступно");
-   }
- });
-}
 let developerMonitorBusy=false;
 async function refreshDeveloperMonitor(){if(!developerMonitorApi||developerMonitorBusy)return;
  developerMonitorBusy=true;
- const button=document.getElementById("developerMonitorRefresh");button.disabled=true;
+ const button=document.getElementById("developerMonitorRefresh");button.disabled=true;button.textContent="Проверяем…";
  try{
-  await renderDeveloperCenterMonitor(document.getElementById("developerMonitorBody"),developerMonitorApi);
+  const result=await renderDeveloperCenterMonitor(document.getElementById("developerMonitorBody"),developerMonitorApi);
+  const label=document.getElementById("developerMonitorRealtime");
+  if(label){
+   label.textContent=result?"Проверено по Supabase: "+new Date().toLocaleString("ru-RU")+
+    " · данные без ручного облачного сохранения сотрудником":
+    "Не удалось получить свежие сведения. Проверьте подключение и повторите.";
+  }
   if(location.hash==="#developerMonitor" && !document.getElementById("content").classList.contains("hidden")){
     document.getElementById("developerMonitorPanel").scrollIntoView({block:"start",behavior:"smooth"});
   }
  }
- finally{button.disabled=false;developerMonitorBusy=false;}
+ finally{button.disabled=false;button.textContent="Обновить статус";developerMonitorBusy=false;}
 }
 document.getElementById("developerMonitorRefresh").addEventListener("click",()=>void refreshDeveloperMonitor());
-// Realtime is primary. Polling is a fallback when a device/browser blocks WS.
-setInterval(()=>{if(developerMonitorVisible())void refreshDeveloperMonitor()},30000);
-window.addEventListener("offline",()=>setDeveloperConnection("Офлайн · последние полученные данные"));
-window.addEventListener("online",()=>{if(developerMonitorApi){void startDeveloperRealtime(developerMonitorApi);void refreshDeveloperMonitor()}});
-window.addEventListener("pagehide",stopDeveloperRealtime);
+// The developer explicitly chooses when to request fresh data. Employee
+// progress is uploaded automatically in the background without any cloud-save.
+window.addEventListener("offline",()=>{
+ const label=document.getElementById("developerMonitorRealtime");
+ if(label)label.textContent="Офлайн · для обновления данных нужен интернет";
+});
 const centerPlanStyle=document.createElement("style");centerPlanStyle.textContent=CENTER_PLAN_STYLES;document.head.append(centerPlanStyle);
 async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
  const panel=document.getElementById("centerPlanPanel"),message=document.getElementById("centerPlanMessage");
@@ -295,7 +248,6 @@ function clearCabinet() {
   $("employeeList").replaceChildren();
   $("adminPanel").classList.add("hidden");
   developerMonitorApi=null;
-  stopDeveloperRealtime();
   $("developerMonitorPanel").classList.add("hidden");
   
 }
@@ -576,7 +528,6 @@ async function renderOfflineCabinet(api, identity, requestId) {
   $("resendConfirmBtn").classList.add("hidden");
   $("adminPanel").classList.add("hidden");
   developerMonitorApi=null;
-  stopDeveloperRealtime();
   $("developerMonitorPanel").classList.add("hidden");
   const entries = await renderLocalOfflineChecklists(api, requestId);
   if (requestId !== cabinetLoadSequence) return;
@@ -626,11 +577,7 @@ async function loadCabinet() {
   const { user, profile } = identity;
   developerMonitorApi=profile.role==="developer"?api:null;
   $("developerMonitorPanel").classList.toggle("hidden",!developerMonitorApi);
-  if(developerMonitorApi){
-    void startDeveloperRealtime(developerMonitorApi).catch(error=>
-      setDeveloperConnection("Не удалось подключить Realtime: "+(error?.message||"ошибка")));
-    void refreshDeveloperMonitor();
-  }else stopDeveloperRealtime();
+  if(developerMonitorApi)void refreshDeveloperMonitor();
   const connectionBadge = $("connectionState");
   connectionBadge.textContent = "Онлайн";
   connectionBadge.className = "connection-pill online";
