@@ -249,6 +249,8 @@ const REQUIRED_APP_SHELL = [...new Set([
 ])];
 // Остальные ресурсы загружаются независимо: один отсутствующий файл не отменяет
 // установку всего Service Worker. Ошибки сохраняются в диагностическом отчёте.
+// Every required file must also be eligible for offline fetch interception.
+REQUIRED_APP_SHELL.forEach((path) => APP_SHELL_PATHS.add(new URL(path, self.location.href).pathname));
 const OPTIONAL_APP_SHELL = APP_SHELL.filter((path) => !REQUIRED_APP_SHELL.includes(path));
 
 self.addEventListener('install', (event) => {
