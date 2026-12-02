@@ -460,7 +460,7 @@ function injectUnifiedChrome(source, mode) {
     source = head + style + source.slice(headCloseIndex);
   }
   source = source.replace(/<button class="mode-picker-btn" id="modePickerBtn"[\s\S]*?<\/button>\s*/i, "");
-  source = source.replace(/(<button class="logout-btn"[^>]*>)/i, '<a class="tmh-account-link" href="/account.html">Личный кабинет</a>$1');
+  source = source.replace(/(<button class="logout-btn"[^>]*>)/i, '<button class="tmh-account-link" type="button" onclick="window.__TMH_OPEN_APP_MODULE__ && window.__TMH_OPEN_APP_MODULE__(\'/account.html?embedded=1\',\'Личный кабинет\')">Личный кабинет</button>$1');
   const userInfoPattern = /(<div class="user-info"[^>]*>)/i;
   const topbarPattern = /<\/div>\s*(<div class="stat-bar")/i;
   if (userInfoPattern.test(source)) source = source.replace(userInfoPattern, chrome + "$1");
@@ -759,6 +759,55 @@ async function main() {
     if (pos >= 0) source = source.slice(0,pos) +
       '<script id="tmhActReadyMount">' + ACT_READY_MOUNT + '<\\/script>' + source.slice(pos);
   }
+  // Keep the account and developer plan inside the same checklist document:
+  // a fixed workspace overlays the checklist without changing its URL/state.
+  const workspace = `
+<style id="tmhAppWorkspaceStyle">
+#tmhAppWorkspace{position:fixed;inset:0;z-index:3600;display:none;flex-direction:column;background:var(--bg,#eef4fb);color:var(--ink,#16324f)}
+#tmhAppWorkspace.open{display:flex}
+#tmhAppWorkspaceHeader{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#0a5eb0;color:#fff;flex:none}
+#tmhAppWorkspaceTitle{flex:1;margin:0;font:700 16px system-ui}
+#tmhAppWorkspaceClose{background:#fff;color:#0a5eb0;border:0;border-radius:9px;padding:10px 14px;font:700 14px system-ui;cursor:pointer}
+#tmhAppWorkspaceFrame{flex:1;min-height:0;width:100%;border:0;background:#f2f7fc}
+body.tmh-app-workspace-open{overflow:hidden!important}
+</style>
+<section id="tmhAppWorkspace" role="dialog" aria-modal="true" aria-labelledby="tmhAppWorkspaceTitle" aria-hidden="true">
+ <header id="tmhAppWorkspaceHeader"><strong id="tmhAppWorkspaceTitle">Личный кабинет</strong><button id="tmhAppWorkspaceClose" type="button" aria-label="Закрыть раздел и вернуться к чек-листу">✕ Закрыть</button></header>
+ <iframe id="tmhAppWorkspaceFrame" title="Встроенный раздел приложения"></iframe>
+</section>
+<script id="tmhAppWorkspaceRuntime">
+(function(){
+ const box=document.getElementById("tmhAppWorkspace"),frame=document.getElementById("tmhAppWorkspaceFrame"),
+   title=document.getElementById("tmhAppWorkspaceTitle"),closeBtn=document.getElementById("tmhAppWorkspaceClose");
+ const allowed=["/account.html","/prototype/center-plan-admin.html"];
+ let lastFocus=null;
+ function close(){
+   if(!box.classList.contains("open"))return;
+   box.classList.remove("open");box.setAttribute("aria-hidden","true");
+   document.body.classList.remove("tmh-app-workspace-open");
+   if(lastFocus&&lastFocus.isConnected)lastFocus.focus();
+ }
+ window.__TMH_CLOSE_APP_MODULE__=close;
+ window.__TMH_OPEN_APP_MODULE__=function(path,label){
+   let target;try{target=new URL(path,location.origin);}catch{return;}
+   if(target.origin!==location.origin||!allowed.includes(target.pathname))return;
+   lastFocus=document.activeElement;
+   title.textContent=label||"Раздел приложения";
+   box.classList.add("open");box.setAttribute("aria-hidden","false");
+   document.body.classList.add("tmh-app-workspace-open");
+   if(frame.getAttribute("src")!==target.pathname+target.search)frame.src=target.pathname+target.search;
+   closeBtn.focus();
+ };
+ closeBtn.addEventListener("click",close);
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&box.classList.contains("open")){event.preventDefault();close();}});
+ window.addEventListener("message",event=>{
+   if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
+   if(event.data&&event.data.type==="tmh:close-workspace")close();
+ });
+})();
+<\/script>`;
+  const workspaceClose=__tmhFindDocumentBodyClose(source);
+  if(workspaceClose>=0)source=source.slice(0,workspaceClose)+workspace+source.slice(workspaceClose);
   const compactStripScript = '<script id="tmhCompactControlStrip">(function(){var expectsRoute=' + JSON.stringify(mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) + ';function mount(){var bar=document.getElementById("tmhUnifiedModeSwitch");if(!bar)return false;var userInfo=document.getElementById("userInfo");if(userInfo&&userInfo.parentNode&&bar.nextElementSibling!==userInfo)userInfo.parentNode.insertBefore(bar,userInfo);var theme=document.getElementById("themeSwitch");var route=document.getElementById("btnRouteView");return !!theme;}var observer=new MutationObserver(function(){if(mount()&&(!expectsRoute||document.getElementById("btnRouteView")))observer.disconnect();});observer.observe(document.documentElement,{childList:true,subtree:true});if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();setTimeout(function(){mount();observer.disconnect();},1800);})();<\/script>';
   const compactStripClose = __tmhFindDocumentBodyClose(source);
   if (compactStripClose >= 0) source = source.slice(0, compactStripClose) + compactStripScript + "</body>" + source.slice(compactStripClose + "</body>".length);
