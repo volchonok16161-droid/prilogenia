@@ -498,6 +498,10 @@ function injectUnifiedChrome(source, mode) {
       });
       frame.src='/account.html?embedded=1';
     }
+    var frame=document.getElementById('tmhCabinetFrame');
+    if(frame && !frame.getAttribute('src').includes('/account.html?embedded=1'))
+      frame.src='/account.html?embedded=1';
+    root.querySelector('strong').textContent='Личный кабинет';
     root.style.display='flex';document.body.classList.add('tmh-app-workspace-open');
   })();`;
   source = source.replace(/(<button class="logout-btn"[^>]*>)/i,
@@ -801,74 +805,9 @@ async function main() {
     if (pos >= 0) source = source.slice(0,pos) +
       '<script id="tmhActReadyMount">' + ACT_READY_MOUNT + '<\\/script>' + source.slice(pos);
   }
-  // Keep the account and developer plan inside the same checklist document:
-  // a fixed workspace overlays the checklist without changing its URL/state.
-  const workspace = `
-<style id="tmhAppWorkspaceStyle">
-#tmhAppWorkspace{position:fixed;inset:0;z-index:3600;display:none;flex-direction:column;background:var(--bg,#eef4fb);color:var(--ink,#16324f)}
-#tmhAppWorkspace.open{display:flex}
-#tmhAppWorkspaceHeader{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#0a5eb0;color:#fff;flex:none}
-#tmhAppWorkspaceTitle{flex:1;margin:0;font:700 16px system-ui}
-#tmhAppWorkspaceClose{background:#fff;color:#0a5eb0;border:0;border-radius:9px;padding:10px 14px;font:700 14px system-ui;cursor:pointer}
-#tmhAppWorkspaceFrame{flex:1;min-height:0;width:100%;border:0;background:#f2f7fc}
-body.tmh-app-workspace-open{overflow:hidden!important}
-</style>
-<section id="tmhAppWorkspace" role="dialog" aria-modal="true" aria-labelledby="tmhAppWorkspaceTitle" aria-hidden="true">
- <header id="tmhAppWorkspaceHeader"><strong id="tmhAppWorkspaceTitle">Личный кабинет</strong><button id="tmhAppWorkspaceClose" type="button" aria-label="Закрыть раздел и вернуться к чек-листу" onclick="var p=document.getElementById('tmhAppWorkspace');if(p){p.classList.remove('open');p.setAttribute('aria-hidden','true');document.body.classList.remove('tmh-app-workspace-open');}">✕ Закрыть</button></header>
- <iframe id="tmhAppWorkspaceFrame" title="Встроенный раздел приложения"></iframe>
-</section>
-<script id="tmhAppWorkspaceRuntime">
-(function(){
- const box=document.getElementById("tmhAppWorkspace"),frame=document.getElementById("tmhAppWorkspaceFrame"),
-   title=document.getElementById("tmhAppWorkspaceTitle"),closeBtn=document.getElementById("tmhAppWorkspaceClose");
- const allowed=["/account.html","/prototype/center-plan-admin.html"];
- let lastFocus=null;
- function close(){
-   if(!box.classList.contains("open"))return;
-   box.classList.remove("open");box.setAttribute("aria-hidden","true");
-   document.body.classList.remove("tmh-app-workspace-open");
-   if(lastFocus&&lastFocus.isConnected)lastFocus.focus();
- }
- window.__TMH_CLOSE_APP_MODULE__=close;
- window.__TMH_OPEN_APP_MODULE__=function(path,label){
-   let target;try{target=new URL(path,location.origin);}catch{return;}
-   if(target.origin!==location.origin||!allowed.includes(target.pathname))return;
-   lastFocus=document.activeElement;
-   title.textContent=label||"Раздел приложения";
-   box.classList.add("open");box.setAttribute("aria-hidden","false");
-   document.body.classList.add("tmh-app-workspace-open");
-   if(frame.getAttribute("src")!==target.pathname+target.search+target.hash)frame.src=target.pathname+target.search+target.hash;
-   closeBtn.focus();
- };
- closeBtn.addEventListener("click",close);
- // Account navigation stays a real link if this script fails. When the module
- // is ready, intercept the link and open the authenticated cabinet in place.
- document.addEventListener("click",event=>{
-   const link=event.target&&event.target.closest?event.target.closest('a[data-tmh-module="account"]'):null;
-   if(!link)return;
-   try {
-     const opened=window.__TMH_OPEN_APP_MODULE__("/account.html?embedded=1","Личный кабинет");
-     if(opened!==false)event.preventDefault();
-   } catch(error){console.error("Cabinet workspace unavailable; opening full page",error);}
- },true);
- document.addEventListener("keydown",event=>{if(event.key==="Escape"&&box.classList.contains("open")){event.preventDefault();close();}});
- window.addEventListener("message",event=>{
-   if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
-   if(event.data&&event.data.type==="tmh:close-workspace")close();
-   if(event.data&&event.data.type==="tmh:open-checklist"){
-     try {
-       const target=new URL(event.data.href,location.origin);
-       if(target.origin!==location.origin||target.pathname!=="/prototype/checklist/")return;
-       // Switching checklists is an intentional navigation. Do not mount a
-       // second checklist inside the cabinet's iframe.
-       window.location.assign(target.pathname+target.search);
-     }catch(error){console.warn("Invalid checklist destination",error);}
-   }
- });
-})();
-<\/script>`;
-  const workspaceClose=__tmhFindDocumentBodyClose(source);
-  if(workspaceClose>=0)source=source.slice(0,workspaceClose)+workspace+source.slice(workspaceClose);
+  // The personal cabinet is created on demand by the topbar button.
+  // Avoid static injected iframe markup: the previous document parser could
+  // retain its header but drop its iframe, leaving an unusable overlay.
   // Count actual foreground interaction time, not the wall-clock time since
   // a form was opened. Existing snapshots without timing stay unmeasured.
   const workerTimer = '<script id="tmhActiveInspectionTimer">(function(){'+
