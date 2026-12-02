@@ -841,6 +841,13 @@ $("profileForm").addEventListener("submit", async (event) => {
 await window.TMHAuthReady;
 window.TMHAuth.onAuthStateChange((event, session) => {
   if (event === "SIGNED_OUT") {
+    // Network loss is not a user logout. Re-check the encrypted device identity
+    // before redirecting, so the checklist -> cabinet transition stays offline.
+    if (navigator.onLine === false) {
+      void loadCabinet().catch((error) =>
+        showError(error?.message || "Не удалось восстановить локальный кабинет."));
+      return;
+    }
     clearCabinet();
     location.replace("./prototype/checklist/");
     return;
