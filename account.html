@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a5eb0">
 <script>(function(){var k="checklist_theme_v1",a=["tmh","standard","dark"];function sync(v){document.documentElement.setAttribute("data-theme",a.includes(v)?v:"tmh");}try{sync(localStorage.getItem(k));}catch(e){sync("tmh");}window.addEventListener("storage",function(e){if(e.key===k)sync(e.newValue);});})();</script>
+<script>if(new URLSearchParams(location.search).get("embedded")==="1")document.documentElement.classList.add("tmh-account-embedded");</script>
 <title>ТМХ — Личный кабинет</title>
 <style>
 :root{color-scheme:light;--bg:#f4f6fa;--card:#fff;--ink:#172033;--muted:#718096;--line:#e6eaf0;--blue:#315efb;--green:#16845b;--red:#b42318}
@@ -72,6 +73,10 @@ input{background:var(--card)!important;color:var(--ink)!important;border-color:v
 .connection-pill.online{background:#e5f7ed;color:#167448;border-color:#b9e6cc}.connection-pill.offline{background:#fff4df;color:#8a5a00;border-color:#efd49a}
 html[data-theme="dark"] .connection-pill.online{background:#193a2a;color:#83d6a6;border-color:#28583f}html[data-theme="dark"] .connection-pill.offline{background:#44351d;color:#f0ca78;border-color:#6a5128}
 @media(max-width:620px){.top>.actions{grid-template-columns:repeat(2,minmax(0,1fr))}.welcome-top h1{font-size:21px}}
+/* Keep account chrome inside the checklist's native workspace. */
+html.tmh-account-embedded .top{display:none!important}
+html.tmh-account-embedded .app{padding-top:10px}
+html.tmh-account-embedded main{padding-top:0}
 </style>
 </head>
 <body>
@@ -993,6 +998,15 @@ $("refreshBtn").addEventListener("click", async () => {
     button.textContent = "Обновить";
   }
 });
+// The checklist remains mounted behind this view. Closing must not navigate away
+// or reset unsaved answers; the parent owns the workspace.
+if (new URLSearchParams(location.search).get("embedded") === "1") {
+  const backToChecklist=document.querySelector('a[href="./prototype/checklist/"]');
+  if (backToChecklist) backToChecklist.addEventListener("click",event=>{
+    event.preventDefault();
+    window.parent.postMessage({type:"tmh:close-workspace"},location.origin);
+  });
+}
 window.addEventListener("offline", () => {
   void loadCabinet().catch((error) => showError(error?.message || "Не удалось открыть локальный кабинет."));
 });
