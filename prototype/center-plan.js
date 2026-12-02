@@ -159,15 +159,6 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
         track.append(fill);progressLine.append(track);
         row.append(progressLine);
       }
-      if(top?.isLive){
-        const time=Number(top.activeSeconds);
-        const timing=Number.isFinite(time)&&time>0?
-          (time>=3600?Math.floor(time/3600)+" ч "+Math.floor(time%3600/60)+" мин":
-           time>=60?Math.floor(time/60)+" мин":Math.floor(time)+" сек"):"время пока не записано";
-        const last=Date.parse(top.updatedAt||"");
-        const latest=Number.isFinite(last)?new Date(last).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"—";
-        row.append(tag("small","tmh-center-task-meta","Активность: "+latest+" · "+timing));
-      }
       if(task.mode){
         const open=tag("a","tmh-center-open","Открыть чек-лист");
         open.href=new URL("./checklist/",import.meta.url).pathname+"?mode="+encodeURIComponent(task.mode)+
@@ -288,7 +279,6 @@ export const CENTER_PLAN_STYLES=`
 .tmh-center-task-progress{grid-column:1/-1;grid-row:auto}
 .tmh-center-task-progress-track{display:block;width:100%;height:5px;background:#dce7f1;border-radius:20px;overflow:hidden}
 .tmh-center-task-progress-fill{display:block;height:100%;background:#1671b8;border-radius:20px}
-.tmh-center-task-meta{grid-column:1/-1;color:var(--muted,#657d94);font-size:11px;line-height:1.35}
 
 @media(max-width:390px){.tmh-center-kpi strong{font-size:17px}.tmh-center-kpi small{font-size:10px}.tmh-center-overview{gap:4px}}
 `;
