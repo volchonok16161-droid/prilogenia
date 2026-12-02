@@ -79,7 +79,21 @@ Deno.serve(async req=>{
     selected:Array.isArray(state.selected)?state.selected:[],selectedSections:Array.isArray(state.selectedSections)?state.selectedSections:[]};
   const sanitizedPayload={mode:payload.mode,checklistType:payload.checklistType,stats:object(payload.stats),
     workflow:object(payload.workflow),state:visibleState};
-  return json({record:overview(row,byId.get(row.owner_id)||{}),payload:sanitizedPayload});
+  // Sign only paths already recorded by the chosen employee's saved checklist.
+  // Never accept a path supplied by the browser or expose service-role credentials.
+  const rawPhotos=Array.isArray(payload.photoManifest)?payload.photoManifest:Array.isArray(payload.photos)?payload.photos:[];
+  const photos=[];
+  for(const entry of rawPhotos.slice(0,40)){
+    const item=object(entry),path=string(item.path,500),segments=path.split("/");
+    if(segments.length!==4 || segments[0]!==row.owner_id || segments[1]!==row.id ||
+       !/^[1-9][0-9]*$/.test(segments[2]) || !UUID.test(segments[3]) ||
+       !/_photo$/i.test(string(item.field,160)) || !string(item.itemId,160))continue;
+    const {data:signed,error:signError}=await admin.storage.from("checklist-photos").createSignedUrl(path,300);
+    if(signError||!signed?.signedUrl)continue;
+    photos.push({itemId:string(item.itemId,160),field:string(item.field,160),
+      contentType:string(item.contentType,40),url:signed.signedUrl});
+  }
+  return json({record:overview(row,byId.get(row.owner_id)||{}),payload:sanitizedPayload,photos});
  }
  return json({error:"Неизвестная операция"},400);
 });
