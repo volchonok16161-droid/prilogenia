@@ -864,7 +864,43 @@ async function main() {
 (function(){
  if(window.__TMH_DEVELOPER_PREVIEW__||window.__tmhProgressInstalled)return;
  window.__tmhProgressInstalled=true;
- var busy=false,lastSuccess='',lastAttempt=0,dirty=false;
+ var busy=false,lastSuccess='',lastAttempt=0,dirty=false,pushTimer=null;
+ // Independent activity clock: some older native forms don't persist the
+ // workflow timer into their cloud snapshots. Persist and transmit at least
+ // the foreground editing time observed by this live-progress heartbeat.
+ var activeKey='',observedSeconds=0,lastTick=Date.now(),lastTouch=0;
+ function track(){
+   var now=Date.now(),delta=Math.max(0,Math.min(5000,now-lastTick));
+   lastTick=now;
+   if(document.hidden||!lastTouch||now-lastTouch>60000)return;
+   observedSeconds+=delta/1000;
+   try{
+     if(typeof STATE==='object'&&STATE){
+       STATE.__tmhWorkflow=STATE.__tmhWorkflow||{};
+       var t=STATE.__tmhWorkflow.timing||
+         (STATE.__tmhWorkflow.timing={startedAt:new Date(now).toISOString(),activeSeconds:0});
+       t.activeSeconds=Math.max(Number(t.activeSeconds)||0,observedSeconds);
+       t.lastInteractionAt=new Date(lastTouch).toISOString();
+       t.updatedAt=new Date(now).toISOString();
+     }
+   }catch(e){}
+ }
+ function observe(){
+   if(document.hidden)return;
+   try{
+     if(typeof STATE!=='object'||!STATE||!STATE.general)return;
+     var key=String(STATE.general.type||'')+'/'+String(STATE.general.number||'');
+     if(!STATE.general.type||!STATE.general.number)return;
+     if(activeKey!==key){
+       activeKey=key;
+       observedSeconds=Number(STATE.__tmhWorkflow?.timing?.activeSeconds)||0;
+       lastTick=Date.now();
+     }
+     track();lastTouch=Date.now();dirty=true;
+     if(pushTimer)clearTimeout(pushTimer);
+     pushTimer=setTimeout(()=>{pushTimer=null;void push()},3000);
+   }catch(e){}
+ }
  function fingerprint(v){return JSON.stringify(v)}
  function snapshot(){
   try{
@@ -873,8 +909,10 @@ async function main() {
    if(!type||!number)return null;
    var stats=computeStats(),pct=Number(stats?.percent);
    if(!Number.isFinite(pct)||pct<0||pct>100)return null;
+   track();
    return {mode:${JSON.stringify(mode)},series:type.slice(0,60),loco_number:number.slice(0,30),
-     percent:Math.floor(pct),active_seconds:Math.max(0,Math.floor(Number(STATE.__tmhWorkflow?.timing?.activeSeconds)||0))};
+     percent:Math.floor(pct),active_seconds:Math.max(0,Math.floor(Math.max(
+       Number(STATE.__tmhWorkflow?.timing?.activeSeconds)||0,observedSeconds)))};
   }catch(e){return null}
  }
  async function push(){
@@ -882,7 +920,7 @@ async function main() {
   var current=snapshot();if(!current)return;
   var digest=fingerprint(current);
   if(digest===lastSuccess&&!dirty)return;
-  if(Date.now()-lastAttempt<15000)return;
+  if(Date.now()-lastAttempt<6000)return;
   lastAttempt=Date.now();busy=true;
   try{
    await window.TMHAuthReady;
@@ -899,12 +937,18 @@ async function main() {
   }catch(error){console.warn('Center progress will retry after connectivity is restored',error)}
   finally{busy=false}
  }
- function mark(){dirty=true}
+ function mark(event){
+   var node=event.target;
+   if(node?.closest?.('.topbar,.footbar,#tmhCabinetWorkspace,#tmhAppWorkspace,#devMenu'))return;
+   observe();
+ }
+ document.addEventListener('pointerdown',mark,true);
+ document.addEventListener('keydown',mark,true);
  document.addEventListener('change',mark,true);
  document.addEventListener('input',mark,true);
  document.addEventListener('click',mark,true);
  window.addEventListener('online',()=>{lastAttempt=0;void push()});
- setInterval(()=>{void push()},20000);
+ setInterval(()=>{track();void push()},10000);
  setTimeout(()=>{void push()},5000);
 })();
 </script>`;
