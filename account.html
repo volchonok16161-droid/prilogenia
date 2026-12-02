@@ -240,7 +240,7 @@ async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
       if(!client)throw Error("Нет подключения к Supabase");
       // Employee/center login may read only their own rows by RLS.
       const {data,error}=await client.from("center_checklist_progress")
-       .select("mode,series,loco_number,percent,active_seconds,updated_at")
+       .select("mode,series,loco_number,percent,updated_at")
        .eq("owner_id",identity.user.id)
        .order("updated_at",{ascending:false})
        .limit(250);
