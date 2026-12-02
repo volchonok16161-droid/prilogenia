@@ -98,8 +98,8 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
         return mode===task.mode&&norm(gen.type)===norm(loco.series)&&number(gen.number)===number(loco.number);
       });
       const saved=matches.map(evidence).sort((a,b)=>
-        Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0)||
-        Number(b.completed&&b.exported)-Number(a.completed&&a.exported))[0]||null;
+        Number(b.completed&&b.exported)-Number(a.completed&&a.exported)||
+        Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0))[0]||null;
       // Current employee heartbeat is independent of the cloud snapshot. A
       // recent partial percentage must not be hidden by a newer snapshot with
       // missing stats. Excel completion still comes from saved evidence.
