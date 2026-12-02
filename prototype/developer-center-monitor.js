@@ -183,7 +183,7 @@ export async function renderDeveloperCenterMonitor(host,api){
       metric("В работе",ongoing),metric("Результатов / прогресс",records.filter(r=>selectedCenter==="all"||r.center===selectedCenter).length));
     dashboard.append(header);
     if(data.truncated)dashboard.append(el("p","tmh-monitor-warning","Показана только первая тысяча облачных копий."));
-    dashboard.append(el("p","tmh-monitor-small","Статусы обновляются после сохранения чек-листа в облако сотрудником. Локальные офлайн-работы появятся после синхронизации."));
+    dashboard.append(el("p","tmh-monitor-small","Проценты текущего заполнения обновляются автоматически при наличии связи. Полные ответы и фото доступны после сохранения в облако; офлайн-работы появляются после синхронизации."));
     const list=el("div","tmh-monitor-locos");
     let shown=0;
     for(const loco of locos){
@@ -201,8 +201,9 @@ export async function renderDeveloperCenterMonitor(host,api){
         const row=el("div","tmh-monitor-row");
         const title=el("div","tmh-monitor-rowtitle",x.task.title),meta=el("div","tmh-monitor-small",
           x.record?"Сотрудник: "+x.record.ownerName+" · Изменён: "+fmt(x.record.updatedAt):"В облаке пока нет результата");
-    if(x.record?.live&&x.record?.percent>0)meta.textContent+=
-       " · Данные заполнения обновляются без экспорта Excel";
+    if(x.record?.live){
+      meta.textContent+=" · Прогресс передан: "+fmt(x.record.liveUpdatedAt||x.record.updatedAt);
+    }
         const value=pill(status(x.record),x.record?.complete?"done":x.record?.percent>0?"working":"");
         const time=el("span","tmh-monitor-time","Время: "+duration(x.record?.durationSeconds));
         row.append(title,meta,value,time);
@@ -231,7 +232,8 @@ export async function renderDeveloperCenterMonitor(host,api){
       for(const r of unassigned){
         const row=el("div","tmh-monitor-row");
         row.append(el("div","tmh-monitor-rowtitle",r.center+" · "+r.ownerName+" · "+(r.series||"Серия не указана")+" № "+(r.number||"—")+" · "+(modeName[r.mode]||r.mode)),
-          pill(status(r),r.complete?"done":""),el("span","tmh-monitor-time","Время: "+duration(r.durationSeconds)));
+          pill(status(r),r.complete?"done":r.percent>0?"working":""),el("span","tmh-monitor-time","Время: "+duration(r.durationSeconds)));
+        if(r.live)row.append(el("span","tmh-monitor-small","Прогресс передан: "+fmt(r.liveUpdatedAt||r.updatedAt)));
         if(r.id){const btn=el("button","btn secondary tmh-monitor-inspect","Открыть форму");
           btn.type="button";btn.onclick=()=>showDetail(host,api,r.id);row.append(btn);}
         else row.append(el("span","tmh-monitor-small","Доступен процент; форма появится после облачного сохранения"));
