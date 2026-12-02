@@ -777,7 +777,7 @@ async function main() {
 body.tmh-app-workspace-open{overflow:hidden!important}
 </style>
 <section id="tmhAppWorkspace" role="dialog" aria-modal="true" aria-labelledby="tmhAppWorkspaceTitle" aria-hidden="true">
- <header id="tmhAppWorkspaceHeader"><strong id="tmhAppWorkspaceTitle">Личный кабинет</strong><button id="tmhAppWorkspaceClose" type="button" aria-label="Закрыть раздел и вернуться к чек-листу">✕ Закрыть</button></header>
+ <header id="tmhAppWorkspaceHeader"><strong id="tmhAppWorkspaceTitle">Личный кабинет</strong><button id="tmhAppWorkspaceClose" type="button" aria-label="Закрыть раздел и вернуться к чек-листу" onclick="var p=document.getElementById('tmhAppWorkspace');if(p){p.classList.remove('open');p.setAttribute('aria-hidden','true');document.body.classList.remove('tmh-app-workspace-open');}">✕ Закрыть</button></header>
  <iframe id="tmhAppWorkspaceFrame" title="Встроенный раздел приложения"></iframe>
 </section>
 <script id="tmhAppWorkspaceRuntime">
