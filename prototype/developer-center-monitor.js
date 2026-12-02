@@ -22,8 +22,22 @@ const call=async(api,body)=>{
 };
 function best(records,task,loco){
  const values=records.filter(r=>r.center===loco.center&&norm(r.series)===norm(loco.series)&&num(r.number)===num(loco.number)&&r.mode===task.mode);
+ // The employee's live status and uploaded cloud snapshots are different
+ // sources. A newer cloud row with no percent must never hide the live row.
+ const live=values.filter(r=>r.live&&r.percent!==null&&r.percent!==undefined)
+   .sort((a,b)=>Date.parse(b.liveUpdatedAt||b.updatedAt||0)-Date.parse(a.liveUpdatedAt||a.updatedAt||0))[0];
+ const latest=values.filter(r=>r.id).sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0))[0];
+ if(live){
+   return {...(latest||live),...live,
+      id:latest?.id||live.id||null,
+      exportedAt:latest?.exportedAt||live.exportedAt||null,
+      percent:Number(live.percent),
+      durationSeconds:live.durationSeconds??latest?.durationSeconds??null,
+      complete:Number(live.percent)===100&&!!(latest?.exportedAt||live.exportedAt),
+      live:true,liveUpdatedAt:live.liveUpdatedAt||live.updatedAt};
+ }
  values.sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0)||
-   Number(b.complete)-Number(a.complete)||Number(b.percent||0)-Number(a.percent||0));
+    Number(b.percent??-1)-Number(a.percent??-1));
  return values[0]||null;
 }
 function pill(label,tone){const p=el("span","tmh-monitor-pill "+(tone||""),label);return p}
@@ -131,36 +145,16 @@ export async function renderDeveloperCenterMonitor(host,api){
   host.replaceChildren();
   const records=Array.isArray(data.records)?data.records:[];
 
-  // Live progress is separate from uploaded checklist snapshots. Overlay
-  // same-owner/locomotive/mode only when newer, and never mark complete from
-  // live metadata without a verified Excel export in the saved snapshot.
-  for(const progress of Array.isArray(data.live)?data.live:[]){
+  // Keep the live record independent from snapshots. It is the authoritative
+  // source of the current percentage, never dependent on a cloud-backup date.
+  const liveRows=Array.isArray(data.live)?data.live:[];
+  for(const progress of liveRows){
     const same=records.find(r=>r.ownerId===progress.ownerId&&r.mode===progress.mode&&
-       norm(r.series)===norm(progress.series)&&num(r.number)===num(progress.number));
-    // The full cloud snapshot may have a later updated_at without containing
-    // any stats/timing. In that case the smaller live-progress record remains
-    // authoritative for the percentage regardless of update ordering.
-    const newer=!same||Date.parse(progress.updatedAt||0)>Date.parse(same.updatedAt||0);
-    // Employee cloud backups can have a newer updatedAt but no stats, or 0
-    // because they were created before the current editing session. Live
-    // telemetry is authoritative for an ongoing inspection.
-    const hasProgress=Number(progress.percent)>0;
-    const cloudMissingProgress=same&&(same.percent===null||same.percent===undefined||
-      (Number(same.percent)===0&&hasProgress));
-    const cloudMissingTiming=same&&(!Number.isFinite(same.durationSeconds)||
-      Number(same.durationSeconds)===0);
-    if(same){
-      if(newer||cloudMissingProgress){
-        same.percent=Number(progress.percent);
-        same.complete=Number(progress.percent)===100&&!!same.exportedAt;
-        same.live=true;
-      }
-      if((newer||cloudMissingTiming)&&Number(progress.durationSeconds)>0)
-        same.durationSeconds=Number(progress.durationSeconds);
-      // Keep cloud snapshot update time distinct from heartbeat time.
-      if(newer||cloudMissingProgress)same.liveUpdatedAt=progress.updatedAt;
-    }else records.push({...progress,id:null,exportedAt:null,complete:false,live:true,
-      title:modeName[progress.mode]||progress.mode,liveUpdatedAt:progress.updatedAt});
+      norm(r.series)===norm(progress.series)&&num(r.number)===num(progress.number)&&r.id);
+    records.push({...progress,id:same?.id||null,exportedAt:same?.exportedAt||null,
+      complete:Number(progress.percent)===100&&!!same?.exportedAt,
+      live:true,liveUpdatedAt:progress.updatedAt,
+      title:modeName[progress.mode]||progress.mode});
   }
   let selectedCenter=previousCenter,query=norm(previousSearch),only=previousFilter;
   const controls=el("div","tmh-monitor-controls");
@@ -235,13 +229,16 @@ export async function renderDeveloperCenterMonitor(host,api){
       (only==="all"||(only==="done"&&r.complete)||
        (only==="inprogress"&&r.percent>0&&!r.complete)||
        (only==="todo"&&!r.percent)));
-    if(unassigned.length){
+    const uniqueUnassigned=[...new Map(unassigned
+      .sort((a,b)=>Number(!!a.live)-Number(!!b.live))
+      .map(r=>[[r.ownerId,r.mode,norm(r.series),num(r.number)].join("|"),r])).values()];
+    if(uniqueUnassigned.length){
       const extra=el("details","tmh-monitor-loco tmh-monitor-extra");
       extra.setAttribute("data-loco-key","unassigned");
-      extra.open=expanded.has("unassigned")||unassigned.some(r=>r.percent>0&&!r.complete);
+      extra.open=expanded.has("unassigned")||uniqueUnassigned.some(r=>r.percent>0&&!r.complete);
       extra.append(el("summary","","Вне плана осмотров · фактические работы ("+unassigned.length+")"));
       extra.append(el("p","tmh-monitor-warning","Эти электровозы или виды проверки отсутствуют в загруженном плане. Результаты сотрудников сохранены и не должны теряться из контроля."));
-      for(const r of unassigned){
+      for(const r of uniqueUnassigned){
         const row=el("div","tmh-monitor-row");
         row.append(el("div","tmh-monitor-rowtitle",r.center+" · "+r.ownerName+" · "+(r.series||"Серия не указана")+" № "+(r.number||"—")+" · "+(modeName[r.mode]||r.mode)),
           pill(status(r),r.complete?"done":r.percent>0?"working":""),el("span","tmh-monitor-time","Время: "+duration(r.durationSeconds)));
