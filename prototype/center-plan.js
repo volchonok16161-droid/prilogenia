@@ -76,6 +76,8 @@ function evidence(entry){
 }
 export function renderCenterAssignments(host,plan,identity,{localEntries=[],cloudEntries=[],liveProgress=[]}={}){
   const searchBefore=host.querySelector(".tmh-center-search")?.value||"";
+  const initialRender=host.dataset.centerRendered!=="yes";
+  const filterBefore=host.dataset.centerFilter||"all";
   const expandedBefore=new Set([...host.querySelectorAll(".tmh-center-loco[open]")].map(e=>e.dataset.locoKey));
   host.replaceChildren();
   const center=centerFromIdentity(identity);
@@ -137,8 +139,11 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
       (loco.mileage?" · Пробег "+loco.mileage.toLocaleString("ru-RU")+" км":""));
     section.append(meta);
     const list=tag("div","tmh-center-tasks");
+    const taskRows=[];
     for(const {task,top,isDone} of statuses){
       const row=tag("div","tmh-center-task");
+      row.dataset.status=isDone?"completed":top?.percent>0||top?.exported?"working":"todo";
+      taskRows.push(row);
       const label=tag("span","tmh-center-task-name",task.title);
       label.title=task.title;
       const pill=tag("span","tmh-center-status"+(isDone?" completed":top?.percent>0?" working":""),
@@ -188,7 +193,9 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
       }else row.append(tag("small","tmh-center-unmapped","Нет связанной формы"));
       list.append(row);
     }
-    section.append(list);sections.push({section,loco});
+    section.append(list);
+    if(initialRender&&(locos.length===1||statuses.some(item=>item.top?.percent>0&&!item.isDone)))section.open=true;
+    sections.push({section,loco,taskRows});
   }
   const header=tag("div","tmh-center-overview");
   const stats=[
@@ -204,19 +211,46 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
   const search=tag("input","tmh-center-search");
   search.type="search";search.placeholder="Найти электровоз по номеру или серии";search.value=searchBefore;
   search.setAttribute("aria-label","Поиск локомотива в заданиях центра");
-  search.addEventListener("input",()=>{
-    const query=norm(search.value);
-    for(const {section,loco} of sections){
-      const match=!query||norm(loco.series+" "+loco.number+" "+loco.location).includes(query);
-      section.hidden=!match;
-      if(query&&match)section.open=true;
+  const filters=tag("div","tmh-center-filters");
+  const variants=[
+    ["all","Все"],["working","В работе"],["todo","Не выполнены"],["completed","Выполнены"]
+  ];
+  function applyView(){
+    const query=norm(search.value),filter=host.dataset.centerFilter||"all";
+    for(const {section,loco,taskRows} of sections){
+      const searchMatch=!query||norm(loco.series+" "+loco.number+" "+loco.location).includes(query);
+      let shown=0;
+      for(const row of taskRows){
+        const included=filter==="all"||row.dataset.status===filter;
+        row.hidden=!included;
+        if(included)shown++;
+      }
+      section.hidden=!searchMatch||!shown;
+      if(query&&searchMatch&&shown)section.open=true;
     }
-  });
+    for(const button of filters.querySelectorAll("button")){
+      const selected=button.dataset.filter===filter;
+      button.setAttribute("aria-pressed",String(selected));
+      button.classList.toggle("active",selected);
+    }
+  }
+  for(const [value,title] of variants){
+    const button=tag("button","tmh-center-filter",title);
+    button.type="button";button.dataset.filter=value;
+    button.addEventListener("click",()=>{
+      host.dataset.centerFilter=value;
+      applyView();
+    });
+    filters.append(button);
+  }
+  search.addEventListener("input",applyView);
   const control=tag("div","tmh-center-control");
-  control.append(search);
+  control.append(search,filters);
   fragment.append(header,control,...sections.map(s=>s.section));
+  host.dataset.centerRendered="yes";
+  host.dataset.centerFilter=filterBefore;
   host.append(fragment);
-  if(searchBefore)search.dispatchEvent(new Event("input"));
+  applyView();
 }
 export const CENTER_PLAN_STYLES=`
 .tmh-center-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:10px 0}
@@ -224,6 +258,11 @@ export const CENTER_PLAN_STYLES=`
 .tmh-center-kpi strong{display:block;font-size:20px;line-height:1.15;color:var(--ink,#123d66)}
 .tmh-center-kpi small{display:block;font-size:11px;color:var(--muted,#597893);margin-top:5px}
 .tmh-center-control{margin:10px 0 12px}
+.tmh-center-filters{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tmh-center-filter{border:1px solid var(--line,#cfe0f0);background:var(--card,#fff);color:var(--ink,#173956);border-radius:20px;padding:7px 10px;font-size:12px;font-weight:600;line-height:1.2;cursor:pointer}
+.tmh-center-filter.active{border-color:#1671b8;background:#e6f3ff;color:#145785}
+.tmh-center-task[hidden]{display:none}
+
 .tmh-center-search{display:block;width:100%;padding:11px 13px;border:1px solid var(--line,#cfe0f0);border-radius:11px;font:inherit;background:var(--card,#fff);color:var(--ink,#173956)}
 .tmh-center-loco{border:1px solid var(--line,#cfe0f0);border-radius:12px;margin:8px 0;background:var(--card,#fff);overflow:hidden}
 .tmh-center-loco[hidden]{display:none}
