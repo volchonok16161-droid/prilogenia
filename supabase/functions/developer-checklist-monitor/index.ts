@@ -65,7 +65,18 @@ Deno.serve(async req=>{
    const chunk=(data||[]) as Record<string,unknown>[];all.push(...chunk);
    if(chunk.length<pageSize)break;
   }
-  return json({records:all.map(r=>overview(r,byId.get(r.owner_id)||{})),centers:(people||[]).map((p:Record<string,unknown>)=>({id:p.id,name:p.display_name,role:p.role})),truncated:all.length>=1000,updatedAt:new Date().toISOString()});
+  const {data:liveRows,error:liveError}=await admin.from("center_checklist_progress")
+    .select("owner_id,mode,series,loco_number,percent,active_seconds,updated_at")
+    .in("owner_id",owners).order("updated_at",{ascending:false}).limit(1500);
+  if(liveError)return json({error:"Не удалось получить текущие проценты заполнения"},503);
+  const live=(liveRows||[]).map((r:Record<string,unknown>)=>{
+    const person=byId.get(r.owner_id)||{};
+    const name=string(person.display_name,100);
+    return {ownerId:r.owner_id,ownerName:name,center:/карасук/i.test(name)?"Карасук":/тимашев/i.test(name)?"Тимашевск":"Не определён",
+      mode:r.mode,series:r.series,number:r.loco_number,percent:r.percent,
+      durationSeconds:r.active_seconds,updatedAt:r.updated_at};
+  });
+  return json({records:all.map(r=>overview(r,byId.get(r.owner_id)||{})),live,centers:(people||[]).map((p:Record<string,unknown>)=>({id:p.id,name:p.display_name,role:p.role})),truncated:all.length>=1000,updatedAt:new Date().toISOString()});
  }
  if(body.action==="detail"){
   const id=body.id;
