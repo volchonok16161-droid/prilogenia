@@ -179,7 +179,12 @@ const developerStyles=document.createElement("style");developerStyles.textConten
 let developerMonitorApi=null;
 async function refreshDeveloperMonitor(){if(!developerMonitorApi)return;
  const button=document.getElementById("developerMonitorRefresh");button.disabled=true;
- try{await renderDeveloperCenterMonitor(document.getElementById("developerMonitorBody"),developerMonitorApi);}
+ try{
+  await renderDeveloperCenterMonitor(document.getElementById("developerMonitorBody"),developerMonitorApi);
+  if(location.hash==="#developerMonitor" && !document.getElementById("content").classList.contains("hidden")){
+    document.getElementById("developerMonitorPanel").scrollIntoView({block:"start",behavior:"smooth"});
+  }
+ }
  finally{button.disabled=false;}
 }
 document.getElementById("developerMonitorRefresh").addEventListener("click",()=>void refreshDeveloperMonitor());
@@ -796,6 +801,9 @@ async function loadCabinet() {
   $("loading").classList.add("hidden");
   $("error").classList.add("hidden");
   $("content").classList.remove("hidden");
+  if(location.hash==="#developerMonitor" && developerMonitorApi){
+    requestAnimationFrame(()=>document.getElementById("developerMonitorPanel").scrollIntoView({block:"start"}));
+  }
 }
 
 document.querySelectorAll(".stat-filter").forEach((card) => {
