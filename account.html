@@ -85,6 +85,9 @@ html.tmh-account-embedded main{padding-top:0}
 .tmh-profile-details>summary::-webkit-details-marker{display:none}
 .tmh-profile-details>.profile{margin-top:16px}
 #centerPlanPanel h2{margin-bottom:5px}
+#centerPlanPanel .tmh-monitor-heading{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#centerPlanPanel .tmh-monitor-heading h2{font-size:17px;margin:0}
+#centerPlanPanel #centerPlanRefresh{font-size:12px;padding:8px 10px;flex-shrink:0}
 #centerPlanMessage{margin:0 0 12px;font-size:13px}
 @media(max-width:620px){
  .app{padding:10px 10px 24px}
@@ -122,7 +125,14 @@ html.tmh-account-embedded main{padding-top:0}
    <div id="developerMonitorRealtime" role="status" aria-live="polite" class="tmh-monitor-connection">Проценты сотрудников передаются автоматически. Нажмите «Обновить статус» для проверки.</div>
    <div id="developerMonitorBody">Загрузка сведений центров…</div>
   </section>
-  <section class="panel" id="centerPlanPanel"><h2>План осмотров центра</h2><p class="muted" id="centerPlanMessage">Загрузка плана осмотров…</p><div id="centerPlanItems"></div></section>
+  <section class="panel" id="centerPlanPanel">
+   <div class="tmh-monitor-heading">
+    <h2>Задания и выполнение центра</h2>
+    <button class="btn secondary" type="button" id="centerPlanRefresh">Обновить статус</button>
+   </div>
+   <p class="muted" id="centerPlanMessage">Загрузка заданий…</p>
+   <div id="centerPlanItems"></div>
+  </section>
   <details class="panel tmh-profile-details"><summary>Профиль и настройки аккаунта</summary><div class="profile">
    <div class="field"><span>Email</span><strong id="email">—</strong></div>
    <div class="field"><span>Идентификатор аккаунта</span><strong id="userId">—</strong></div>
@@ -204,20 +214,74 @@ window.addEventListener("offline",()=>{
  if(label)label.textContent="Офлайн · для обновления данных нужен интернет";
 });
 const centerPlanStyle=document.createElement("style");centerPlanStyle.textContent=CENTER_PLAN_STYLES;document.head.append(centerPlanStyle);
+let centerPlanContext=null;
+let centerPlanBusy=false;
 async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
- const panel=document.getElementById("centerPlanPanel"),message=document.getElementById("centerPlanMessage");
+ const panel=document.getElementById("centerPlanPanel");
+ const message=document.getElementById("centerPlanMessage");
  const center=centerFromIdentity(identity);
- // Developer monitors the same plan inside the live control panel.
- // Keep employee assignments visible, without duplicating all locomotives.
- const showEmployeePlan=center&&center!=="all";
+ const showEmployeePlan=!!center && center!=="all";
  panel.classList.toggle("hidden",!showEmployeePlan);
- if(!showEmployeePlan)return;
- try {
+ if(!showEmployeePlan){centerPlanContext=null;return;}
+ centerPlanContext={api,identity,localEntries,cloudEntries};
+ if(centerPlanBusy)return;
+ centerPlanBusy=true;
+ const refresh=document.getElementById("centerPlanRefresh");
+ refresh.disabled=true;
+ try{
   const plan=await readCenterPlan();
-  message.textContent=center==="all"?"План центров: Карасук и Тимашевск":"Ваш центр: "+center;
-  renderCenterAssignments(document.getElementById("centerPlanItems"),plan,identity,{localEntries,cloudEntries});
- }catch(error){message.textContent="План центра недоступен: "+(error?.message||"ошибка загрузки");}
+  let liveProgress=[];
+  let warning="";
+  if(identity?.offline || !navigator.onLine){
+    warning="Офлайн · показаны сохранённые на устройстве данные";
+  }else{
+    try{
+      const client=api.client||await api.getClient();
+      if(!client)throw Error("Нет подключения к Supabase");
+      // Employee/center login may read only their own rows by RLS.
+      const {data,error}=await client.from("center_checklist_progress")
+       .select("mode,series,loco_number,percent,active_seconds,updated_at")
+       .eq("owner_id",identity.user.id)
+       .order("updated_at",{ascending:false})
+       .limit(250);
+      if(error)throw error;
+      liveProgress=Array.isArray(data)?data:[];
+    }catch(error){
+      warning="Не удалось обновить статусы: "+(error?.message||"ошибка подключения");
+    }
+  }
+  if(centerPlanContext?.identity?.user?.id!==identity.user.id)return;
+  renderCenterAssignments(document.getElementById("centerPlanItems"),plan,identity,{
+    localEntries,cloudEntries,liveProgress
+  });
+  const now=new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+  message.textContent="Центр: "+center+" · "+
+    (warning||"Актуально на "+now+" · статусы по текущим проверкам");
+  message.style.color=warning?"#95640c":"";
+ }catch(error){
+  message.textContent="Не удалось загрузить задания: "+(error?.message||"ошибка загрузки");
+ }finally{
+  refresh.disabled=false;centerPlanBusy=false;
+ }
 }
+document.getElementById("centerPlanRefresh").addEventListener("click",()=>{
+ if(!centerPlanContext)return;
+ const {api,identity,localEntries,cloudEntries}=centerPlanContext;
+ void showCenterPlan(api,identity,localEntries,cloudEntries);
+});
+// While the cabinet is visible, refresh without closing expanded locomotive
+// cards or resetting the search. Manual Refresh always remains available.
+setInterval(()=>{
+ if(!centerPlanContext||centerPlanBusy||document.hidden||!navigator.onLine)return;
+ try{
+  if(window.parent!==window){
+   const native=window.parent.document.getElementById("tmhCabinetWorkspace");
+   if(native&&native.style.display==="none")return;
+  }
+ }catch{return;}
+ const {api,identity,localEntries,cloudEntries}=centerPlanContext;
+ void showCenterPlan(api,identity,localEntries,cloudEntries);
+},30000);
 import { deleteCloudChecklist } from "./prototype/supabase-cloud-delete.js";
 const $ = (id) => document.getElementById(id);
 const roleLabels = { employee: "Сотрудник", assistant: "Помощник", admin: "Администратор", developer: "Разработчик" };
