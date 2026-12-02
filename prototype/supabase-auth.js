@@ -13,6 +13,9 @@ import { createOfflineChecklistInstances } from "./offline-checklist-instances.j
 const SUPABASE_URL = "https://fecigiwjtbtabnsfsdym.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_j-bQu5o4dgj13X-8_7maOA_7KvkLuqH";
 const STORAGE_KEY = "tmh-supabase-auth-v1";
+// A device-local owner pointer survives transient Supabase session cache loss.
+// This is an owner selector, never a proof of server authentication.
+const OFFLINE_OWNER_KEY = "tmh-offline-verified-owner-v1";
 
 // The parent page owns one shared offline vault factory; embedded checklist
 // runtimes access it through parent.TMHAuth without opening separate databases.
@@ -48,8 +51,15 @@ function handleCrossTabAuthState(event, session) {
   const nextUserId = typeof session?.user?.id === "string"
     ? session.user.id.toLowerCase()
     : null;
-  if (event === "SIGNED_OUT" ||
-      (activeOfflineUserId && nextUserId && nextUserId !== activeOfflineUserId)) {
+  // A transient offline refresh can emit SIGNED_OUT even though the device owner
+  // has not requested logout. The explicit durable logout flag is checked again
+  // before any offline identity is restored.
+  if (event === "SIGNED_OUT") {
+    if (globalThis.navigator?.onLine === false && !offlineLogoutRequested) return;
+    clearActiveOfflineContext();
+    return;
+  }
+  if (activeOfflineUserId && nextUserId && nextUserId !== activeOfflineUserId) {
     clearActiveOfflineContext();
   }
 }
@@ -298,6 +308,8 @@ async function activateDeviceVault(identity) {
     error.code = "AUTH_REQUIRED";
     throw error;
   }
+  // Only a fully verified online login may update this local owner binding.
+  try { globalThis.localStorage?.setItem(OFFLINE_OWNER_KEY, setup.userId); } catch {}
   activeOfflineVault = deviceUnlock.vault;
   activeOfflineUserId = setup.userId;
   activeOfflineIdentity = null;
@@ -401,9 +413,16 @@ async function getCachedOfflineIdentity(cause) {
     cause?.status === 0 ||
     /fetch|network|offline|timeout|connection|failed to load|load failed/i.test(String(cause?.message || cause || ""));
   if (!networkFailure) return null;
-  // Select the offline account from Supabase's persisted session, not from a
-  // UI cache or a global last-user pointer that can belong to another tab/account.
-  const userId = getPersistedAuthUserId();
+  // Recover the owner from a server-verified device binding if Supabase has
+  // dropped its local session while disconnected. A different persisted account
+  // always wins over the binding; never open another user's encrypted records.
+  const sessionUserId = getPersistedAuthUserId();
+  let boundUserId = null;
+  try { boundUserId = globalThis.localStorage?.getItem(OFFLINE_OWNER_KEY) || null; } catch {}
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if (boundUserId && !uuid.test(boundUserId)) return null;
+  if (sessionUserId && boundUserId && sessionUserId !== boundUserId.toLowerCase()) return null;
+  const userId = sessionUserId || boundUserId?.toLowerCase();
   if (!userId) return null;
   try {
     const unlocked = await offlineVault.session.unlockDeviceKey(userId);
@@ -425,7 +444,9 @@ async function getCachedOfflineIdentity(cause) {
         globalThis.localStorage?.getItem("tmh-offline-logout-requested") === "true";
     } catch { logoutRequestedInStorage = true; }
     if (offlineLogoutRequested || logoutRequestedInStorage ||
-        logoutRequestedInDatabase === true || getPersistedAuthUserId() !== userId) {
+        logoutRequestedInDatabase === true ||
+        (getPersistedAuthUserId() && getPersistedAuthUserId() !== userId) ||
+        (globalThis.localStorage?.getItem(OFFLINE_OWNER_KEY) || "").toLowerCase() !== userId) {
       return null;
     }
 
@@ -745,6 +766,7 @@ async function getLastOfflineUserId() {
 async function signOut() {
   const wasOfflineIdentity = Boolean(activeOfflineIdentity);
   offlineLogoutRequested = true;
+  try { globalThis.localStorage?.removeItem(OFFLINE_OWNER_KEY); } catch {}
   try { await offlineVault.database.setMeta("offline:logout-requested", true); } catch {}
   try { globalThis.localStorage?.setItem("tmh-offline-logout-requested", "true"); } catch {}
   clearActiveOfflineContext();
