@@ -460,7 +460,7 @@ self.addEventListener('fetch', (event) => {
   // Справочники должны быстро открываться из локальной копии даже при
   // медленном интернете. Сеть проверяем ограниченное время, а обновление кэша
   // продолжается в фоне. Если сеть недоступна, используем последнюю копию.
-  if (isSameOrigin && /\/(zona_riska\.xlsx|oborudovanie\.json|examples\.json)$/.test(url.pathname)) {
+  if (isSameOrigin && /\/(zona_riska\.xlsx|oborudovanie\.json|examples\.json|center-checklist-plan\.json)$/.test(url.pathname)) {
     const key = new Request(url.origin + url.pathname);
     const networkPromise = fetch(req, { cache: 'no-store' }).then(async (resp) => {
       if (resp && resp.ok) {
