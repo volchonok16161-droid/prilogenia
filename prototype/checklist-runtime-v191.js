@@ -923,17 +923,30 @@ async function main() {
   if(Date.now()-lastAttempt<6000)return;
   lastAttempt=Date.now();busy=true;
   try{
-   await window.TMHAuthReady;
-   var api=window.TMHAuth,client=api?.client;
-   if(!client)return;
+   // The checklist can run as an embedded form. Authentication lives in
+   // the parent application, not always in this iframe's global window.
+   var api=window.TMHAuth||null;
+   if(!api){
+     try{if(window.parent!==window && window.parent.location.origin===location.origin)
+       api=window.parent.TMHAuth||null;}catch(e){}
+   }
+   if(!api){
+     try{if(window.top!==window&&window.top.location.origin===location.origin)
+       api=window.top.TMHAuth||null;}catch(e){}
+   }
+   if(!api)throw Error('Авторизация формы пока недоступна');
+   var client=api.client||(typeof api.getClient==='function'?await api.getClient():null);
+   if(!client)throw Error('Клиент синхронизации не готов');
    var session=await client.auth.getSession();
+   if(session.error)throw session.error;
    var uid=session?.data?.session?.user?.id;
-   if(!uid)return;
+   if(!uid)throw Error('Нет действующей онлайн-сессии');
    var result=await client.from('center_checklist_progress').upsert({
      owner_id:uid, ...current, updated_at:new Date().toISOString()
    },{onConflict:'owner_id,mode,series,loco_number'});
    if(result.error)throw result.error;
    lastSuccess=digest;dirty=false;
+   window.__TMH_LAST_LIVE_PROGRESS__={percent:current.percent,sentAt:Date.now(),mode:current.mode};
   }catch(error){console.warn('Center progress will retry after connectivity is restored',error)}
   finally{busy=false}
  }
