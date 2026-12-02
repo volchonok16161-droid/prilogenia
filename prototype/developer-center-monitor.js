@@ -9,6 +9,9 @@ const fmt=x=>{if(!x)return "—";const d=new Date(x);return Number.isFinite(d.ge
 const duration=s=>s===null||s===undefined?"Нет замера":s<60?Math.round(s)+" сек":Math.floor(s/3600)?Math.floor(s/3600)+" ч "+Math.floor(s%3600/60)+" мин":Math.floor(s/60)+" мин";
 const modeName={complex:"Комплексный",housings:"КМБ",hydro:"Гидродемпферы",bi:"БИ",tt:"ТТ",k_mw4vcb4e:"БЦВ"};
 const status=rec=>!rec?"Не выполнен":rec.complete?"Выполнен · Excel":rec.percent===100?"Заполнен · нужен Excel":rec.percent>0?"В работе · "+rec.percent+"%":rec.exportedAt?"Отметка Excel · заполнение не подтверждено":"Не выполнен";
+const lastLive=rec=>rec?.liveUpdatedAt|| (rec?.live?rec?.updatedAt:null);
+const recentlyActive=rec=>!rec?.complete&&rec?.percent>0&&lastLive(rec)&&
+  Date.now()-Date.parse(lastLive(rec))>=0&&Date.now()-Date.parse(lastLive(rec))<35000;
 const call=async(api,body)=>{
  const client=api.client||await api.getClient();
  if(!client)throw Error("Для контроля центров требуется онлайн-авторизация");
@@ -120,11 +123,14 @@ export async function renderDeveloperCenterMonitor(host,api){
  const previousCenter=host.querySelector(".tmh-monitor-controls select:first-child")?.value||"all";
  const previousSearch=host.querySelector(".tmh-monitor-search")?.value||"";
  const previousFilter=host.querySelectorAll(".tmh-monitor-controls select")[1]?.value||"all";
+ const expanded=new Set(Array.from(host.querySelectorAll(".tmh-monitor-loco[open]"))
+  .map(node=>node.getAttribute("data-loco-key")).filter(Boolean));
  host.replaceChildren(el("p","tmh-monitor-small","Получаем сведения от центров…"));
  try{
   const [data,plan]=await Promise.all([call(api,{action:"overview"}),readCenterPlan()]);
   host.replaceChildren();
   const records=Array.isArray(data.records)?data.records:[];
+
   // Live progress is separate from uploaded checklist snapshots. Overlay
   // same-owner/locomotive/mode only when newer, and never mark complete from
   // live metadata without a verified Excel export in the saved snapshot.
@@ -194,6 +200,9 @@ export async function renderDeveloperCenterMonitor(host,api){
       if(!matched.length)continue;
       shown++;
       const details=el("details","tmh-monitor-loco");
+      const locoKey=loco.center+"/"+loco.series+"/"+loco.number;
+      details.setAttribute("data-loco-key",locoKey);
+      if(expanded.has(locoKey))details.open=true;
       const summary=el("summary","",loco.center+" · "+loco.series+" № "+loco.number);
       summary.append(pill(assigned.filter(x=>x.record?.complete).length+" / "+assigned.length,"neutral"));details.append(summary);
       details.append(el("p","tmh-monitor-small",loco.location+" · "+loco.repair+" · "+(loco.mileage?loco.mileage.toLocaleString("ru-RU")+" км":"Пробег не указан")));
@@ -205,8 +214,10 @@ export async function renderDeveloperCenterMonitor(host,api){
       meta.textContent+=" · Прогресс передан: "+fmt(x.record.liveUpdatedAt||x.record.updatedAt);
     }
         const value=pill(status(x.record),x.record?.complete?"done":x.record?.percent>0?"working":"");
-        const time=el("span","tmh-monitor-time","Время: "+duration(x.record?.durationSeconds));
+        const time=el("span","tmh-monitor-time","Активное время: "+duration(x.record?.durationSeconds));
         row.append(title,meta,value,time);
+        if(recentlyActive(x.record))row.append(pill("● Сейчас в работе","active"));
+        else if(lastLive(x.record))row.append(el("span","tmh-monitor-small","Последняя активность: "+fmt(lastLive(x.record))));
         if(x.record?.id){
           const btn=el("button","btn secondary tmh-monitor-inspect","Открыть форму");
           btn.type="button";btn.onclick=()=>showDetail(host,api,x.record.id);row.append(btn);
@@ -226,14 +237,16 @@ export async function renderDeveloperCenterMonitor(host,api){
        (only==="todo"&&!r.percent)));
     if(unassigned.length){
       const extra=el("details","tmh-monitor-loco tmh-monitor-extra");
-      extra.open=unassigned.some(r=>r.percent>0&&!r.complete);
+      extra.setAttribute("data-loco-key","unassigned");
+      extra.open=expanded.has("unassigned")||unassigned.some(r=>r.percent>0&&!r.complete);
       extra.append(el("summary","","Вне плана осмотров · фактические работы ("+unassigned.length+")"));
       extra.append(el("p","tmh-monitor-warning","Эти электровозы или виды проверки отсутствуют в загруженном плане. Результаты сотрудников сохранены и не должны теряться из контроля."));
       for(const r of unassigned){
         const row=el("div","tmh-monitor-row");
         row.append(el("div","tmh-monitor-rowtitle",r.center+" · "+r.ownerName+" · "+(r.series||"Серия не указана")+" № "+(r.number||"—")+" · "+(modeName[r.mode]||r.mode)),
           pill(status(r),r.complete?"done":r.percent>0?"working":""),el("span","tmh-monitor-time","Время: "+duration(r.durationSeconds)));
-        if(r.live)row.append(el("span","tmh-monitor-small","Прогресс передан: "+fmt(r.liveUpdatedAt||r.updatedAt)));
+        if(recentlyActive(r))row.append(pill("● Сейчас в работе","active"));
+        else if(lastLive(r))row.append(el("span","tmh-monitor-small","Последняя активность: "+fmt(lastLive(r))));
         if(r.id){const btn=el("button","btn secondary tmh-monitor-inspect","Открыть форму");
           btn.type="button";btn.onclick=()=>showDetail(host,api,r.id);row.append(btn);}
         else row.append(el("span","tmh-monitor-small","Доступен процент; форма появится после облачного сохранения"));
@@ -268,7 +281,7 @@ export const DEVELOPER_MONITOR_CSS=`
 .tmh-monitor-rowtitle{flex:1 1 100%;font-size:13px;font-weight:650;line-height:1.45}
 .tmh-monitor-row .tmh-monitor-small{flex:1 1 100%;margin:0}
 .tmh-monitor-pill{background:#fff1d9;color:#7a5418;border-radius:20px;padding:5px 8px;font-size:11px;font-weight:650}
-.tmh-monitor-pill.done{background:#e2f5e9;color:#136b43}.tmh-monitor-pill.working{background:#e7f2ff;color:#176097}.tmh-monitor-pill.neutral{background:var(--soft);color:var(--ink)}
+.tmh-monitor-pill.active{background:#dff4e7;color:#10663a}.tmh-monitor-pill.done{background:#e2f5e9;color:#136b43}.tmh-monitor-pill.working{background:#e7f2ff;color:#176097}.tmh-monitor-pill.neutral{background:var(--soft);color:var(--ink)}
 .tmh-monitor-time{color:var(--muted);font-size:11px;flex:1}
 .tmh-monitor-inspect{font-size:12px;padding:7px 10px}
 .tmh-monitor-overlay{position:fixed;inset:0;z-index:5000;background:#0b1c2b9c;display:grid;place-items:center;padding:8px}
