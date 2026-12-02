@@ -188,6 +188,13 @@ async function refreshDeveloperMonitor(){if(!developerMonitorApi)return;
  finally{button.disabled=false;}
 }
 document.getElementById("developerMonitorRefresh").addEventListener("click",()=>void refreshDeveloperMonitor());
+setInterval(()=>{
+ if(!developerMonitorApi || document.hidden || !navigator.onLine || document.getElementById("content").classList.contains("hidden"))return;
+ try {
+   if(window.parent!==window && window.parent.document.getElementById("tmhAppWorkspace")?.classList.contains("open")!==true)return;
+ }catch{return;}
+ void refreshDeveloperMonitor();
+},60000);
 const centerPlanStyle=document.createElement("style");centerPlanStyle.textContent=CENTER_PLAN_STYLES;document.head.append(centerPlanStyle);
 async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
  const panel=document.getElementById("centerPlanPanel"),message=document.getElementById("centerPlanMessage");
