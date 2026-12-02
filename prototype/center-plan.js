@@ -124,14 +124,23 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
         const open=tag("a","tmh-center-open","Открыть чек-лист");
         open.href=new URL("./checklist/",import.meta.url).pathname+"?mode="+encodeURIComponent(task.mode)+
           "&riskSeries="+encodeURIComponent(loco.series)+"&riskNumber="+encodeURIComponent(loco.number);
-        if(window.parent!==window){
-          open.addEventListener("click",event=>{
-            // A checklist must open in the app itself, not as a nested checklist
-            // inside the personal-cabinet iframe.
+        // Navigate the top-level checklist view directly. The old message-only
+        // handoff could silently fail in Android browsers when the embedded
+        // cabinet was created dynamically: preventDefault blocked the real link,
+        // but no parent navigation happened.
+        open.addEventListener("click",event=>{
+          if(window.parent===window)return; // ordinary account page: native link
+          try{
+            const destination=new URL(open.href,location.href);
+            if(destination.origin!==location.origin||destination.pathname!=="/prototype/checklist/")return;
+            if(window.top.location.origin!==location.origin)return;
             event.preventDefault();
-            window.parent.postMessage({type:"tmh:open-checklist",href:open.href},location.origin);
-          });
-        }
+            window.top.location.assign(destination.pathname+destination.search);
+          }catch(error){
+            console.warn("Не удалось открыть форму в основном окне",error);
+            // Browser keeps the ordinary href as the fallback.
+          }
+        });
         row.append(open);
       }else row.append(tag("small","tmh-center-unmapped","Нет связанной формы"));
       list.append(row);
