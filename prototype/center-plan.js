@@ -134,8 +134,8 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
             const destination=new URL(open.href,location.href);
             if(destination.origin!==location.origin||destination.pathname!=="/prototype/checklist/")return;
             if(window.top.location.origin!==location.origin)return;
-            event.preventDefault();
             window.top.location.assign(destination.pathname+destination.search);
+            event.preventDefault();
           }catch(error){
             console.warn("Не удалось открыть форму в основном окне",error);
             // Browser keeps the ordinary href as the fallback.
