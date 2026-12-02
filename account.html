@@ -177,7 +177,9 @@ const developerStyles=document.createElement("style");developerStyles.textConten
   ".tmh-monitor-heading{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:8px}.tmh-monitor-heading h2{margin:0}"+
   "#developerMonitorPanel{border-color:var(--blue)}";document.head.append(developerStyles);
 let developerMonitorApi=null;
-async function refreshDeveloperMonitor(){if(!developerMonitorApi)return;
+let developerMonitorBusy=false;
+async function refreshDeveloperMonitor(){if(!developerMonitorApi||developerMonitorBusy)return;
+ developerMonitorBusy=true;
  const button=document.getElementById("developerMonitorRefresh");button.disabled=true;
  try{
   await renderDeveloperCenterMonitor(document.getElementById("developerMonitorBody"),developerMonitorApi);
@@ -185,16 +187,23 @@ async function refreshDeveloperMonitor(){if(!developerMonitorApi)return;
     document.getElementById("developerMonitorPanel").scrollIntoView({block:"start",behavior:"smooth"});
   }
  }
- finally{button.disabled=false;}
+ finally{button.disabled=false;developerMonitorBusy=false;}
 }
 document.getElementById("developerMonitorRefresh").addEventListener("click",()=>void refreshDeveloperMonitor());
 setInterval(()=>{
  if(!developerMonitorApi || document.hidden || !navigator.onLine || document.getElementById("content").classList.contains("hidden"))return;
  try {
-   if(window.parent!==window && window.parent.document.getElementById("tmhAppWorkspace")?.classList.contains("open")!==true)return;
+   if(window.parent!==window){
+     const parentDoc=window.parent.document;
+     const nativeBox=parentDoc.getElementById("tmhCabinetWorkspace");
+     const legacyBox=parentDoc.getElementById("tmhAppWorkspace");
+     const visible=(nativeBox && nativeBox.style.display!=="none") ||
+       (legacyBox && legacyBox.classList.contains("open"));
+     if(!visible)return;
+   }
  }catch{return;}
  void refreshDeveloperMonitor();
-},30000);
+},15000);
 const centerPlanStyle=document.createElement("style");centerPlanStyle.textContent=CENTER_PLAN_STYLES;document.head.append(centerPlanStyle);
 async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
  const panel=document.getElementById("centerPlanPanel"),message=document.getElementById("centerPlanMessage");
