@@ -934,6 +934,12 @@ async function main() {
      try{if(window.top!==window&&window.top.location.origin===location.origin)
        api=window.top.TMHAuth||null;}catch(e){}
    }
+   if(!api){
+     // The document has been rewritten: reload the shared authenticated
+     // module before giving up, rather than silently dropping the heartbeat.
+     await import('/prototype/supabase-auth.js');
+     api=window.TMHAuth||null;
+   }
    if(!api)throw Error('Авторизация формы пока недоступна');
    var client=api.client||(typeof api.getClient==='function'?await api.getClient():null);
    if(!client)throw Error('Клиент синхронизации не готов');
@@ -983,9 +989,17 @@ async function main() {
     '<script id="tmhStandaloneConnectionRuntime">' + CONNECTION_RUNTIME + '<\\/script>';
   const badgeClose = __tmhFindDocumentBodyClose(source);
   if (badgeClose >= 0) source = source.slice(0,badgeClose) + connectionBadge + source.slice(badgeClose);
+  // Preserve authenticated Supabase bridge across the old template's
+  // document.open/write replacement. Progress reports must use the same
+  // employee session as the currently displayed checklist.
+  const employeeAuthBridge = window.TMHAuth || null;
   document.open();
   document.write(source);
   document.close();
+  if (employeeAuthBridge) {
+    window.TMHAuth = employeeAuthBridge;
+    window.TMHAuthReady = Promise.resolve(employeeAuthBridge);
+  }
   // document.open/write may reset the document realm and its globals; restore
   // the exact native template for the constructor's isolated preview.
   window.__TMH_NATIVE_PREVIEW_SOURCE__ = nativePreviewSource;
