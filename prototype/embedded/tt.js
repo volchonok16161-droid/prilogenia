@@ -3562,6 +3562,17 @@ function fullClearState() { __psClear();
                 const baseName = \`\${date}_\${typeVal}_\${numberVal}_Чек-лист_ТТ\`;
                 const safeBase = baseName.replace(/[\\/\\\\:*?"<>|]/g, '_');
                 a.download = safeBase + '.xlsx';
+                // The workbook is already generated. Store export evidence in the
+                // owner-scoped checklist before attempting optional cloud backup.
+                if (!window.__TMH_DEVELOPER_PREVIEW__) {
+                  STATE.__tmhWorkflow = STATE.__tmhWorkflow || {};
+                  STATE.__tmhWorkflow.excel = {
+                    requestedAt: new Date().toISOString(),
+                    fileName: a.download,
+                    completionPercent: computeStats().percent
+                  };
+                  saveState(true);
+                }
                 let __tmhExcelCloudSaved = false;
         try {
           const __saveCloud = window.parent && window.parent.__TMH_SAVE_CLOUD_BACKUP_CONTEXT;
