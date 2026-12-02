@@ -1,0 +1,194 @@
+// Developer dashboard: reads server-approved employee snapshots. Never writes them.
+import {readCenterPlan} from "./center-plan.js";
+import {buildChecklistEquipmentDetails} from "./checklist-equipment-details.js";
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n};
+const norm=x=>String(x??"").trim().toLowerCase().replace(/\s+/g,"");
+const num=x=>String(x??"").trim().replace(/^0+(?=\d)/,"");
+const fmt=x=>{if(!x)return "—";const d=new Date(x);return Number.isFinite(d.getTime())?d.toLocaleString("ru-RU",{dateStyle:"short",timeStyle:"short"}):"—"};
+const duration=s=>s===null||s===undefined?"Нет замера":s<60?Math.round(s)+" сек":Math.floor(s/3600)?Math.floor(s/3600)+" ч "+Math.floor(s%3600/60)+" мин":Math.floor(s/60)+" мин";
+const modeName={complex:"Комплексный",housings:"КМБ",hydro:"Гидродемпферы",bi:"БИ",tt:"ТТ",k_mw4vcb4e:"БЦВ"};
+const status=rec=>!rec?"Не выполнен":rec.complete?"Выполнен · Excel":rec.percent===100?"Заполнен · нужен Excel":rec.percent>0?"В работе · "+rec.percent+"%":rec.exportedAt?"Отметка Excel · заполнение не подтверждено":"Не выполнен";
+const call=async(api,body)=>{
+ const client=api.client||await api.getClient();
+ if(!client)throw Error("Для контроля центров требуется онлайн-авторизация");
+ const {data,error}=await client.functions.invoke("developer-checklist-monitor",{body});
+ if(error)throw Error(error.message||"Не удалось подключиться к серверному мониторингу");
+ if(data?.error)throw Error(data.error);
+ return data;
+};
+function best(records,task,loco){
+ const values=records.filter(r=>r.center===loco.center&&norm(r.series)===norm(loco.series)&&num(r.number)===num(loco.number)&&r.mode===task.mode);
+ values.sort((a,b)=>Number(b.complete)-Number(a.complete)||Number(b.percent||0)-Number(a.percent||0)||Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0));
+ return values[0]||null;
+}
+function pill(label,tone){const p=el("span","tmh-monitor-pill "+(tone||""),label);return p}
+function metric(label,value){const x=el("div","tmh-monitor-metric");x.append(el("strong","",value),el("small","",label));return x}
+function showDetail(host,api,id){
+ const overlay=el("div","tmh-monitor-overlay");overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
+ const pane=el("div","tmh-monitor-detail"),bar=el("div","tmh-monitor-detailbar");
+ bar.append(el("strong","","Сведения о чек-листе"));
+ const close=el("button","btn secondary","Закрыть");close.type="button";close.onclick=()=>overlay.remove();
+ bar.append(close);pane.append(bar);
+ const body=el("div","tmh-monitor-detailbody","Загружаем сохранённые результаты…");pane.append(body);overlay.append(pane);document.body.append(overlay);
+ overlay.addEventListener("click",ev=>{if(ev.target===overlay)overlay.remove()});
+ const escape=ev=>{if(ev.key==="Escape"){overlay.remove();document.removeEventListener("keydown",escape)}};document.addEventListener("keydown",escape);
+ (async()=>{
+  try{
+   const {record,payload}=await call(api,{action:"detail",id});
+   if(!overlay.isConnected)return;
+   body.replaceChildren();
+   const h=el("h3","",record.series+" № "+record.number+" · "+(modeName[record.mode]||record.mode||record.title));
+   body.append(h,el("p","tmh-monitor-small","Выполнил: "+record.ownerName+" · Центр: "+record.center));
+   const summary=el("div","tmh-monitor-metrics");
+   summary.append(metric("Заполнение",record.percent===null?"Нет данных":record.percent+"%"),
+      metric("Excel",record.exportedAt?"Да":"Нет"),
+      metric("Активное время",duration(record.durationSeconds)));
+   body.append(summary);
+   body.append(el("p","tmh-monitor-small","Обновлён: "+fmt(record.updatedAt)+" · Экспорт: "+fmt(record.exportedAt)));
+   if(record.startedAt)body.append(el("p","tmh-monitor-small","Отсчёт активности с "+fmt(record.startedAt)));
+   const general=payload?.state?.general||{};
+   const info=el("div","tmh-monitor-inspection");
+   for(const [label,key] of [["Дата осмотра","date"],["Серия","type"],["Номер","number"],["Депо","depot"],["Место","place"],["Пробег, км","mileage"]]){
+     info.append(el("div","",label+": "+(general[key]??"—")));
+   }
+   body.append(info);
+   const groups=buildChecklistEquipmentDetails(payload);
+   const headline=el("h4","","Сохранённые ответы и операции");body.append(headline);
+   if(!groups.length)body.append(el("p","tmh-monitor-small","Операции с ответами отсутствуют в облачной копии."));
+   for(const group of groups){
+     const details=el("details","tmh-monitor-group");
+     const summary=el("summary","",group.label+" · Ответов: "+group.answered+" · Отклонений: "+group.nok);
+     details.append(summary);
+     for(const instance of group.instances){
+       details.append(el("h5","",instance.label));
+       for(const op of instance.operations){
+         const row=el("div","tmh-monitor-answer");
+         row.append(el("span","",op.label),pill(op.answer||"Нет ответа",op.kind==="nok"||op.kind==="deviation"?"warn":""));
+         details.append(row);
+       }
+     }
+     body.append(details);
+   }
+   body.append(el("p","tmh-monitor-small","Только просмотр облачной копии. Фотографии и локальные несинхронизированные данные в этой версии просмотрщика не отображаются."));
+  }catch(error){body.textContent="Ошибка просмотра: "+(error.message||error)}
+ })();
+}
+export async function renderDeveloperCenterMonitor(host,api){
+ host.replaceChildren(el("p","tmh-monitor-small","Получаем сведения от центров…"));
+ try{
+  const [data,plan]=await Promise.all([call(api,{action:"overview"}),readCenterPlan()]);
+  host.replaceChildren();
+  const records=Array.isArray(data.records)?data.records:[];
+  let selectedCenter="all",query="",only="all";
+  const controls=el("div","tmh-monitor-controls");
+  const center=el("select","tmh-monitor-select");center.setAttribute("aria-label","Центр");
+  for(const [value,title] of [["all","Все центры"],["Карасук","Карасук"],["Тимашевск","Тимашевск"]]){
+   const option=el("option","",title);option.value=value;center.append(option);
+  }
+  const search=el("input","tmh-monitor-search");search.placeholder="Номер локомотива или сотрудник";search.type="search";
+  search.setAttribute("aria-label","Поиск по локомотиву или сотруднику");
+  const filter=el("select","tmh-monitor-select");filter.setAttribute("aria-label","Фильтр выполнения");
+  for(const [value,title] of [["all","Все статусы"],["todo","Не выполнено"],["inprogress","В работе"],["done","Выполнено"]]){
+   const option=el("option","",title);option.value=value;filter.append(option);
+  }
+  controls.append(center,filter,search);host.append(controls);
+  const dashboard=el("div","");
+  host.append(dashboard);
+  function paint(){
+    dashboard.replaceChildren();
+    const locos=plan.locomotives.filter(l=>selectedCenter==="all"||l.center===selectedCenter);
+    const assignments=locos.flatMap(l=>l.tasks.map(task=>({loco:l,task,record:best(records,task,l)})));
+    const done=assignments.filter(x=>x.record?.complete).length;
+    const ongoing=assignments.filter(x=>x.record?.percent>0&&!x.record?.complete).length;
+    const header=el("div","tmh-monitor-metrics");
+    header.append(metric("Заданий",assignments.length),metric("Выполнено",done),
+      metric("В работе",ongoing),metric("Облачных копий",records.filter(r=>selectedCenter==="all"||r.center===selectedCenter).length));
+    dashboard.append(header);
+    if(data.truncated)dashboard.append(el("p","tmh-monitor-warning","Показана только первая тысяча облачных копий."));
+    dashboard.append(el("p","tmh-monitor-small","Статусы обновляются после сохранения чек-листа в облако сотрудником. Локальные офлайн-работы появятся после синхронизации."));
+    const list=el("div","tmh-monitor-locos");
+    let shown=0;
+    for(const loco of locos){
+      if(query&&!norm(loco.series+" "+loco.number+" "+loco.location).includes(query)&&
+          !records.some(r=>r.center===loco.center&&norm(r.ownerName).includes(query)&&norm(r.series)===norm(loco.series)&&num(r.number)===num(loco.number)))continue;
+      const assigned=assignments.filter(x=>x.loco===loco),matched=assigned.filter(x=>
+          only==="all"||(only==="done"&&x.record?.complete)||(only==="todo"&&!x.record)||(only==="inprogress"&&x.record&&!x.record.complete));
+      if(!matched.length)continue;
+      shown++;
+      const details=el("details","tmh-monitor-loco");
+      const summary=el("summary","",loco.center+" · "+loco.series+" № "+loco.number);
+      summary.append(pill(assigned.filter(x=>x.record?.complete).length+" / "+assigned.length,"neutral"));details.append(summary);
+      details.append(el("p","tmh-monitor-small",loco.location+" · "+loco.repair+" · "+(loco.mileage?loco.mileage.toLocaleString("ru-RU")+" км":"Пробег не указан")));
+      for(const x of matched){
+        const row=el("div","tmh-monitor-row");
+        const title=el("div","tmh-monitor-rowtitle",x.task.title),meta=el("div","tmh-monitor-small",
+          x.record?"Сотрудник: "+x.record.ownerName+" · Изменён: "+fmt(x.record.updatedAt):"В облаке пока нет результата");
+        const value=pill(status(x.record),x.record?.complete?"done":x.record?.percent>0?"working":"");
+        const time=el("span","tmh-monitor-time","Время: "+duration(x.record?.durationSeconds));
+        row.append(title,meta,value,time);
+        if(x.record){
+          const btn=el("button","btn secondary tmh-monitor-inspect","Посмотреть");
+          btn.type="button";btn.onclick=()=>showDetail(host,api,x.record.id);row.append(btn);
+        }
+        details.append(row);
+      }
+      list.append(details);
+    }
+    if(!shown)list.append(el("p","tmh-monitor-small","По выбранным условиям локомотивы не найдены."));
+    dashboard.append(list);
+    const unassigned=records.filter(r=>(selectedCenter==="all"||r.center===selectedCenter)&&
+      !assignments.some(x=>x.record?.id===r.id));
+    if(unassigned.length){
+      const extra=el("details","tmh-monitor-loco");
+      extra.append(el("summary","","Другие облачные копии ("+unassigned.length+")"));
+      for(const r of unassigned){
+        const row=el("div","tmh-monitor-row");
+        row.append(el("div","tmh-monitor-rowtitle",r.center+" · "+r.ownerName+" · "+(r.series||"Серия не указана")+" № "+(r.number||"—")+" · "+(modeName[r.mode]||r.mode)),
+          pill(status(r),r.complete?"done":""),el("span","tmh-monitor-time","Время: "+duration(r.durationSeconds)));
+        const btn=el("button","btn secondary tmh-monitor-inspect","Посмотреть");btn.type="button";btn.onclick=()=>showDetail(host,api,r.id);row.append(btn);extra.append(row);
+      }
+      dashboard.append(extra);
+    }
+    dashboard.append(el("p","tmh-monitor-small","Обновлено: "+fmt(data.updatedAt)));
+  }
+  center.addEventListener("change",()=>{selectedCenter=center.value;paint()});
+  search.addEventListener("input",()=>{query=norm(search.value);paint()});
+  filter.addEventListener("change",()=>{only=filter.value;paint()});
+  paint();
+  return {records:records.length,assignments:plan.locomotives.reduce((n,x)=>n+x.tasks.length,0)};
+ }catch(error){
+  host.replaceChildren(el("p","tmh-monitor-warning","Контроль центров недоступен: "+(error.message||error)));
+  return null;
+ }
+}
+export const DEVELOPER_MONITOR_CSS=`
+.tmh-monitor-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:10px 0}
+.tmh-monitor-metric{padding:10px 6px;border-radius:10px;text-align:center;border:1px solid var(--line);background:var(--soft)}
+.tmh-monitor-metric strong{display:block;font-size:19px;color:var(--ink)}.tmh-monitor-metric small{display:block;font-size:10px;color:var(--muted)}
+.tmh-monitor-controls{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}
+.tmh-monitor-select,.tmh-monitor-search{flex:1 1 130px;min-width:0;padding:10px 9px;border:1px solid var(--line);border-radius:8px;font:inherit;color:var(--ink);background:var(--card)}
+.tmh-monitor-search{flex-basis:100%}.tmh-monitor-small{font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0}
+.tmh-monitor-warning{background:#fff7e2;border-radius:9px;padding:12px;color:#8a5900;font-size:13px}
+.tmh-monitor-loco{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin:8px 0}
+.tmh-monitor-loco>summary{cursor:pointer;font-weight:750;display:flex;gap:7px;align-items:center;justify-content:space-between}
+.tmh-monitor-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:11px 0}
+.tmh-monitor-rowtitle{flex:1 1 100%;font-size:13px;font-weight:650;line-height:1.45}
+.tmh-monitor-row .tmh-monitor-small{flex:1 1 100%;margin:0}
+.tmh-monitor-pill{background:#fff1d9;color:#7a5418;border-radius:20px;padding:5px 8px;font-size:11px;font-weight:650}
+.tmh-monitor-pill.done{background:#e2f5e9;color:#136b43}.tmh-monitor-pill.working{background:#e7f2ff;color:#176097}.tmh-monitor-pill.neutral{background:var(--soft);color:var(--ink)}
+.tmh-monitor-time{color:var(--muted);font-size:11px;flex:1}
+.tmh-monitor-inspect{font-size:12px;padding:7px 10px}
+.tmh-monitor-overlay{position:fixed;inset:0;z-index:5000;background:#0b1c2b9c;display:grid;place-items:center;padding:8px}
+.tmh-monitor-detail{display:flex;flex-direction:column;max-width:760px;width:100%;height:min(90dvh,950px);border-radius:12px;background:var(--card,#fff);color:var(--ink,#123);overflow:hidden}
+.tmh-monitor-detailbar{padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.tmh-monitor-detailbody{overflow:auto;flex:1;padding:13px}
+.tmh-monitor-detailbody h3{font-size:17px}
+.tmh-monitor-inspection{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:12px 0}
+.tmh-monitor-inspection>div{background:var(--soft);padding:9px;border-radius:8px;font-size:12px}
+.tmh-monitor-group{border:1px solid var(--line);padding:9px;margin:8px 0;border-radius:9px}
+.tmh-monitor-group summary{cursor:pointer;font-weight:650}
+.tmh-monitor-group h5{margin:12px 0 5px}
+.tmh-monitor-answer{border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 0;font-size:12px}
+.tmh-monitor-answer span:first-child{overflow-wrap:anywhere;flex:1}
+@media(max-width:440px){.tmh-monitor-metric strong{font-size:17px}.tmh-monitor-metrics{gap:4px}.tmh-monitor-metric{padding:8px 4px}.tmh-monitor-metric small{font-size:9px}}
+`;
