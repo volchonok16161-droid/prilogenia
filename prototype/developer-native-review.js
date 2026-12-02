@@ -76,10 +76,10 @@ async function __tmhStartReadOnlyReview(){
   }
 }`;
   if(mode==="complex"||mode==="housings"||/^k_/.test(mode)){
-    const marker="init().catch(function(error) {";
-    const idx=html.lastIndexOf(marker);
-    if(idx<0)throw Error("Точка запуска формы не найдена");
-    html=html.slice(0,idx)+reviewBoot+"\n__tmhStartReadOnlyReview();\n// "+html.slice(idx);
+    const pattern=/init\(\)\.catch\(function\(error\)\s*\{[\s\S]*?\n\}\);/g;
+    const matches=[...html.matchAll(pattern)];
+    if(matches.length!==1)throw Error("Не удалось заменить запуск комплексной формы");
+    html=html.replace(pattern,reviewBoot+"\n__tmhStartReadOnlyReview();");
   }else{
     const marker="init();";
     const idx=html.lastIndexOf(marker);
