@@ -114,8 +114,6 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
         (liveAt>=savedAt||saved?.percent===null||saved?.percent===undefined);
       const top=useLive?{
         ...(saved||{}),percent:Math.min(100,Math.max(0,livePercent)),
-        activeSeconds:Number.isFinite(Number(current.active_seconds??current.activeSeconds))?
-          Number(current.active_seconds??current.activeSeconds):null,
         updatedAt:current.updated_at||current.updatedAt||"",
         isLive:true,
         completed:livePercent===100,
