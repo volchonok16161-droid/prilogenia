@@ -1,6 +1,7 @@
 // Developer dashboard: reads server-approved employee snapshots. Never writes them.
 import {readCenterPlan} from "./center-plan.js";
 import {buildChecklistEquipmentDetails} from "./checklist-equipment-details.js";
+import {makeNativeChecklistReview} from "./developer-native-review.js";
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n};
 const norm=x=>String(x??"").trim().toLowerCase().replace(/\s+/g,"");
 const num=x=>String(x??"").trim().replace(/^0+(?=\d)/,"");
@@ -52,10 +53,26 @@ function showDetail(host,api,id){
      info.append(el("div","",label+": "+(general[key]??"—")));
    }
    body.append(info);
+   const nativeHost=el("div","tmh-monitor-native-host","Подготавливаем оригинальную форму чек-листа…");
+   body.append(nativeHost);
+   try {
+     const nativeHtml=await makeNativeChecklistReview({mode:record.mode,payload});
+     if(!overlay.isConnected)return;
+     const frame=el("iframe","tmh-monitor-native-frame");
+     frame.title="Форма чек-листа "+(record.series||"")+" № "+(record.number||"")+" · только просмотр";
+     frame.setAttribute("sandbox","allow-scripts allow-same-origin");
+     frame.srcdoc=nativeHtml;
+     nativeHost.replaceChildren(frame);
+   }catch(error){
+     nativeHost.replaceChildren(el("p","tmh-monitor-warning","Не удалось построить исходную форму: "+(error.message||error)));
+   }
+   const fallback=el("details","tmh-monitor-fallback");
+   fallback.append(el("summary","","Дополнительно: сохранённые ответы списком"));
+   body.append(fallback);
    const groups=buildChecklistEquipmentDetails(payload);
-   const headline=el("h4","","Форма чек-листа · просмотр без редактирования");body.append(headline);
-   body.append(el("p","tmh-monitor-small","Показаны фактически сохранённые в облаке операции. Незаполненные и отсутствующие в копии поля не восстанавливаются автоматически."));
-   if(!groups.length)body.append(el("p","tmh-monitor-small","Операции с ответами отсутствуют в облачной копии."));
+   const headline=el("h4","","Форма чек-листа · просмотр без редактирования");fallback.append(headline);
+   fallback.append(el("p","tmh-monitor-small","Вспомогательный список сохранённых ответов."));
+   if(!groups.length)fallback.append(el("p","tmh-monitor-small","Операции с ответами отсутствуют в облачной копии."));
    for(const group of groups){
      const details=el("details","tmh-monitor-group");
      const summary=el("summary","",group.label+" · Ответов: "+group.answered+" · Отклонений: "+group.nok);
@@ -80,7 +97,7 @@ function showDetail(host,api,id){
        }
        details.append(section);
      }
-     body.append(details);
+     fallback.append(details);
    }
    if(Array.isArray(photos)&&photos.length){
      body.append(el("h4","","Подтверждающие фотографии ("+photos.length+")"));
@@ -249,6 +266,10 @@ export const DEVELOPER_MONITOR_CSS=`
 .tmh-monitor-group h5{margin:12px 0 5px}
 .tmh-monitor-answer{border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 0;font-size:12px}
 .tmh-monitor-answer span:first-child{overflow-wrap:anywhere;flex:1}
+.tmh-monitor-native-host{margin:12px 0}
+.tmh-monitor-native-frame{display:block;width:100%;height:min(68dvh,780px);min-height:450px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
+.tmh-monitor-fallback{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px}
+.tmh-monitor-fallback>summary{cursor:pointer;font-size:13px;font-weight:650}
 .tmh-monitor-form-section{border:1px solid var(--line);border-radius:11px;padding:12px;margin:10px 0;background:var(--card)}
 .tmh-monitor-form-section h5{font-size:13px;margin:0 0 7px;color:var(--ink)}
 .tmh-monitor-form-field{padding:10px 0;border-top:1px solid var(--line)}
