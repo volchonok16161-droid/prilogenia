@@ -872,7 +872,7 @@ async function main() {
  function track(){
    var now=Date.now(),delta=Math.max(0,Math.min(5000,now-lastTick));
    lastTick=now;
-   if(document.hidden||!lastTouch||now-lastTouch>60000)return;
+   if(document.hidden||document.body.classList.contains('tmh-app-workspace-open')||!lastTouch||now-lastTouch>60000)return;
    observedSeconds+=delta/1000;
    try{
      if(typeof STATE==='object'&&STATE){
@@ -886,7 +886,7 @@ async function main() {
    }catch(e){}
  }
  function observe(){
-   if(document.hidden)return;
+   if(document.hidden||document.body.classList.contains('tmh-app-workspace-open'))return;
    try{
      if(typeof STATE!=='object'||!STATE||!STATE.general)return;
      var key=String(STATE.general.type||'')+'/'+String(STATE.general.number||'');
