@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v215-cabinet-mobile';
+const CACHE_VERSION = 'checklist-cache-v216-developer-center-control';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -16,6 +16,7 @@ const APP_SHELL = [
   './zona_riska.xlsx',
   './prototype/center-checklist-plan.json',
   './prototype/center-plan.js',
+  './prototype/developer-center-monitor.js',
   './prototype/center-plan-admin.html',
   './instruction.html',
   './manifest.json',
@@ -223,6 +224,7 @@ const RISK_OFFLINE_FILES = ['./zona_riska.xlsx', './oborudovanie.json', './examp
 const CABINET_OFFLINE_FILES = [
   './account.html',
   './prototype/center-plan.js',
+  './prototype/developer-center-monitor.js',
   './employee-login.html',
   './prototype/checklist-details.html',
   './prototype/supabase-auth.js',
