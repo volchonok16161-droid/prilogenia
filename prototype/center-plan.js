@@ -1,5 +1,5 @@
 // Center inspection assignments: read-only for employees, editable by verified developers.
-export const CENTER_PLAN_URL = "./center-checklist-plan.json";
+export const CENTER_PLAN_URL = "./prototype/center-checklist-plan.json";
 const MODES = {hydro:"Гидродемпферы",bi:"БИ",complex:"Комплексный",housings:"КМБ"};
 const norm = value => String(value??"").trim().toLowerCase().replace(/\s+/g," ");
 const number = value => String(value??"").trim().replace(/\.0$/,"").replace(/^0+(?=\d)/,"");
