@@ -902,6 +902,19 @@ async function main() {
    }catch(e){}
  }
  function fingerprint(v){return JSON.stringify(v)}
+ function showMonitoringStatus(message,okay){
+   var host=document.getElementById('userInfo');
+   if(!host)return;
+   var node=document.getElementById('tmhLiveProgressStatus');
+   if(!node){
+     node=document.createElement('span');node.id='tmhLiveProgressStatus';
+     node.style.cssText='display:inline-block;margin-left:9px;padding:3px 7px;border-radius:12px;font:600 11px/1.5 system-ui;max-width:100%;overflow-wrap:anywhere';
+     host.appendChild(node);
+   }
+   node.textContent=message;
+   node.style.background=okay?'#e1f4e8':'#fff1d7';
+   node.style.color=okay?'#145e38':'#7b540d';
+ }
  function snapshot(){
   try{
    if(typeof STATE!=='object'||!STATE||typeof computeStats!=='function')return null;
@@ -953,7 +966,12 @@ async function main() {
    if(result.error)throw result.error;
    lastSuccess=digest;dirty=false;
    window.__TMH_LAST_LIVE_PROGRESS__={percent:current.percent,sentAt:Date.now(),mode:current.mode};
-  }catch(error){console.warn('Center progress will retry after connectivity is restored',error)}
+   showMonitoringStatus('Передано разработчику: '+current.percent+'% · '+
+      new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),true);
+  }catch(error){
+   showMonitoringStatus('Статус не отправлен · повторим при связи',false);
+   console.warn('Center progress will retry after connectivity is restored',error);
+  }
   finally{busy=false}
  }
  function mark(event){
