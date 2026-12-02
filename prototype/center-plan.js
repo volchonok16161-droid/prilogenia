@@ -65,7 +65,7 @@ export async function readCenterPlan(){
 const tag=(name,className,text)=>{const e=document.createElement(name);if(className)e.className=className;if(text!==undefined)e.textContent=String(text);return e;};
 function evidence(entry){
   const state=entry?.state||{},stats=state.stats||state.general?.stats||entry?.stats||entry?.stateStats||{};
-  const pct=Number(stats.completionPercent??stats.percent);
+  const pct=Number(stats.completionPercent??stats.percent??state.__tmhWorkflow?.excel?.completionPercent??entry?.workflow?.excel?.completionPercent??entry?.stateWorkflow?.excel?.completionPercent);
   const completed=Number.isFinite(pct)&&pct>=100;
   const workflow=state.__tmhWorkflow||entry?.workflow||entry?.stateWorkflow||{};
   const excel=workflow.excel||{};
@@ -110,7 +110,7 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
       row.append(label,pill);
       if(task.mode){
         const open=tag("a","tmh-center-open","Открыть");
-        open.href="./prototype/checklist/?mode="+encodeURIComponent(task.mode)+
+        open.href=new URL("./checklist/",import.meta.url).pathname+"?mode="+encodeURIComponent(task.mode)+
           "&riskSeries="+encodeURIComponent(loco.series)+"&riskNumber="+encodeURIComponent(loco.number);
         row.append(open);
       }else row.append(tag("small","muted","Форма пока не сопоставлена"));
