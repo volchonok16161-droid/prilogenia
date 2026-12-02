@@ -463,7 +463,6 @@ function injectUnifiedChrome(source, mode) {
   }
   source = source.replace(/<button class="mode-picker-btn" id="modePickerBtn"[\s\S]*?<\/button>\s*/i, "");
   // Account access lives in the shared actions menu, not as a header link.
-  source = source.replace(/<a\\b[^>]*class="[^"]*tmh-account-link[^"]*"[^>]*>[^<]*<\\/a>/gi, "");
   const userInfoPattern = /(<div class="user-info"[^>]*>)/i;
   const topbarPattern = /<\/div>\s*(<div class="stat-bar")/i;
   if (userInfoPattern.test(source)) source = source.replace(userInfoPattern, chrome + "$1");
