@@ -114,6 +114,7 @@ html[data-theme="dark"] .connection-pill.online{background:#193a2a;color:#83d6a6
    <p id="passwordStatus" class="muted" role="status" aria-live="polite" style="margin:10px 0 0"></p>
   </div>
   </section>
+  <section class="panel" id="centerPlanPanel"><h2>Задания центра · локомотивы и чек-листы</h2><p class="muted" id="centerPlanMessage">Загрузка плана осмотров…</p><div id="centerPlanItems"></div></section>
   <section class="panel" id="cloudPanel"><h2>Мои облачные чек-листы</h2><div id="checklists"><div class="empty">Загрузка списка…</div></div></section>
   <section class="panel"><h2>Локальные чек-листы на этом устройстве</h2><div id="localOfflineChecklists"><div class="empty">Проверяем локальное хранилище…</div></div><p class="muted" style="font-size:12px;margin:10px 0 0">Локальные копии зашифрованы на устройстве. Для отправки в облако требуется действующая онлайн-сессия того же сотрудника.</p></section>
 
@@ -140,6 +141,19 @@ html[data-theme="dark"] .connection-pill.online{background:#193a2a;color:#83d6a6
 <script type="module" src="./prototype/supabase-auth.js"></script>
 <script type="module">
 import { isChecklistComplete, summarizeChecklistStatuses } from "./prototype/checklist-status.js";
+import { readCenterPlan, renderCenterAssignments, centerFromIdentity, CENTER_PLAN_STYLES } from "./prototype/center-plan.js";
+const centerPlanStyle=document.createElement("style");centerPlanStyle.textContent=CENTER_PLAN_STYLES;document.head.append(centerPlanStyle);
+async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
+ const panel=document.getElementById("centerPlanPanel"),message=document.getElementById("centerPlanMessage");
+ const center=centerFromIdentity(identity);
+ panel.classList.toggle("hidden",!center);
+ if(!center)return;
+ try {
+  const plan=await readCenterPlan();
+  message.textContent=center==="all"?"План центров: Карасук и Тимашевск":"Ваш центр: "+center;
+  renderCenterAssignments(document.getElementById("centerPlanItems"),plan,identity,{localEntries,cloudEntries});
+ }catch(error){message.textContent="План центра недоступен: "+(error?.message||"ошибка загрузки");}
+}
 import { deleteCloudChecklist } from "./prototype/supabase-cloud-delete.js";
 const $ = (id) => document.getElementById(id);
 const roleLabels = { employee: "Сотрудник", assistant: "Помощник", admin: "Администратор", developer: "Разработчик" };
@@ -450,6 +464,8 @@ async function renderOfflineCabinet(api, identity, requestId) {
   const entries = await renderLocalOfflineChecklists(api, requestId);
   if (requestId !== cabinetLoadSequence) return;
   const safeEntries = Array.isArray(entries) ? entries : [];
+  await showCenterPlan(api,identity,safeEntries,[]);
+  if(requestId!==cabinetLoadSequence)return;
   document.querySelectorAll(".stat-filter").forEach((card) =>
     card.setAttribute("aria-pressed", String(card.dataset.filter === activeChecklistFilter)));
   const completed = safeEntries.filter((entry) => isChecklistComplete(entry.state?.stats || entry.state?.general?.stats)).length;
@@ -544,7 +560,7 @@ async function loadCabinet() {
     try { await api.activateDeviceVault(identity); }
     catch (error) { console.warn("Device-local checklist storage is unavailable", error); }
   }
-  await renderLocalOfflineChecklists(api, requestId);
+  const localCenterEntries = await renderLocalOfflineChecklists(api, requestId);
   if (requestId !== cabinetLoadSequence) return;
   activeCabinetUserId = user.id;
   const rows = [];
@@ -552,7 +568,7 @@ async function loadCabinet() {
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await api.client
       .from("checklists")
-      .select("id,title,equipment_type,revision,created_at,updated_at,mode:payload->>mode,checklist_type:payload->>checklistType,stats:payload->stats,workflow:payload->workflow,archive:payload->__tmhArchive")
+      .select("id,title,equipment_type,revision,created_at,updated_at,mode:payload->>mode,checklist_type:payload->>checklistType,stats:payload->stats,workflow:payload->workflow,archive:payload->__tmhArchive,general:payload->general,stateGeneral:payload->state->general,stateStats:payload->state->stats,stateWorkflow:payload->state->__tmhWorkflow")
       .eq("owner_id", user.id)
       .order("updated_at", { ascending: false })
       .order("id", { ascending: true })
@@ -588,6 +604,8 @@ async function loadCabinet() {
   
   if (canManageEmployees) await loadEmployees(api, requestId);
   if (requestId !== cabinetLoadSequence) return;
+  await showCenterPlan(api,identity,Array.isArray(localCenterEntries)?localCenterEntries:[],rows);
+  if(requestId!==cabinetLoadSequence)return;
   const checklistSummary = summarizeChecklistStatuses(rows);
   $("checklistCount").textContent = String(checklistSummary.total);
   $("completedCount").textContent = String(checklistSummary.completed);
