@@ -199,8 +199,11 @@ const centerPlanStyle=document.createElement("style");centerPlanStyle.textConten
 async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
  const panel=document.getElementById("centerPlanPanel"),message=document.getElementById("centerPlanMessage");
  const center=centerFromIdentity(identity);
- panel.classList.toggle("hidden",!center);
- if(!center)return;
+ // Developer monitors the same plan inside the live control panel.
+ // Keep employee assignments visible, without duplicating all locomotives.
+ const showEmployeePlan=center&&center!=="all";
+ panel.classList.toggle("hidden",!showEmployeePlan);
+ if(!showEmployeePlan)return;
  try {
   const plan=await readCenterPlan();
   message.textContent=center==="all"?"План центров: Карасук и Тимашевск":"Ваш центр: "+center;
