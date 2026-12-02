@@ -78,6 +78,27 @@ html.tmh-account-embedded .top{display:none!important}
 html.tmh-account-embedded .app{padding-top:10px}
 html.tmh-account-embedded main{padding-top:0}
 </style>
+<style id="tmhCabinetMobileLayout">
+.tmh-profile-details>summary{font-size:15px;font-weight:750;cursor:pointer;list-style:none;padding:2px 0}
+.tmh-profile-details>summary::after{content:"▾";float:right;color:var(--blue)}
+.tmh-profile-details[open]>summary::after{content:"▴"}
+.tmh-profile-details>summary::-webkit-details-marker{display:none}
+.tmh-profile-details>.profile{margin-top:16px}
+#centerPlanPanel h2{margin-bottom:5px}
+#centerPlanMessage{margin:0 0 12px;font-size:13px}
+@media(max-width:620px){
+ .app{padding:10px 10px 24px}
+ .welcome{padding:13px 15px;margin-bottom:10px}
+ .welcome h1{font-size:18px}
+ .welcome #subtitle{font-size:12px}
+ .stats{gap:7px;margin-bottom:10px}
+ .stat{padding:11px 12px}
+ .stat-value{font-size:22px}
+ #centerPlanPanel{padding:14px 12px}
+ #centerPlanPanel h2{font-size:17px}
+ .tmh-profile-details{padding:14px}
+}
+</style>
 </head>
 <body>
 <div class="app">
@@ -96,7 +117,8 @@ html.tmh-account-embedded main{padding-top:0}
    <div class="stat stat-filter" data-filter="inProgress" role="button" tabindex="0" aria-pressed="false"><div class="stat-label">В работе</div><div class="stat-value" id="inProgressCount">—</div></div>
    <div class="stat"><div class="stat-label">Последнее сохранение</div><div class="stat-value" id="lastSaved" style="font-size:17px">—</div></div>
   </section>
-  <section class="panel"><h2>Профиль</h2><div class="profile">
+  <section class="panel" id="centerPlanPanel"><h2>План осмотров центра</h2><p class="muted" id="centerPlanMessage">Загрузка плана осмотров…</p><div id="centerPlanItems"></div></section>
+  <details class="panel tmh-profile-details"><summary>Профиль и настройки аккаунта</summary><div class="profile">
    <div class="field"><span>Email</span><strong id="email">—</strong></div>
    <div class="field"><span>Идентификатор аккаунта</span><strong id="userId">—</strong></div>
    <div class="field"><span>Роль</span><strong id="roleProfileValue">—</strong></div>
@@ -118,8 +140,7 @@ html.tmh-account-embedded main{padding-top:0}
    </form>
    <p id="passwordStatus" class="muted" role="status" aria-live="polite" style="margin:10px 0 0"></p>
   </div>
-  </section>
-  <section class="panel" id="centerPlanPanel"><h2>Задания центра · локомотивы и чек-листы</h2><p class="muted" id="centerPlanMessage">Загрузка плана осмотров…</p><div id="centerPlanItems"></div></section>
+  </details>
   <section class="panel" id="cloudPanel"><h2>Мои облачные чек-листы</h2><div id="checklists"><div class="empty">Загрузка списка…</div></div></section>
   <section class="panel"><h2>Локальные чек-листы на этом устройстве</h2><div id="localOfflineChecklists"><div class="empty">Проверяем локальное хранилище…</div></div><p class="muted" style="font-size:12px;margin:10px 0 0">Локальные копии зашифрованы на устройстве. Для отправки в облако требуется действующая онлайн-сессия того же сотрудника.</p></section>
 
