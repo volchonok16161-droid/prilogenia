@@ -460,7 +460,7 @@ function injectUnifiedChrome(source, mode) {
     source = head + style + source.slice(headCloseIndex);
   }
   source = source.replace(/<button class="mode-picker-btn" id="modePickerBtn"[\s\S]*?<\/button>\s*/i, "");
-  source = source.replace(/(<button class="logout-btn"[^>]*>)/i, '<button class="tmh-account-link" type="button" onclick="window.__TMH_OPEN_APP_MODULE__ && window.__TMH_OPEN_APP_MODULE__(\'/account.html?embedded=1\',\'Личный кабинет\')">Личный кабинет</button>$1');
+  source = source.replace(/(<button class="logout-btn"[^>]*>)/i, '<a class="tmh-account-link" href="/account.html" data-tmh-module="account">Личный кабинет</a>$1');
   const userInfoPattern = /(<div class="user-info"[^>]*>)/i;
   const topbarPattern = /<\/div>\s*(<div class="stat-bar")/i;
   if (userInfoPattern.test(source)) source = source.replace(userInfoPattern, chrome + "$1");
@@ -799,6 +799,16 @@ body.tmh-app-workspace-open{overflow:hidden!important}
    closeBtn.focus();
  };
  closeBtn.addEventListener("click",close);
+ // Account navigation stays a real link if this script fails. When the module
+ // is ready, intercept the link and open the authenticated cabinet in place.
+ document.addEventListener("click",event=>{
+   const link=event.target&&event.target.closest?event.target.closest('a[data-tmh-module="account"]'):null;
+   if(!link)return;
+   try {
+     const opened=window.__TMH_OPEN_APP_MODULE__("/account.html?embedded=1","Личный кабинет");
+     if(opened!==false)event.preventDefault();
+   } catch(error){console.error("Cabinet workspace unavailable; opening full page",error);}
+ },true);
  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&box.classList.contains("open")){event.preventDefault();close();}});
  window.addEventListener("message",event=>{
    if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
