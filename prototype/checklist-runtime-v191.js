@@ -818,6 +818,15 @@ body.tmh-app-workspace-open{overflow:hidden!important}
  window.addEventListener("message",event=>{
    if(event.origin!==location.origin||event.source!==frame.contentWindow)return;
    if(event.data&&event.data.type==="tmh:close-workspace")close();
+   if(event.data&&event.data.type==="tmh:open-checklist"){
+     try {
+       const target=new URL(event.data.href,location.origin);
+       if(target.origin!==location.origin||target.pathname!=="/prototype/checklist/")return;
+       // Switching checklists is an intentional navigation. Do not mount a
+       // second checklist inside the cabinet's iframe.
+       window.location.assign(target.pathname+target.search);
+     }catch(error){console.warn("Invalid checklist destination",error);}
+   }
  });
 })();
 <\/script>`;
