@@ -19,7 +19,8 @@ const call=async(api,body)=>{
 };
 function best(records,task,loco){
  const values=records.filter(r=>r.center===loco.center&&norm(r.series)===norm(loco.series)&&num(r.number)===num(loco.number)&&r.mode===task.mode);
- values.sort((a,b)=>Number(b.complete)-Number(a.complete)||Number(b.percent||0)-Number(a.percent||0)||Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0));
+ values.sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0)||
+   Number(b.complete)-Number(a.complete)||Number(b.percent||0)-Number(a.percent||0));
  return values[0]||null;
 }
 function pill(label,tone){const p=el("span","tmh-monitor-pill "+(tone||""),label);return p}
@@ -165,7 +166,7 @@ export async function renderDeveloperCenterMonitor(host,api){
     const ongoing=assignments.filter(x=>x.record?.percent>0&&!x.record?.complete).length;
     const header=el("div","tmh-monitor-metrics");
     header.append(metric("Заданий",assignments.length),metric("Выполнено",done),
-      metric("В работе",ongoing),metric("Облачных копий",records.filter(r=>selectedCenter==="all"||r.center===selectedCenter).length));
+      metric("В работе",ongoing),metric("Результатов / прогресс",records.filter(r=>selectedCenter==="all"||r.center===selectedCenter).length));
     dashboard.append(header);
     if(data.truncated)dashboard.append(el("p","tmh-monitor-warning","Показана только первая тысяча облачных копий."));
     dashboard.append(el("p","tmh-monitor-small","Статусы обновляются после сохранения чек-листа в облако сотрудником. Локальные офлайн-работы появятся после синхронизации."));
@@ -175,7 +176,7 @@ export async function renderDeveloperCenterMonitor(host,api){
       if(query&&!norm(loco.series+" "+loco.number+" "+loco.location).includes(query)&&
           !records.some(r=>r.center===loco.center&&norm(r.ownerName).includes(query)&&norm(r.series)===norm(loco.series)&&num(r.number)===num(loco.number)))continue;
       const assigned=assignments.filter(x=>x.loco===loco),matched=assigned.filter(x=>
-          only==="all"||(only==="done"&&x.record?.complete)||(only==="todo"&&!x.record)||(only==="inprogress"&&x.record&&!x.record.complete));
+          only==="all"||(only==="done"&&x.record?.complete)||(only==="todo"&&(!x.record||x.record.percent===0))||(only==="inprogress"&&x.record&&x.record.percent>0&&!x.record.complete));
       if(!matched.length)continue;
       shown++;
       const details=el("details","tmh-monitor-loco");
