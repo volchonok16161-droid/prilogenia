@@ -34,7 +34,7 @@ function showDetail(host,api,id){
  const escape=ev=>{if(ev.key==="Escape"){overlay.remove();document.removeEventListener("keydown",escape)}};document.addEventListener("keydown",escape);
  (async()=>{
   try{
-   const {record,payload}=await call(api,{action:"detail",id});
+   const {record,payload,photos}=await call(api,{action:"detail",id});
    if(!overlay.isConnected)return;
    body.replaceChildren();
    const h=el("h3","",record.series+" № "+record.number+" · "+(modeName[record.mode]||record.mode||record.title));
@@ -69,7 +69,19 @@ function showDetail(host,api,id){
      }
      body.append(details);
    }
-   body.append(el("p","tmh-monitor-small","Только просмотр облачной копии. Фотографии и локальные несинхронизированные данные в этой версии просмотрщика не отображаются."));
+   if(Array.isArray(photos)&&photos.length){
+     body.append(el("h4","","Подтверждающие фотографии ("+photos.length+")"));
+     const gallery=el("div","tmh-monitor-gallery");
+     for(const photo of photos){
+       if(!photo?.url||typeof photo.url!=="string")continue;
+       const item=el("figure","tmh-monitor-photo");
+       const img=el("img","");img.loading="lazy";img.alt="Фото: "+String(photo.field||"операция");
+       img.src=photo.url;item.append(img,el("figcaption","",String(photo.itemId||"")+" · "+String(photo.field||"")));
+       gallery.append(item);
+     }
+     body.append(gallery);
+   }else body.append(el("p","tmh-monitor-small","В этой облачной копии нет доступных подтверждающих фотографий."));
+   body.append(el("p","tmh-monitor-small","Просмотр только для контроля. Локальные данные сотрудника, ещё не отправленные в облако, здесь не показываются."));
   }catch(error){body.textContent="Ошибка просмотра: "+(error.message||error)}
  })();
 }
@@ -194,5 +206,9 @@ export const DEVELOPER_MONITOR_CSS=`
 .tmh-monitor-group h5{margin:12px 0 5px}
 .tmh-monitor-answer{border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 0;font-size:12px}
 .tmh-monitor-answer span:first-child{overflow-wrap:anywhere;flex:1}
+.tmh-monitor-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+.tmh-monitor-photo{margin:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.tmh-monitor-photo img{width:100%;height:160px;object-fit:contain;background:var(--soft);display:block}
+.tmh-monitor-photo figcaption{font-size:11px;padding:7px;overflow-wrap:anywhere;color:var(--muted)}
 @media(max-width:440px){.tmh-monitor-metric strong{font-size:17px}.tmh-monitor-metrics{gap:4px}.tmh-monitor-metric{padding:8px 4px}.tmh-monitor-metric small{font-size:9px}}
 `;
