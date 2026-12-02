@@ -829,6 +829,58 @@ async function main() {
   '})();<\\/script>';
   const timerClose=__tmhFindDocumentBodyClose(source);
   if(timerClose>=0)source=source.slice(0,timerClose)+workerTimer+source.slice(timerClose);
+  // Live progress is only small metadata (series, number, mode, percentage,
+  // active seconds). Never upload answers/photos as part of this heartbeat.
+  const liveProgress = `<script id="tmhLiveCenterProgress">
+(function(){
+ if(window.__TMH_DEVELOPER_PREVIEW__||window.__tmhProgressInstalled)return;
+ window.__tmhProgressInstalled=true;
+ var busy=false,lastSuccess='',lastAttempt=0,dirty=false;
+ function fingerprint(v){return JSON.stringify(v)}
+ function snapshot(){
+  try{
+   if(typeof STATE!=='object'||!STATE||typeof computeStats!=='function')return null;
+   var general=STATE.general||{},type=String(general.type||'').trim(),number=String(general.number||'').trim();
+   if(!type||!number)return null;
+   var stats=computeStats(),pct=Number(stats?.percent);
+   if(!Number.isFinite(pct)||pct<0||pct>100)return null;
+   return {mode:${JSON.stringify(mode)},series:type.slice(0,60),loco_number:number.slice(0,30),
+     percent:Math.floor(pct),active_seconds:Math.max(0,Math.floor(Number(STATE.__tmhWorkflow?.timing?.activeSeconds)||0))};
+  }catch(e){return null}
+ }
+ async function push(){
+  if(busy||!navigator.onLine||document.hidden||window.__TMH_DEVELOPER_PREVIEW__)return;
+  var current=snapshot();if(!current)return;
+  var digest=fingerprint(current);
+  if(digest===lastSuccess&&!dirty)return;
+  if(Date.now()-lastAttempt<15000)return;
+  lastAttempt=Date.now();busy=true;
+  try{
+   await window.TMHAuthReady;
+   var api=window.TMHAuth,client=api?.client;
+   if(!client)return;
+   var session=await client.auth.getSession();
+   var uid=session?.data?.session?.user?.id;
+   if(!uid)return;
+   var result=await client.from('center_checklist_progress').upsert({
+     owner_id:uid, ...current, updated_at:new Date().toISOString()
+   },{onConflict:'owner_id,mode,series,loco_number'});
+   if(result.error)throw result.error;
+   lastSuccess=digest;dirty=false;
+  }catch(error){console.warn('Center progress will retry after connectivity is restored',error)}
+  finally{busy=false}
+ }
+ function mark(){dirty=true}
+ document.addEventListener('change',mark,true);
+ document.addEventListener('input',mark,true);
+ document.addEventListener('click',mark,true);
+ window.addEventListener('online',()=>{lastAttempt=0;void push()});
+ setInterval(()=>{void push()},20000);
+ setTimeout(()=>{void push()},5000);
+})();
+<\\/script>`;
+  const liveClose=__tmhFindDocumentBodyClose(source);
+  if(liveClose>=0)source=source.slice(0,liveClose)+liveProgress+source.slice(liveClose);
   const compactStripScript = '<script id="tmhCompactControlStrip">(function(){var expectsRoute=' + JSON.stringify(mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) + ';function mount(){var bar=document.getElementById("tmhUnifiedModeSwitch");if(!bar)return false;var userInfo=document.getElementById("userInfo");if(userInfo&&userInfo.parentNode&&bar.nextElementSibling!==userInfo)userInfo.parentNode.insertBefore(bar,userInfo);var theme=document.getElementById("themeSwitch");var route=document.getElementById("btnRouteView");return !!theme;}var observer=new MutationObserver(function(){if(mount()&&(!expectsRoute||document.getElementById("btnRouteView")))observer.disconnect();});observer.observe(document.documentElement,{childList:true,subtree:true});if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();setTimeout(function(){mount();observer.disconnect();},1800);})();<\/script>';
   const compactStripClose = __tmhFindDocumentBodyClose(source);
   if (compactStripClose >= 0) source = source.slice(0, compactStripClose) + compactStripScript + "</body>" + source.slice(compactStripClose + "</body>".length);
