@@ -94,6 +94,23 @@ export async function renderDeveloperCenterMonitor(host,api){
   const [data,plan]=await Promise.all([call(api,{action:"overview"}),readCenterPlan()]);
   host.replaceChildren();
   const records=Array.isArray(data.records)?data.records:[];
+  // Live progress is separate from uploaded checklist snapshots. Overlay
+  // same-owner/locomotive/mode only when newer, and never mark complete from
+  // live metadata without a verified Excel export in the saved snapshot.
+  for(const progress of Array.isArray(data.live)?data.live:[]){
+    const same=records.find(r=>r.ownerId===progress.ownerId&&r.mode===progress.mode&&
+       norm(r.series)===norm(progress.series)&&num(r.number)===num(progress.number));
+    const newer=!same||Date.parse(progress.updatedAt||0)>Date.parse(same.updatedAt||0);
+    if(!newer)continue;
+    if(same){
+      same.percent=progress.percent;
+      same.durationSeconds=progress.durationSeconds??same.durationSeconds;
+      same.updatedAt=progress.updatedAt;
+      same.complete=progress.percent===100&&!!same.exportedAt;
+      same.live=true;
+    }else records.push({...progress,id:null,exportedAt:null,complete:false,live:true,
+      title:modeName[progress.mode]||progress.mode});
+  }
   let selectedCenter=previousCenter,query=norm(previousSearch),only=previousFilter;
   const controls=el("div","tmh-monitor-controls");
   const center=el("select","tmh-monitor-select");center.setAttribute("aria-label","Центр");
@@ -139,11 +156,13 @@ export async function renderDeveloperCenterMonitor(host,api){
         const row=el("div","tmh-monitor-row");
         const title=el("div","tmh-monitor-rowtitle",x.task.title),meta=el("div","tmh-monitor-small",
           x.record?"Сотрудник: "+x.record.ownerName+" · Изменён: "+fmt(x.record.updatedAt):"В облаке пока нет результата");
+    if(x.record?.live&&x.record?.percent>0)meta.textContent+=
+       " · Данные заполнения обновляются без экспорта Excel";
         const value=pill(status(x.record),x.record?.complete?"done":x.record?.percent>0?"working":"");
         const time=el("span","tmh-monitor-time","Время: "+duration(x.record?.durationSeconds));
         row.append(title,meta,value,time);
-        if(x.record){
-          const btn=el("button","btn secondary tmh-monitor-inspect","Посмотреть");
+        if(x.record?.id){
+          const btn=el("button","btn secondary tmh-monitor-inspect","Открыть форму");
           btn.type="button";btn.onclick=()=>showDetail(host,api,x.record.id);row.append(btn);
         }
         details.append(row);
