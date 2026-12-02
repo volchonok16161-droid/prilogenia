@@ -833,7 +833,7 @@ async function main() {
    lastTouch=now;dirty=true;
  }
  function tick(){
-   var now=Date.now(),delta=Math.max(0,Math.min(5000,now-lastTick));
+   var now=Date.now(),delta=Math.max(0,Math.min(15000,now-lastTick));
    lastTick=now;
    if(!eligible()||now-lastTouch>90000||!lastTouch||delta<=0)return;
    var s=state(),t=s?.__tmhWorkflow?.timing;
