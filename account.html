@@ -357,7 +357,18 @@ async function renderLocalOfflineChecklists(api, requestId) {
       return;
     }
     const labels = { complex: "Комплексный чек-лист", housings: "КМБ", tt: "ТТ", bi: "БИ", hydro: "Гидродемпферы" };
-    for (const entry of entries) {
+    const filteredEntries = entries.filter((entry) => activeChecklistFilter === "all" ||
+      (activeChecklistFilter === "completed" ? isChecklistComplete(entry.state?.stats || entry.state?.general?.stats) :
+        !isChecklistComplete(entry.state?.stats || entry.state?.general?.stats)));
+    if (!filteredEntries.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = activeChecklistFilter === "completed"
+        ? "На устройстве пока нет выполненных чек-листов."
+        : "На устройстве пока нет чек-листов в работе.";
+      host.append(empty);
+    }
+    for (const entry of filteredEntries) {
       const item = document.createElement("article");
       item.className = "item";
       const icon = document.createElement("div");
@@ -374,6 +385,27 @@ async function renderLocalOfflineChecklists(api, requestId) {
       status.className = "status-pill " + (entry.sync === "synced" ? "done" : "progress");
       status.textContent = entry.sync === "synced" ? "✓ В облаке" : entry.sync === "pending-sync" ? "Ожидает синхронизации" : "Только на устройстве";
       info.append(title, meta, status);
+      const stats = entry.state?.stats || entry.state?.general?.stats || null;
+      const percent = stats && Number.isFinite(Number(stats.completionPercent))
+        ? Math.max(0, Math.min(100, Number(stats.completionPercent))) : null;
+      const deviations = stats && Number.isFinite(Number(stats.deviations))
+        ? Math.max(0, Number(stats.deviations)) : null;
+      if (percent !== null || deviations !== null) {
+        const progress = document.createElement("small");
+        progress.className = "checklist-category";
+        progress.textContent = (percent === null ? "Заполнение: —" : "Заполнение: " + percent + "%") +
+          " · " + (deviations === null ? "Несоответствия: —" : "Несоответствия: " + deviations);
+        info.append(progress);
+        if (percent !== null) {
+          const track = document.createElement("div");
+          track.className = "progress-track";
+          const fill = document.createElement("div");
+          fill.className = "progress-fill";
+          fill.style.width = percent + "%";
+          track.append(fill);
+          info.append(track);
+        }
+      }
       const actions = document.createElement("div");
       actions.style.display = "flex";
       actions.style.gap = "8px";
@@ -418,6 +450,8 @@ async function renderOfflineCabinet(api, identity, requestId) {
   const entries = await renderLocalOfflineChecklists(api, requestId);
   if (requestId !== cabinetLoadSequence) return;
   const safeEntries = Array.isArray(entries) ? entries : [];
+  document.querySelectorAll(".stat-filter").forEach((card) =>
+    card.setAttribute("aria-pressed", String(card.dataset.filter === activeChecklistFilter)));
   const completed = safeEntries.filter((entry) => isChecklistComplete(entry.state?.stats || entry.state?.general?.stats)).length;
   $("checklistCount").textContent = String(safeEntries.length);
   $("completedCount").textContent = String(completed);
