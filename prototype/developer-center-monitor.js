@@ -131,14 +131,24 @@ export async function renderDeveloperCenterMonitor(host,api){
   for(const progress of Array.isArray(data.live)?data.live:[]){
     const same=records.find(r=>r.ownerId===progress.ownerId&&r.mode===progress.mode&&
        norm(r.series)===norm(progress.series)&&num(r.number)===num(progress.number));
+    // The full cloud snapshot may have a later updated_at without containing
+    // any stats/timing. In that case the smaller live-progress record remains
+    // authoritative for the percentage regardless of update ordering.
     const newer=!same||Date.parse(progress.updatedAt||0)>Date.parse(same.updatedAt||0);
-    if(!newer)continue;
+    const missingPercent=same&&(same.percent===null||same.percent===undefined);
+    const missingDuration=same&&(same.durationSeconds===null||same.durationSeconds===undefined);
     if(same){
-      same.percent=progress.percent;
-      same.durationSeconds=progress.durationSeconds??same.durationSeconds;
-      same.updatedAt=progress.updatedAt;
-      same.complete=progress.percent===100&&!!same.exportedAt;
-      same.live=true;
+      if(newer||missingPercent){
+        same.percent=progress.percent;
+        same.complete=Number(progress.percent)===100&&!!same.exportedAt;
+        same.live=true;
+      }
+      if(newer||missingDuration){
+        if(progress.durationSeconds!==null&&progress.durationSeconds!==undefined)
+          same.durationSeconds=progress.durationSeconds;
+      }
+      if(newer)same.updatedAt=progress.updatedAt;
+      if(newer||missingPercent)same.liveUpdatedAt=progress.updatedAt;
     }else records.push({...progress,id:null,exportedAt:null,complete:false,live:true,
       title:modeName[progress.mode]||progress.mode});
   }
