@@ -68,7 +68,9 @@ Deno.serve(async req=>{
   const {data:liveRows,error:liveError}=await admin.from("center_checklist_progress")
     .select("owner_id,mode,series,loco_number,percent,active_seconds,updated_at")
     .in("owner_id",owners).order("updated_at",{ascending:false}).limit(1500);
-  if(liveError)return json({error:"Не удалось получить текущие проценты заполнения"},503);
+  // Live progress is optional telemetry. A transient failure must never
+  // hide the existing cloud checklist snapshots from the developer.
+  if(liveError)console.warn("Live progress unavailable; returning saved checklists",liveError.message);
   const live=(liveRows||[]).map((r:Record<string,unknown>)=>{
     const person=byId.get(r.owner_id)||{};
     const name=string(person.display_name,100);
