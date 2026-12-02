@@ -36,6 +36,13 @@ try {
 }catch(e){}
 <\/script>`;
   let html=source.replace(/<head([^>]*)>/i,"<head$1>"+injected);
+  if(mode==="complex"||mode==="housings"||/^k_/.test(mode)){
+    // The complex template normally picks its mode from parent/localStorage.
+    // In a developer review always show the exact employee template mode.
+    html=html.replace("var m='complex';","var m=window.__MODE__||'complex';");
+    html=html.replace("if(window.parent&&window.parent!==window&&window.parent.__EMBEDDED_MODE__){",
+      "if(!window.__TMH_REVIEW_NATIVE__&&window.parent&&window.parent!==window&&window.parent.__EMBEDDED_MODE__){");
+  }
   const reviewBoot=`
 async function __tmhStartReadOnlyReview(){
   try{
