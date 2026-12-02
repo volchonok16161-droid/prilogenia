@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v26';
+const CACHE_VERSION = 'checklist-cache-v27';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -73,6 +73,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   const isCdnLib = CDN_LIBS.includes(req.url);
+  // Cache-busting parameters must not make previously downloaded files unavailable offline.
+  const canonical = new Request(url.origin + url.pathname, { method: 'GET' });
   const isSameOrigin = url.origin === self.location.origin;
 
   if (!isSameOrigin && !isCdnLib) {
@@ -108,7 +110,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(req).then((cached) => {
+    (isSameOrigin ? caches.match(canonical) : caches.match(req)).then((cached) => {
       if (cached) {
         // Кэш-прежде-всего: моментальный отклик офлайн.
         // Параллельно тихо обновляем кэш из сети, если она есть.
@@ -123,11 +125,11 @@ self.addEventListener('fetch', (event) => {
               try {
                 // Для главной страницы сравниваем свежую копию с сохранённой: если отличается — сообщаем странице.
                 if (/(^|\/)(index\.html)?$/.test(url.pathname)) {
-                  const old = await cache.match(req);
+                  const old = await cache.match(canonical);
                   if (old) changed = (await old.clone().text()) !== (await resp.clone().text());
                 }
               } catch (e) {}
-              await cache.put(req, resp);
+              await cache.put(isSameOrigin ? canonical : req, resp);
               if (changed) {
                 const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
                 cs.forEach((c) => c.postMessage({ type: 'update-available' }));
@@ -143,7 +145,7 @@ self.addEventListener('fetch', (event) => {
         .then((resp) => {
           if (resp && resp.ok) {
             const copy = resp.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
+            event.waitUntil(caches.open(CACHE_VERSION).then((cache) => cache.put(isSameOrigin ? canonical : req, copy)).catch(() => {}));
           }
           return resp;
         })
@@ -151,7 +153,7 @@ self.addEventListener('fetch', (event) => {
           // Сети нет и в кэше нет — для навигации отдаём главную страницу,
           // чтобы приложение хотя бы открылось.
           if (req.mode === 'navigate') {
-            return caches.match('./index.html');
+            return caches.match(new URL('./index.html', self.registration.scope).href);
           }
           return new Response('', { status: 504, statusText: 'Offline' });
         });
