@@ -81,8 +81,8 @@ Deno.serve(async req=>{
   // Merge heartbeat progress at the API boundary, before any UI ranking.
   // Cloud backups often omit stats entirely but still advance updated_at,
   // so comparing timestamps alone incorrectly hides active employee work.
-  const records=all.map(r=>overview(r,byId.get(r.owner_id)||{}));
-  const canonical=(v:unknown)=>String(v??"").trim().toLowerCase().replace(/^0+(?=\\d)/,"");
+  const records:Record<string,unknown>[]=all.map(r=>overview(r,byId.get(r.owner_id)||{}));
+  const canonical=(v:unknown)=>String(v??"").trim().toLowerCase().replace(/^0+(?=\d)/,"");
   for(const progress of live){
     const same=records.find(r=>r.ownerId===progress.ownerId &&
       r.mode===progress.mode &&
