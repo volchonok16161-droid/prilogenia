@@ -801,7 +801,7 @@ body.tmh-app-workspace-open{overflow:hidden!important}
    title.textContent=label||"Раздел приложения";
    box.classList.add("open");box.setAttribute("aria-hidden","false");
    document.body.classList.add("tmh-app-workspace-open");
-   if(frame.getAttribute("src")!==target.pathname+target.search)frame.src=target.pathname+target.search;
+   if(frame.getAttribute("src")!==target.pathname+target.search+target.hash)frame.src=target.pathname+target.search+target.hash;
    closeBtn.focus();
  };
  closeBtn.addEventListener("click",close);
