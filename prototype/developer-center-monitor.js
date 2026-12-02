@@ -74,12 +74,15 @@ function showDetail(host,api,id){
  })();
 }
 export async function renderDeveloperCenterMonitor(host,api){
+ const previousCenter=host.querySelector(".tmh-monitor-controls select:first-child")?.value||"all";
+ const previousSearch=host.querySelector(".tmh-monitor-search")?.value||"";
+ const previousFilter=host.querySelectorAll(".tmh-monitor-controls select")[1]?.value||"all";
  host.replaceChildren(el("p","tmh-monitor-small","Получаем сведения от центров…"));
  try{
   const [data,plan]=await Promise.all([call(api,{action:"overview"}),readCenterPlan()]);
   host.replaceChildren();
   const records=Array.isArray(data.records)?data.records:[];
-  let selectedCenter="all",query="",only="all";
+  let selectedCenter=previousCenter,query=norm(previousSearch),only=previousFilter;
   const controls=el("div","tmh-monitor-controls");
   const center=el("select","tmh-monitor-select");center.setAttribute("aria-label","Центр");
   for(const [value,title] of [["all","Все центры"],["Карасук","Карасук"],["Тимашевск","Тимашевск"]]){
@@ -91,6 +94,7 @@ export async function renderDeveloperCenterMonitor(host,api){
   for(const [value,title] of [["all","Все статусы"],["todo","Не выполнено"],["inprogress","В работе"],["done","Выполнено"]]){
    const option=el("option","",title);option.value=value;filter.append(option);
   }
+  center.value=selectedCenter;filter.value=only;search.value=previousSearch;
   controls.append(center,filter,search);host.append(controls);
   const dashboard=el("div","");
   host.append(dashboard);
