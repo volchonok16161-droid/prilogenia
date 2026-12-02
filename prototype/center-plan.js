@@ -124,6 +124,14 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
         const open=tag("a","tmh-center-open","Открыть чек-лист");
         open.href=new URL("./checklist/",import.meta.url).pathname+"?mode="+encodeURIComponent(task.mode)+
           "&riskSeries="+encodeURIComponent(loco.series)+"&riskNumber="+encodeURIComponent(loco.number);
+        if(window.parent!==window){
+          open.addEventListener("click",event=>{
+            // A checklist must open in the app itself, not as a nested checklist
+            // inside the personal-cabinet iframe.
+            event.preventDefault();
+            window.parent.postMessage({type:"tmh:open-checklist",href:open.href},location.origin);
+          });
+        }
         row.append(open);
       }else row.append(tag("small","tmh-center-unmapped","Нет связанной формы"));
       list.append(row);
