@@ -462,7 +462,10 @@ function injectUnifiedChrome(source, mode) {
   source = source.replace(/<button class="mode-picker-btn" id="modePickerBtn"[\s\S]*?<\/button>\s*/i, "");
   // Keep the employee cabinet in its original topbar position. The workspace
   // handler opens it inside the current checklist without navigating away.
-  source = source.replace(/(<button class="logout-btn"[^>]*>)/i, '<a class="tmh-account-link" href="/account.html" data-tmh-module="account">Личный кабинет</a>$1');
+  // This is a button, never a URL link: mobile Chrome must not open a
+  // separate browser tab when the workspace script is delayed or unavailable.
+  // The direct DOM path avoids relying on a global initialized later.
+  source = source.replace(/(<button class="logout-btn"[^>]*>)/i, '<button class="tmh-account-link" type="button" id="tmhAccountTopBtn" onclick="var p=document.getElementById(\'tmhAppWorkspace\'),f=document.getElementById(\'tmhAppWorkspaceFrame\');if(p&amp;&amp;f){p.classList.add(\'open\');p.setAttribute(\'aria-hidden\',\'false\');document.body.classList.add(\'tmh-app-workspace-open\');if(!f.getAttribute(\'src\'))f.src=\'/account.html?embedded=1\';}else{alert(\'Модуль личного кабинета не загрузился. Обновите приложение при наличии интернета.\');}">Личный кабинет</button>$1');
   const userInfoPattern = /(<div class="user-info"[^>]*>)/i;
   const topbarPattern = /<\/div>\s*(<div class="stat-bar")/i;
   if (userInfoPattern.test(source)) source = source.replace(userInfoPattern, chrome + "$1");
