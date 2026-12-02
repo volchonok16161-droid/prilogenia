@@ -78,7 +78,7 @@ $("publish").addEventListener("click",async()=>{
  if(!confirm("Заменить опубликованный план двух центров? Существующие заполненные чек-листы не удаляются."))return;
  $("publish").disabled=true;
  try{
-  const path="center-checklist-plan.json",branch="feat/cloud-checklist-progress";
+  const path="prototype/center-checklist-plan.json",branch="feat/cloud-checklist-progress";
   const api="https://api.github.com/repos/volchonok16161-droid/prilogenia/contents/"+path;
   const headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};
   const existing=await fetch(api+"?ref="+encodeURIComponent(branch),{headers,cache:"no-store"});
