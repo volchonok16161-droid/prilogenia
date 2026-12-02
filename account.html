@@ -194,7 +194,7 @@ setInterval(()=>{
    if(window.parent!==window && window.parent.document.getElementById("tmhAppWorkspace")?.classList.contains("open")!==true)return;
  }catch{return;}
  void refreshDeveloperMonitor();
-},60000);
+},30000);
 const centerPlanStyle=document.createElement("style");centerPlanStyle.textContent=CENTER_PLAN_STYLES;document.head.append(centerPlanStyle);
 async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
  const panel=document.getElementById("centerPlanPanel"),message=document.getElementById("centerPlanMessage");
