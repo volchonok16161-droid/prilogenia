@@ -808,25 +808,53 @@ async function main() {
   // The personal cabinet is created on demand by the topbar button.
   // Avoid static injected iframe markup: the previous document parser could
   // retain its header but drop its iframe, leaving an unusable overlay.
-  // Count actual foreground interaction time, not the wall-clock time since
-  // a form was opened. Existing snapshots without timing stay unmeasured.
-  const workerTimer = '<script id="tmhActiveInspectionTimer">(function(){'+
-    'if(window.__TMH_DEVELOPER_PREVIEW__||window.__tmhInspectionTimerInstalled)return;window.__tmhInspectionTimerInstalled=true;'+
-    'var lastTick=Date.now(),lastActivity=0,lastPersist=Date.now(),changed=false;'+
-    'function state(){try{return typeof STATE==="object"&&STATE&&typeof saveState==="function"?STATE:null}catch(e){return null}}'+
-    'function eligible(){return !document.hidden&&!document.body.classList.contains("tmh-app-workspace-open")&&!document.getElementById("devOverlay")?.classList.contains("open")&&!document.getElementById("riskOverlay")?.classList.contains("open")}'+
-    'function touch(e){if(!eligible())return;var target=e.target;if(target?.closest?.("#tmhUnifiedModeSwitch,.topbar,.footbar,#devMenu,#tmhAppWorkspace"))return;var s=state();if(!s)return;'+
-      's.__tmhWorkflow=s.__tmhWorkflow||{};var t=s.__tmhWorkflow.timing||(s.__tmhWorkflow.timing={startedAt:new Date().toISOString(),activeSeconds:0});'+
-      't.lastInteractionAt=new Date().toISOString();lastActivity=Date.now();changed=true;}'+
-    'function persist(){if(!changed)return;try{saveState(true);changed=false;lastPersist=Date.now()}catch(e){console.warn("Inspection timer save failed",e)}}'+
-    'function tick(){var now=Date.now(),delta=Math.max(0,Math.min(10,(now-lastTick)/1000));lastTick=now;'+
-      'if(!eligible()||now-lastActivity>90000||delta<=0)return;var s=state(),t=s?.__tmhWorkflow?.timing;if(!t)return;'+
-      't.activeSeconds=Math.floor((Number(t.activeSeconds)||0)+delta);t.updatedAt=new Date().toISOString();changed=true;'+
-      'if(now-lastPersist>=30000)persist();}'+
-    'document.addEventListener("input",touch,true);document.addEventListener("change",touch,true);document.addEventListener("pointerdown",touch,true);'+
-    'document.addEventListener("visibilitychange",function(){tick();if(document.hidden)persist();lastTick=Date.now()});'+
-    'window.addEventListener("pagehide",function(){tick();persist()});setInterval(tick,5000);'+
-  '})();</script>';
+  // Count time only while the employee actually interacts with the checklist.
+  // Persist fractions of seconds so short editing sessions do not round to zero.
+  const workerTimer = `<script id="tmhActiveInspectionTimer">
+(function(){
+ if(window.__TMH_DEVELOPER_PREVIEW__||window.__tmhInspectionTimerInstalled)return;
+ window.__tmhInspectionTimerInstalled=true;
+ var lastTick=Date.now(),lastTouch=0,lastPersist=Date.now(),dirty=false;
+ function state(){
+   try{return typeof STATE==='object'&&STATE&&typeof saveState==='function'?STATE:null}
+   catch(e){return null}
+ }
+ function eligible(){return !document.hidden&&!document.body.classList.contains('tmh-app-workspace-open')}
+ function touch(event){
+   if(!eligible())return;
+   var target=event.target;
+   if(target?.closest?.('.topbar,.footbar,#tmhCabinetWorkspace,#tmhAppWorkspace,#devMenu'))return;
+   var s=state();if(!s)return;
+   s.__tmhWorkflow=s.__tmhWorkflow||{};
+   var t=s.__tmhWorkflow.timing;
+   if(!t)t=s.__tmhWorkflow.timing={startedAt:new Date().toISOString(),activeSeconds:0};
+   t.lastInteractionAt=new Date().toISOString();
+   lastTouch=Date.now();lastTick=lastTouch;dirty=true;
+ }
+ function tick(){
+   var now=Date.now(),delta=Math.max(0,Math.min(5000,now-lastTick));
+   lastTick=now;
+   if(!eligible()||now-lastTouch>90000||!lastTouch||delta<=0)return;
+   var s=state(),t=s?.__tmhWorkflow?.timing;
+   if(!t)return;
+   t.activeSeconds=Math.max(0,(Number(t.activeSeconds)||0)+delta/1000);
+   t.updatedAt=new Date(now).toISOString();dirty=true;
+   if(now-lastPersist>=10000)persist();
+ }
+ function persist(){
+   if(!dirty)return;
+   try{var s=state();if(!s)return;saveState(true);dirty=false;lastPersist=Date.now()}
+   catch(e){console.warn('Inspection timer save failed',e)}
+ }
+ document.addEventListener('pointerdown',touch,true);
+ document.addEventListener('keydown',touch,true);
+ document.addEventListener('input',touch,true);
+ document.addEventListener('change',touch,true);
+ document.addEventListener('visibilitychange',function(){tick();if(document.hidden)persist();lastTick=Date.now()});
+ window.addEventListener('pagehide',function(){tick();persist()});
+ setInterval(tick,2500);
+})();
+</script>`;
   const timerClose=__tmhFindDocumentBodyClose(source);
   if(timerClose>=0)source=source.slice(0,timerClose)+workerTimer+source.slice(timerClose);
   // Live progress is only small metadata (series, number, mode, percentage,
