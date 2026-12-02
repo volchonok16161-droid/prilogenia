@@ -53,19 +53,32 @@ function showDetail(host,api,id){
    }
    body.append(info);
    const groups=buildChecklistEquipmentDetails(payload);
-   const headline=el("h4","","Сохранённые ответы и операции");body.append(headline);
+   const headline=el("h4","","Форма чек-листа · просмотр без редактирования");body.append(headline);
+   body.append(el("p","tmh-monitor-small","Показаны фактически сохранённые в облаке операции. Незаполненные и отсутствующие в копии поля не восстанавливаются автоматически."));
    if(!groups.length)body.append(el("p","tmh-monitor-small","Операции с ответами отсутствуют в облачной копии."));
    for(const group of groups){
      const details=el("details","tmh-monitor-group");
      const summary=el("summary","",group.label+" · Ответов: "+group.answered+" · Отклонений: "+group.nok);
      details.append(summary);
      for(const instance of group.instances){
-       details.append(el("h5","",instance.label));
+       const section=el("section","tmh-monitor-form-section");
+       section.append(el("h5","",instance.label));
        for(const op of instance.operations){
-         const row=el("div","tmh-monitor-answer");
-         row.append(el("span","",op.label),pill(op.answer||"Нет ответа",op.kind==="nok"||op.kind==="deviation"?"warn":""));
-         details.append(row);
+         const field=el("div","tmh-monitor-form-field");
+         field.append(el("div","tmh-monitor-form-label",op.label));
+         const answers=el("div","tmh-monitor-form-answers");
+         const value=String(op.answer||"").trim();
+         const lower=value.toLowerCase();
+         const ok=["ok","ок"].includes(lower)||op.kind==="ok";
+         const nok=["nok","not ok","не ок"].includes(lower)||op.kind==="nok"||op.kind==="deviation";
+         if(ok||nok){
+           answers.append(el("span","tmh-monitor-choice"+(ok?" selected-ok":""),"✓ OK"));
+           answers.append(el("span","tmh-monitor-choice"+(nok?" selected-nok":""),"✕ NOK"));
+           if(!["ok","ок","nok","not ok","не ок"].includes(lower))answers.append(el("span","tmh-monitor-original-answer",value));
+         }else answers.append(el("span","tmh-monitor-choice "+(value?"selected-other":"not-answered"),value||"Без ответа"));
+         field.append(answers);section.append(field);
        }
+       details.append(section);
      }
      body.append(details);
    }
@@ -225,6 +238,17 @@ export const DEVELOPER_MONITOR_CSS=`
 .tmh-monitor-group h5{margin:12px 0 5px}
 .tmh-monitor-answer{border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 0;font-size:12px}
 .tmh-monitor-answer span:first-child{overflow-wrap:anywhere;flex:1}
+.tmh-monitor-form-section{border:1px solid var(--line);border-radius:11px;padding:12px;margin:10px 0;background:var(--card)}
+.tmh-monitor-form-section h5{font-size:13px;margin:0 0 7px;color:var(--ink)}
+.tmh-monitor-form-field{padding:10px 0;border-top:1px solid var(--line)}
+.tmh-monitor-form-label{font-size:13px;font-weight:650;line-height:1.5;margin-bottom:8px;overflow-wrap:anywhere}
+.tmh-monitor-form-answers{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.tmh-monitor-choice{font-size:12px;font-weight:700;border-radius:9px;padding:9px 16px;border:1px solid var(--line);color:var(--muted);background:var(--soft)}
+.tmh-monitor-choice.selected-ok{background:#dff5e7;color:#146d3c;border-color:#94d0aa}
+.tmh-monitor-choice.selected-nok{background:#ffe5e1;color:#a52a21;border-color:#e8a39c}
+.tmh-monitor-choice.selected-other{background:#dcecff;color:#164b7b}
+.tmh-monitor-choice.not-answered{opacity:.62;font-weight:500}
+.tmh-monitor-original-answer{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .tmh-monitor-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
 .tmh-monitor-photo{margin:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}
 .tmh-monitor-photo img{width:100%;height:160px;object-fit:contain;background:var(--soft);display:block}
