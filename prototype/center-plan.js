@@ -77,20 +77,14 @@ function evidence(entry){
 export function renderCenterAssignments(host,plan,identity,{localEntries=[],cloudEntries=[]}={}){
   host.replaceChildren();
   const center=centerFromIdentity(identity);
-  if(!center){host.append(tag("p","muted","План центра доступен только закреплённым сотрудникам и разработчику."));return;}
+  if(!center){host.append(tag("p","muted","Задания центра доступны только закреплённым сотрудникам и разработчику."));return;}
   const locos=plan.locomotives.filter(l=>center==="all"||l.center===center);
   const all=[...localEntries.map(x=>({...x,__local:true})),...cloudEntries];
   let total=0,done=0,progress=0,exportedCount=0;
   const fragment=document.createDocumentFragment(),sections=[];
   for(const loco of locos){
-    const section=tag("details","tmh-center-loco");section.open=locos.length<=2;
-    const summary=tag("summary","",loco.series+" № "+loco.number+" · "+loco.location);
-    section.append(summary);
-    section.append(tag("div","tmh-center-meta",loco.center+" · "+loco.depot+" · "+loco.repair+
-      (loco.mileage?" · Пробег "+loco.mileage.toLocaleString("ru-RU")+" км":"")));
-    const list=tag("div","tmh-center-tasks");
-    for(const task of loco.tasks){
-      total++;
+    const section=tag("details","tmh-center-loco");
+    const statuses=loco.tasks.map(task=>{
       const matches=all.filter(entry=>{
         const state=entry.state||{},gen=state.general||entry.general||entry.stateGeneral||{};
         const mode=entry.mode||entry.equipment_type||"";
@@ -99,38 +93,97 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
       const top=matches.map(evidence).sort((a,b)=>
         ((b.completed&&b.exported?4:b.completed?3:b.exported?2:1)-(a.completed&&a.exported?4:a.completed?3:a.exported?2:1))||
         Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0))[0]||null;
-      const isDone=top?.completed&&top?.exported;
+      const isDone=Boolean(top?.completed&&top?.exported);
+      total++;
       if(isDone)done++;else if(top?.percent>0)progress++;
       if(top?.exported)exportedCount++;
-      const row=tag("div","tmh-center-task"),label=tag("span","",task.title);
-      const pill=tag("span","tmh-center-status"+(isDone?" completed":""),
-        isDone?"✓ Выполнен · Excel":top?.completed?"Заполнен · ожидает Excel":
-        top?.exported?"Excel выгружался · заполнение не подтверждено":
+      return {task,top,isDone};
+    });
+    const completed=statuses.filter(s=>s.isDone).length;
+    const summary=tag("summary","tmh-center-summary");
+    const main=tag("span","tmh-center-loco-name",loco.series+" № "+loco.number);
+    const subtitle=tag("small","tmh-center-loco-place",loco.location+" · "+loco.repair);
+    const counter=tag("span","tmh-center-count"+(completed===statuses.length&&statuses.length?" done":""),
+       completed+" / "+statuses.length);
+    summary.append(main,subtitle,counter);
+    section.append(summary);
+    const meta=tag("div","tmh-center-meta",loco.depot+
+      (loco.mileage?" · Пробег "+loco.mileage.toLocaleString("ru-RU")+" км":""));
+    section.append(meta);
+    const list=tag("div","tmh-center-tasks");
+    for(const {task,top,isDone} of statuses){
+      const row=tag("div","tmh-center-task");
+      const label=tag("span","tmh-center-task-name",task.title);
+      label.title=task.title;
+      const pill=tag("span","tmh-center-status"+(isDone?" completed":top?.percent>0?" working":""),
+        isDone?"✓ Выполнен · Excel":top?.completed?"Ожидает Excel":
+        top?.exported?"Excel · нужна проверка":
         top?.percent>0?"В работе · "+Math.floor(top.percent)+"%":"Не выполнен");
       row.append(label,pill);
       if(task.mode){
-        const open=tag("a","tmh-center-open","Открыть");
+        const open=tag("a","tmh-center-open","Открыть чек-лист");
         open.href=new URL("./checklist/",import.meta.url).pathname+"?mode="+encodeURIComponent(task.mode)+
           "&riskSeries="+encodeURIComponent(loco.series)+"&riskNumber="+encodeURIComponent(loco.number);
         row.append(open);
-      }else row.append(tag("small","muted","Форма пока не сопоставлена"));
+      }else row.append(tag("small","tmh-center-unmapped","Нет связанной формы"));
       list.append(row);
     }
-    section.append(list);sections.push(section);
+    section.append(list);sections.push({section,loco});
   }
-  const header=tag("p","tmh-center-total","План: "+total+" · Выполнено с Excel: "+done+
-    " · В работе: "+progress+" · С отметкой экспорта: "+exportedCount);
-  fragment.append(header,...sections);
+  const header=tag("div","tmh-center-overview");
+  const stats=[
+    ["Назначено",total],
+    ["Выполнено",done],
+    ["В работе",progress],
+    ["Excel",exportedCount]
+  ];
+  for(const [label,value] of stats){
+    const item=tag("div","tmh-center-kpi");
+    item.append(tag("strong","",value),tag("small","",label));header.append(item);
+  }
+  const search=tag("input","tmh-center-search");
+  search.type="search";search.placeholder="Найти электровоз по номеру или серии";
+  search.setAttribute("aria-label","Поиск локомотива в заданиях центра");
+  search.addEventListener("input",()=>{
+    const query=norm(search.value);
+    for(const {section,loco} of sections){
+      const match=!query||norm(loco.series+" "+loco.number+" "+loco.location).includes(query);
+      section.hidden=!match;
+      if(query&&match)section.open=true;
+    }
+  });
+  const control=tag("div","tmh-center-control");
+  control.append(search);
+  fragment.append(header,control,...sections.map(s=>s.section));
   host.append(fragment);
 }
 export const CENTER_PLAN_STYLES=`
-.tmh-center-loco{border:1px solid var(--line,#cfe0f0);border-radius:11px;margin:9px 0;padding:10px;background:var(--panel,#fff)}
-.tmh-center-loco summary{font-weight:750;cursor:pointer}
-.tmh-center-meta{font-size:12px;opacity:.72;margin:8px 0}
-.tmh-center-task{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line,#dbe8f2);font-size:13px;flex-wrap:wrap}
-.tmh-center-task>span:first-child{flex:1;min-width:170px}
-.tmh-center-status{font-size:12px;border-radius:20px;padding:5px 9px;background:#fff2db;color:#765309}
+.tmh-center-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:10px 0}
+.tmh-center-kpi{padding:10px 5px;text-align:center;border-radius:10px;border:1px solid var(--line,#cfe0f0);background:var(--soft,#edf5fd)}
+.tmh-center-kpi strong{display:block;font-size:20px;line-height:1.15;color:var(--ink,#123d66)}
+.tmh-center-kpi small{display:block;font-size:11px;color:var(--muted,#597893);margin-top:5px}
+.tmh-center-control{margin:10px 0 12px}
+.tmh-center-search{display:block;width:100%;padding:11px 13px;border:1px solid var(--line,#cfe0f0);border-radius:11px;font:inherit;background:var(--card,#fff);color:var(--ink,#173956)}
+.tmh-center-loco{border:1px solid var(--line,#cfe0f0);border-radius:12px;margin:8px 0;background:var(--card,#fff);overflow:hidden}
+.tmh-center-loco[hidden]{display:none}
+.tmh-center-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 9px;align-items:center;padding:12px 13px;cursor:pointer;list-style:none}
+.tmh-center-summary::-webkit-details-marker{display:none}
+.tmh-center-summary::before{content:'▸';grid-column:1;grid-row:1;position:absolute;transform:translateX(-1px);color:var(--blue,#0a5eb0)}
+.tmh-center-summary{padding-left:30px;position:relative}
+.tmh-center-loco[open] .tmh-center-summary::before{content:'▾'}
+.tmh-center-loco-name{font-weight:750;font-size:15px;grid-column:1;grid-row:1;min-width:0}
+.tmh-center-loco-place{font-size:12px;color:var(--muted,#657d94);grid-column:1;grid-row:2;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tmh-center-count{grid-column:2;grid-row:1/3;min-width:47px;text-align:center;border:1px solid var(--line,#cfe0f0);background:var(--soft,#edf5fd);padding:6px;border-radius:9px;font-weight:700;font-size:12px}
+.tmh-center-count.done{color:#17643b;background:#e2f5e9}
+.tmh-center-meta{font-size:12px;color:var(--muted,#657d94);padding:0 12px 8px 14px}
+.tmh-center-tasks{padding:0 12px 10px}
+.tmh-center-task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 8px;align-items:center;padding:12px 1px;border-top:1px solid var(--line,#dbe8f2);font-size:13px}
+.tmh-center-task-name{grid-column:1/-1;font-weight:600;line-height:1.4;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.tmh-center-status{grid-column:1;grid-row:2;justify-self:start;font-size:11px;border-radius:20px;padding:5px 9px;background:#fff2db;color:#765309}
 .tmh-center-status.completed{background:#dff4e7;color:#18643b}
-.tmh-center-open{font-weight:700;color:#0a5eb0}
-.tmh-center-total{font-weight:700;font-size:13px}
+.tmh-center-status.working{background:#e8f2fe;color:#1b639a}
+.tmh-center-open{grid-column:2;grid-row:2;text-align:right;font-size:12px;font-weight:750;color:var(--blue,#0a5eb0);text-decoration:none}
+.tmh-center-open:focus-visible,.tmh-center-summary:focus-visible{outline:2px solid var(--blue,#0a5eb0);outline-offset:-2px}
+.tmh-center-unmapped{grid-column:2;grid-row:2;font-size:11px;color:var(--muted,#657d94)}
+@media(max-width:390px){.tmh-center-kpi strong{font-size:17px}.tmh-center-kpi small{font-size:10px}.tmh-center-overview{gap:4px}}
 `;
