@@ -142,12 +142,29 @@ export async function renderDeveloperCenterMonitor(host,api){
  host.replaceChildren(el("p","tmh-monitor-small","Получаем сведения от центров…"));
  try{
   const [data,plan]=await Promise.all([call(api,{action:"overview"}),readCenterPlan()]);
+  // Read live status directly from the protected Supabase table on every
+  // developer refresh. This is intentionally independent of cloud backups
+  // and the Edge Function's snapshot merge/caching.
+  const client=api.client||await api.getClient();
+  const liveQuery=await client.from("center_checklist_progress")
+    .select("owner_id,mode,series,loco_number,percent,active_seconds,updated_at")
+    .order("updated_at",{ascending:false}).limit(1500);
+  if(liveQuery.error)throw Error("Не удалось получить текущий статус: "+liveQuery.error.message);
+  const centersById=new Map((Array.isArray(data.centers)?data.centers:[])
+    .map(x=>[x.id,x.name||""]));
+  const live=(liveQuery.data||[]).map(r=>{
+    const ownerName=centersById.get(r.owner_id)||"Сотрудник";
+    return {ownerId:r.owner_id,ownerName,
+      center:/карасук/i.test(ownerName)?"Карасук":/тимашев/i.test(ownerName)?"Тимашевск":"Не определён",
+      mode:r.mode,series:r.series,number:r.loco_number,percent:Number(r.percent),
+      durationSeconds:r.active_seconds,updatedAt:r.updated_at};
+  });
   host.replaceChildren();
   const records=Array.isArray(data.records)?data.records:[];
 
   // Keep the live record independent from snapshots. It is the authoritative
   // source of the current percentage, never dependent on a cloud-backup date.
-  const liveRows=Array.isArray(data.live)?data.live:[];
+  const liveRows=live;
   for(const progress of liveRows){
     const same=records.find(r=>r.ownerId===progress.ownerId&&r.mode===progress.mode&&
       norm(r.series)===norm(progress.series)&&num(r.number)===num(progress.number)&&r.id);
