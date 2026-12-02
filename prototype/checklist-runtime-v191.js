@@ -60,7 +60,8 @@ var bridge=`<script>
             notifications:null,
             documentItems:[],
             excel:(STATE.__tmhWorkflow&&STATE.__tmhWorkflow.excel)||null,
-            act:(STATE.__tmhWorkflow&&STATE.__tmhWorkflow.act)||null
+            act:(STATE.__tmhWorkflow&&STATE.__tmhWorkflow.act)||null,
+            timing:(STATE.__tmhWorkflow&&STATE.__tmhWorkflow.timing)||null
           };
         })(),persistState:function(){return saveState(true);},definitions:(typeof EQUIPMENT!=='undefined'?EQUIPMENT:[]).map(function(eq){return {id:eq.id,fields:typeof eq.getFields==='function'?eq.getFields({}):(eq.fields||[]),instances:typeof eq.instances==='function'?eq.instances().filter(function(inst){return (STATE.selectedSections||[]).indexOf(inst.section)>=0;}).map(function(inst){return {id:[eq.id,inst.section].join('|'),fields:typeof eq.getFields==='function'?eq.getFields(inst):(eq.fields||[])};}):[]};}),checklistType:(typeof CUSTOM_CHECKLIST!=='undefined'&&CUSTOM_CHECKLIST?CUSTOM_CHECKLIST.title:({complex:'Комплексный чек-лист',housings:'КМБ',tt:'ТТ',bi:'БИ',hydro:'Гидродемпферы'}[${JSON.stringify(mode||((typeof MODE==='undefined')?'unknown':MODE))}]||${JSON.stringify(mode||((typeof MODE==='undefined')?'unknown':MODE))})),mode:${JSON.stringify(mode||((typeof MODE==='undefined')?'unknown':MODE))},storageKey:LS_KEY,
         applyState:async function(incoming,metadata){
@@ -832,6 +833,27 @@ body.tmh-app-workspace-open{overflow:hidden!important}
 <\/script>`;
   const workspaceClose=__tmhFindDocumentBodyClose(source);
   if(workspaceClose>=0)source=source.slice(0,workspaceClose)+workspace+source.slice(workspaceClose);
+  // Count actual foreground interaction time, not the wall-clock time since
+  // a form was opened. Existing snapshots without timing stay unmeasured.
+  const workerTimer = '<script id="tmhActiveInspectionTimer">(function(){'+
+    'if(window.__TMH_DEVELOPER_PREVIEW__||window.__tmhInspectionTimerInstalled)return;window.__tmhInspectionTimerInstalled=true;'+
+    'var lastTick=Date.now(),lastActivity=0,lastPersist=Date.now(),changed=false;'+
+    'function state(){try{return typeof STATE==="object"&&STATE&&typeof saveState==="function"?STATE:null}catch(e){return null}}'+
+    'function eligible(){return !document.hidden&&!document.body.classList.contains("tmh-app-workspace-open")&&!document.getElementById("devOverlay")?.classList.contains("open")&&!document.getElementById("riskOverlay")?.classList.contains("open")}'+
+    'function touch(e){if(!eligible())return;var target=e.target;if(target?.closest?.("#tmhUnifiedModeSwitch,.topbar,.footbar,#devMenu,#tmhAppWorkspace"))return;var s=state();if(!s)return;'+
+      's.__tmhWorkflow=s.__tmhWorkflow||{};var t=s.__tmhWorkflow.timing||(s.__tmhWorkflow.timing={startedAt:new Date().toISOString(),activeSeconds:0});'+
+      't.lastInteractionAt=new Date().toISOString();lastActivity=Date.now();changed=true;}'+
+    'function persist(){if(!changed)return;try{saveState(true);changed=false;lastPersist=Date.now()}catch(e){console.warn("Inspection timer save failed",e)}}'+
+    'function tick(){var now=Date.now(),delta=Math.max(0,Math.min(10,(now-lastTick)/1000));lastTick=now;'+
+      'if(!eligible()||now-lastActivity>90000||delta<=0)return;var s=state(),t=s?.__tmhWorkflow?.timing;if(!t)return;'+
+      't.activeSeconds=Math.floor((Number(t.activeSeconds)||0)+delta);t.updatedAt=new Date().toISOString();changed=true;'+
+      'if(now-lastPersist>=30000)persist();}'+
+    'document.addEventListener("input",touch,true);document.addEventListener("change",touch,true);document.addEventListener("pointerdown",touch,true);'+
+    'document.addEventListener("visibilitychange",function(){tick();if(document.hidden)persist();lastTick=Date.now()});'+
+    'window.addEventListener("pagehide",function(){tick();persist()});setInterval(tick,5000);'+
+  '})();<\\/script>';
+  const timerClose=__tmhFindDocumentBodyClose(source);
+  if(timerClose>=0)source=source.slice(0,timerClose)+workerTimer+source.slice(timerClose);
   const compactStripScript = '<script id="tmhCompactControlStrip">(function(){var expectsRoute=' + JSON.stringify(mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) + ';function mount(){var bar=document.getElementById("tmhUnifiedModeSwitch");if(!bar)return false;var userInfo=document.getElementById("userInfo");if(userInfo&&userInfo.parentNode&&bar.nextElementSibling!==userInfo)userInfo.parentNode.insertBefore(bar,userInfo);var theme=document.getElementById("themeSwitch");var route=document.getElementById("btnRouteView");return !!theme;}var observer=new MutationObserver(function(){if(mount()&&(!expectsRoute||document.getElementById("btnRouteView")))observer.disconnect();});observer.observe(document.documentElement,{childList:true,subtree:true});if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();setTimeout(function(){mount();observer.disconnect();},1800);})();<\/script>';
   const compactStripClose = __tmhFindDocumentBodyClose(source);
   if (compactStripClose >= 0) source = source.slice(0, compactStripClose) + compactStripScript + "</body>" + source.slice(compactStripClose + "</body>".length);
