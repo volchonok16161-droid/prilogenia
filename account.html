@@ -117,6 +117,10 @@ html.tmh-account-embedded main{padding-top:0}
    <div class="stat stat-filter" data-filter="inProgress" role="button" tabindex="0" aria-pressed="false"><div class="stat-label">В работе</div><div class="stat-value" id="inProgressCount">—</div></div>
    <div class="stat"><div class="stat-label">Последнее сохранение</div><div class="stat-value" id="lastSaved" style="font-size:17px">—</div></div>
   </section>
+  <section class="panel hidden" id="developerMonitorPanel" aria-labelledby="developerMonitorHeading">
+   <div class="tmh-monitor-heading"><h2 id="developerMonitorHeading">Контроль центров · парк локомотивов</h2><button class="btn secondary" type="button" id="developerMonitorRefresh">Обновить</button></div>
+   <div id="developerMonitorBody">Загрузка сведений центров…</div>
+  </section>
   <section class="panel" id="centerPlanPanel"><h2>План осмотров центра</h2><p class="muted" id="centerPlanMessage">Загрузка плана осмотров…</p><div id="centerPlanItems"></div></section>
   <details class="panel tmh-profile-details"><summary>Профиль и настройки аккаунта</summary><div class="profile">
    <div class="field"><span>Email</span><strong id="email">—</strong></div>
@@ -168,6 +172,17 @@ html.tmh-account-embedded main{padding-top:0}
 <script type="module">
 import { isChecklistComplete, summarizeChecklistStatuses } from "./prototype/checklist-status.js";
 import { readCenterPlan, renderCenterAssignments, centerFromIdentity, CENTER_PLAN_STYLES } from "./prototype/center-plan.js";
+import { renderDeveloperCenterMonitor, DEVELOPER_MONITOR_CSS } from "./prototype/developer-center-monitor.js";
+const developerStyles=document.createElement("style");developerStyles.textContent=DEVELOPER_MONITOR_CSS+
+  ".tmh-monitor-heading{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:8px}.tmh-monitor-heading h2{margin:0}"+
+  "#developerMonitorPanel{border-color:var(--blue)}";document.head.append(developerStyles);
+let developerMonitorApi=null;
+async function refreshDeveloperMonitor(){if(!developerMonitorApi)return;
+ const button=document.getElementById("developerMonitorRefresh");button.disabled=true;
+ try{await renderDeveloperCenterMonitor(document.getElementById("developerMonitorBody"),developerMonitorApi);}
+ finally{button.disabled=false;}
+}
+document.getElementById("developerMonitorRefresh").addEventListener("click",()=>void refreshDeveloperMonitor());
 const centerPlanStyle=document.createElement("style");centerPlanStyle.textContent=CENTER_PLAN_STYLES;document.head.append(centerPlanStyle);
 async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
  const panel=document.getElementById("centerPlanPanel"),message=document.getElementById("centerPlanMessage");
@@ -209,6 +224,8 @@ function clearCabinet() {
   $("checklists").replaceChildren();
   $("employeeList").replaceChildren();
   $("adminPanel").classList.add("hidden");
+  developerMonitorApi=null;
+  $("developerMonitorPanel").classList.add("hidden");
   
 }
 function showError(message) {
@@ -487,6 +504,8 @@ async function renderOfflineCabinet(api, identity, requestId) {
   $("securityPanel").classList.add("hidden");
   $("resendConfirmBtn").classList.add("hidden");
   $("adminPanel").classList.add("hidden");
+  developerMonitorApi=null;
+  $("developerMonitorPanel").classList.add("hidden");
   const entries = await renderLocalOfflineChecklists(api, requestId);
   if (requestId !== cabinetLoadSequence) return;
   const safeEntries = Array.isArray(entries) ? entries : [];
@@ -533,6 +552,9 @@ async function loadCabinet() {
     return;
   }
   const { user, profile } = identity;
+  developerMonitorApi=profile.role==="developer"?api:null;
+  $("developerMonitorPanel").classList.toggle("hidden",!developerMonitorApi);
+  if(developerMonitorApi)void refreshDeveloperMonitor();
   const connectionBadge = $("connectionState");
   connectionBadge.textContent = "Онлайн";
   connectionBadge.className = "connection-pill online";
