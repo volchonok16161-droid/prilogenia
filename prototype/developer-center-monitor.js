@@ -135,22 +135,26 @@ export async function renderDeveloperCenterMonitor(host,api){
     // any stats/timing. In that case the smaller live-progress record remains
     // authoritative for the percentage regardless of update ordering.
     const newer=!same||Date.parse(progress.updatedAt||0)>Date.parse(same.updatedAt||0);
-    const missingPercent=same&&(same.percent===null||same.percent===undefined);
-    const missingDuration=same&&(same.durationSeconds===null||same.durationSeconds===undefined);
+    // Employee cloud backups can have a newer updatedAt but no stats, or 0
+    // because they were created before the current editing session. Live
+    // telemetry is authoritative for an ongoing inspection.
+    const hasProgress=Number(progress.percent)>0;
+    const cloudMissingProgress=same&&(same.percent===null||same.percent===undefined||
+      (Number(same.percent)===0&&hasProgress));
+    const cloudMissingTiming=same&&(!Number.isFinite(same.durationSeconds)||
+      Number(same.durationSeconds)===0);
     if(same){
-      if(newer||missingPercent){
-        same.percent=progress.percent;
+      if(newer||cloudMissingProgress){
+        same.percent=Number(progress.percent);
         same.complete=Number(progress.percent)===100&&!!same.exportedAt;
         same.live=true;
       }
-      if(newer||missingDuration){
-        if(progress.durationSeconds!==null&&progress.durationSeconds!==undefined)
-          same.durationSeconds=progress.durationSeconds;
-      }
-      if(newer)same.updatedAt=progress.updatedAt;
-      if(newer||missingPercent)same.liveUpdatedAt=progress.updatedAt;
+      if((newer||cloudMissingTiming)&&Number(progress.durationSeconds)>0)
+        same.durationSeconds=Number(progress.durationSeconds);
+      // Keep cloud snapshot update time distinct from heartbeat time.
+      if(newer||cloudMissingProgress)same.liveUpdatedAt=progress.updatedAt;
     }else records.push({...progress,id:null,exportedAt:null,complete:false,live:true,
-      title:modeName[progress.mode]||progress.mode});
+      title:modeName[progress.mode]||progress.mode,liveUpdatedAt:progress.updatedAt});
   }
   let selectedCenter=previousCenter,query=norm(previousSearch),only=previousFilter;
   const controls=el("div","tmh-monitor-controls");
