@@ -20,7 +20,7 @@ export function normalizePlan(value) {
       location:String(item.location||"").slice(0,120),depot:String(item.depot||"").slice(0,120),
       repair:String(item.repair||"").slice(0,60),mileage:Number.isFinite(Number(item.mileage))?Number(item.mileage):null,
       tasks:tasks.filter(t=>t&&t.title).map(t=>({title:String(t.title).slice(0,350),
-        mode:Object.hasOwn(MODES,t.mode)?t.mode:null}))};
+        mode:(Object.hasOwn(MODES,t.mode)||/^k_[a-z0-9_-]+$/i.test(String(t.mode)))?t.mode:null}))};
   });
   const seen=new Set();
   for(const item of locomotives){
@@ -34,7 +34,7 @@ export function normalizePlan(value) {
 function classify(title) {
   const t=norm(title);
   return t.includes("гидродемпфер")?"hydro":t.includes("мсуд")&&t.includes("би")?"bi":
-    t.includes("комплексный")?"complex":t.includes("кмб")?"housings":null;
+    t.includes("комплексный")?"complex":t.includes("кмб")?"housings":t.includes("бцв")?"k_mw4vcb4e":null;
 }
 export function planFromSheetRows(rows,sourceFile) {
   if(!Array.isArray(rows)||!rows.length)throw Error("Пустой Excel");
