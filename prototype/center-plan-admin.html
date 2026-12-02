@@ -10,7 +10,7 @@ input[type=file],input[type=password]{max-width:100%;padding:10px;border:1px sol
 button{border:0;border-radius:9px;padding:11px 16px;background:#075eb1;color:white;font:inherit;cursor:pointer;margin:8px 8px 8px 0}
 button:disabled{opacity:.5;cursor:default}.muted{color:#596a77;font-size:13px}.error{color:#a72424}
 </style></head><body><main>
-<a href="../account.html">← В личный кабинет</a>
+<a id="centerPlanBack" href="../account.html">← В личный кабинет</a>
 <h1>Задания центров · загрузка Excel</h1>
 <p>Разработчик загружает таблицу локомотивов и необходимых чек-листов. План публикуется для Карасука и Тимашевска в тестовой ветке, доступен сотрудникам и сохраняется для офлайн-просмотра.</p>
 <div id="access" class="card">Проверка прав разработчика…</div>
@@ -29,6 +29,16 @@ button:disabled{opacity:.5;cursor:default}.muted{color:#596a77;font-size:13px}.e
 import "./supabase-auth.js";
 import {planFromSheetRows,normalizePlan} from "./center-plan.js";
 const $=id=>document.getElementById(id);
+if(window.parent!==window&&window.parent.location.origin===window.location.origin){
+  // When opened from the developer menu, return to the current checklist,
+  // not to a second account page nested inside the workspace iframe.
+  $("centerPlanBack").textContent="← К чек-листу";
+  $("centerPlanBack").addEventListener("click",event=>{
+    event.preventDefault();
+    window.parent.postMessage({type:"tmh:close-workspace"},window.location.origin);
+  });
+}
+
 let plan=null;
 const notify=(message,error=false)=>{ $("result").textContent=message;$("result").className=error?"error":"";};
 await window.TMHAuthReady;
