@@ -826,7 +826,7 @@ async function main() {
     'document.addEventListener("input",touch,true);document.addEventListener("change",touch,true);document.addEventListener("pointerdown",touch,true);'+
     'document.addEventListener("visibilitychange",function(){tick();if(document.hidden)persist();lastTick=Date.now()});'+
     'window.addEventListener("pagehide",function(){tick();persist()});setInterval(tick,5000);'+
-  '})();<\\/script>';
+  '})();</script>';
   const timerClose=__tmhFindDocumentBodyClose(source);
   if(timerClose>=0)source=source.slice(0,timerClose)+workerTimer+source.slice(timerClose);
   // Live progress is only small metadata (series, number, mode, percentage,
@@ -878,7 +878,7 @@ async function main() {
  setInterval(()=>{void push()},20000);
  setTimeout(()=>{void push()},5000);
 })();
-<\\/script>`;
+</script>`;
   const liveClose=__tmhFindDocumentBodyClose(source);
   if(liveClose>=0)source=source.slice(0,liveClose)+liveProgress+source.slice(liveClose);
   const compactStripScript = '<script id="tmhCompactControlStrip">(function(){var expectsRoute=' + JSON.stringify(mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) + ';function mount(){var bar=document.getElementById("tmhUnifiedModeSwitch");if(!bar)return false;var userInfo=document.getElementById("userInfo");if(userInfo&&userInfo.parentNode&&bar.nextElementSibling!==userInfo)userInfo.parentNode.insertBefore(bar,userInfo);var theme=document.getElementById("themeSwitch");var route=document.getElementById("btnRouteView");return !!theme;}var observer=new MutationObserver(function(){if(mount()&&(!expectsRoute||document.getElementById("btnRouteView")))observer.disconnect();});observer.observe(document.documentElement,{childList:true,subtree:true});if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();setTimeout(function(){mount();observer.disconnect();},1800);})();<\/script>';
