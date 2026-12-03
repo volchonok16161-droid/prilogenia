@@ -32,8 +32,8 @@ function __tmhActAssessment(technical){
   const evidence=__tmhActRecord().act_photo;
   const hasPhoto=typeof evidence==="string"&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(evidence);
   const deviations=Number(technical.badInstances)||0;
-  const valid=status==="none"?deviations===0:
-    (status==="nevs"||status==="both")&&hasPhoto&&__tmhActPrepared();
+  const valid=["none","nevs","both"].includes(status)&&
+    (status!=="none"||deviations===0)&&hasPhoto&&__tmhActPrepared();
   return {status,hasPhoto,deviations,valid,technicalPercent:technical.percent};
 }
 computeStats=function(){
@@ -56,7 +56,7 @@ function __tmhSystemActRefresh(){
   const select=panel.querySelector("#tmhSystemActStatus");
   if(select&&select.value!==act.status)select.value=act.status;
   const evidence=panel.querySelector("#tmhSystemActPhotoBlock");
-  if(evidence)evidence.hidden=act.status!=="nevs"&&act.status!=="both";
+  if(evidence)evidence.hidden=!["none","nevs","both"].includes(act.status);
   const preview=panel.querySelector("#tmhSystemActPhotoPreview");
   if(preview){
     if(act.hasPhoto){preview.src=__tmhActRecord().act_photo;preview.hidden=false;}
@@ -79,7 +79,7 @@ function __tmhSystemActRefresh(){
   const exportButton=document.getElementById("btnExport");
   if(exportButton&&!act.valid){
     exportButton.disabled=true;
-    exportButton.title="Заполните обязательную операцию «Акт несоответствий»";
+    exportButton.title="Заполните обязательную операцию «Акт осмотра»";
   }
 }
 function __tmhSystemActSave(){
@@ -107,12 +107,8 @@ function __tmhSystemActMount(){
     STATE.__tmhWorkflow=STATE.__tmhWorkflow||{};
     const previous=STATE.__tmhWorkflow.systemAct||{};
     const key=__tmhActLocomotiveKey();
-    // Never carry a signed act photo from another locomotive or from a
-    // partially signed declaration into a fully signed declaration.
-    if(this.value==="none"||previous.locomotiveKey!==key||
-       (previous.status!==this.value &&
-        ((previous.status==="nevs"&&this.value==="both")||
-         (previous.status==="both"&&this.value==="nevs")))){
+    // A changed result/signature status requires a current photo of that act.
+    if(previous.locomotiveKey!==key||previous.status!==this.value){
       __tmhActRecord().act_photo="";
     }
     STATE.__tmhWorkflow.systemAct={status:this.value,locomotiveKey:key,updatedAt:new Date().toISOString()};
@@ -154,7 +150,7 @@ function __tmhSystemActMount(){
         reader.readAsDataURL(selected);
       });
       if(data.length>3*1024*1024)throw new Error("Слишком большой файл после сжатия");
-      if(!["nevs","both"].includes(__tmhActSelection().status))throw new Error("Выберите вариант подписания акта"); 
+      if(!["none","nevs","both"].includes(__tmhActSelection().status))throw new Error("Выберите состояние акта осмотра"); 
       if(!__tmhActPrepared()||!__tmhActTechnicalReady())throw new Error("Сначала завершите осмотр и сформируйте акт");
       __tmhActRecord().act_photo=data;
       __tmhSystemActSave();
@@ -172,14 +168,14 @@ else __tmhSystemActMount();
 `;
 
 export const SYSTEM_ACT_HTML = `
-<section class="tmh-system-act" id="tmhSystemActPanel" aria-label="Обязательная операция: акт несоответствий">
+<section class="tmh-system-act" id="tmhSystemActPanel" aria-label="Обязательная операция: акт осмотра">
   <div class="tmh-system-act-heading">
-    <strong>📄 Акт несоответствий</strong>
+    <strong>📄 Акт осмотра</strong>
   </div>
   <label for="tmhSystemActStatus">Состояние акта</label>
   <select id="tmhSystemActStatus" aria-required="true">
     <option value="">Выберите состояние</option>
-    <option value="none">Акт не требуется — несоответствий нет</option>
+    <option value="none">Без несоответствий</option>
     <option value="nevs">Акт подписан представителем НЭВЗ</option>
     <option value="both">Акт подписан обеими сторонами</option>
   </select>
@@ -229,13 +225,13 @@ export function installSystemAct(source){
   source=source.slice(0,end+1)+command+source.slice(end+1);
   const helper=String.raw`
 async function __tmhAppendActExcelSheet(book,state){
-  const sheet=book.addWorksheet("Акт несоответствий");
+  const sheet=book.addWorksheet("Акт осмотра");
   sheet.columns=[{width:24},{width:54},{width:30},{width:25}];
   sheet.mergeCells("A1:D1");
-  sheet.getCell("A1").value="Акт несоответствий · обязательная операция";
+  sheet.getCell("A1").value="Акт осмотра";
   sheet.getCell("A1").font={bold:true,size:15};
   const info=state.__tmhWorkflow?.systemAct||{};
-  const variants={none:"Акт не требуется — несоответствий нет",
+  const variants={none:"Без несоответствий",
     nevs:"Акт подписан представителем НЭВЗ",both:"Акт подписан обеими сторонами"};
   const labels=[["Серия",state.general?.type||""],["Номер",state.general?.number||""],
     ["Состояние",variants[info.status]||"Не выбрано"],
