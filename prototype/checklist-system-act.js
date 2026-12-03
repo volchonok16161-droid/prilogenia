@@ -1,6 +1,6 @@
 // Mandatory locomotive-wide document operation. Injected into every worker
 // checklist at runtime, including all future custom templates/modes.
-export const SYSTEM_ACT_BOOT = String.raw\`
+export const SYSTEM_ACT_BOOT = String.raw`
 const __tmhActOriginalStats=computeStats;
 function __tmhActRecord(){
   STATE.values=STATE.values||{};
@@ -12,7 +12,7 @@ function __tmhActSelection(){
 function __tmhActAssessment(technical){
   const selection=__tmhActSelection(),status=selection.status||"";
   const evidence=__tmhActRecord().act_photo;
-  const hasPhoto=typeof evidence==="string"&&/^data:image\\/(?:jpeg|png|webp);base64,/i.test(evidence);
+  const hasPhoto=typeof evidence==="string"&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(evidence);
   const deviations=Number(technical.badInstances)||0;
   const valid=status==="none"?deviations===0:
     (status==="nevs"||status==="both")&&hasPhoto;
@@ -93,7 +93,7 @@ function __tmhSystemActMount(){
     const selected=file.files&&file.files[0];file.value="";
     if(!selected)return;
     const hint=panel.querySelector("#tmhSystemActHint");
-    if(!/^image\\/(?:jpeg|png|webp)$/.test(selected.type)||selected.size>20*1024*1024){
+    if(!/^image\/(?:jpeg|png|webp)$/.test(selected.type)||selected.size>20*1024*1024){
       hint.textContent="Выберите JPG, PNG или WebP до 20 МБ";return;
     }
     try{
@@ -131,9 +131,9 @@ function __tmhSystemActMount(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",__tmhSystemActMount,{once:true});
 else __tmhSystemActMount();
-\`;
+`;
 
-export const SYSTEM_ACT_HTML = \`
+export const SYSTEM_ACT_HTML = `
 <section class="tmh-system-act" id="tmhSystemActPanel" aria-label="Обязательная операция: акт несоответствий">
   <div class="tmh-system-act-heading">
     <strong>Акт несоответствий</strong>
@@ -154,9 +154,9 @@ export const SYSTEM_ACT_HTML = \`
   </div>
   <p id="tmhSystemActHint" role="status">Выберите состояние акта</p>
   <button class="btn" type="button" id="tmhSystemActGenerate" hidden>📄 Сформировать акт на подпись</button>
-</section>\`;
+</section>`;
 
-export const SYSTEM_ACT_CSS = \`
+export const SYSTEM_ACT_CSS = `
 #tmhSystemActPanel{border:1px solid #aac7df;border-radius:14px;background:var(--card,#fff);padding:16px;margin:14px auto;max-width:1040px;color:var(--ink,#1d354a)}
 .tmh-system-act-heading{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
 .tmh-system-act-heading strong{font-size:17px}
@@ -170,7 +170,7 @@ export const SYSTEM_ACT_CSS = \`
 #tmhSystemActHint.tmh-act-error{color:#a3481c}
 #tmhSystemActGenerate{margin-top:8px}
 @media(max-width:600px){#tmhSystemActPanel{margin:12px 8px;padding:13px}}
-\`;
+`;
 
 // Install before the Excel export function so a shared state/percent calculation
 // runs in all legacy modes and all future constructor-published custom modes.
@@ -179,9 +179,9 @@ export function installSystemAct(source){
   if(source.includes('id="tmhSystemActPanel"'))return source;
   const exportMarker="async function exportWithPhotos()";
   if(source.split(exportMarker).length!==2)throw new Error("Нет точки подключения обязательной операции акта");
-  source=source.replace(exportMarker,SYSTEM_ACT_BOOT+"\\n"+exportMarker);
+  source=source.replace(exportMarker,SYSTEM_ACT_BOOT+"\n"+exportMarker);
   if(!source.includes('<div class="footbar">'))throw new Error("Нет области для обязательного акта");
-  source=source.replace('<div class="footbar">',SYSTEM_ACT_HTML+'\\n<div class="footbar">');
+  source=source.replace('<div class="footbar">',SYSTEM_ACT_HTML+'\n<div class="footbar">');
   source=source.replace('</head>','<style id="tmhSystemActStyles">'+SYSTEM_ACT_CSS+'</style></head>');
   // All Excel exports include a separate sheet with status and a saved act image.
   const bookMarker="const __tmhPhotoCount=await __tmhCreatePhotoArchive(";
@@ -192,7 +192,7 @@ export function installSystemAct(source){
   const bookArg=source.slice(archiveIndex+bookMarker.length,source.indexOf(",",archiveIndex));
   const command="await __tmhAppendActExcelSheet("+bookArg+",STATE);";
   source=source.slice(0,end+1)+command+source.slice(end+1);
-  const helper=String.raw\`
+  const helper=String.raw`
 async function __tmhAppendActExcelSheet(book,state){
   const sheet=book.addWorksheet("Акт несоответствий");
   sheet.columns=[{width:24},{width:54},{width:30},{width:25}];
@@ -208,15 +208,15 @@ async function __tmhAppendActExcelSheet(book,state){
     ["Фото акта",state.values?.__tmh_locomotive_act?.act_photo?"Приложено":"Не приложено"]];
   labels.forEach((v,i)=>{sheet.getCell(i+3,1).value=v[0];sheet.getCell(i+3,1).font={bold:true};sheet.getCell(i+3,2).value=v[1]});
   const photo=state.values?.__tmh_locomotive_act?.act_photo;
-  if(typeof photo==="string"&&/^data:image\\/(?:jpeg|png|webp);base64,/i.test(photo)){
+  if(typeof photo==="string"&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(photo)){
     const extension=photo.startsWith("data:image/png")?"png":"jpeg";
     const imageId=book.addImage({base64:photo,extension});
     sheet.addImage(imageId,{tl:{col:0,row:10},ext:{width:520,height:440}});
     sheet.getRow(11).height=340;
   }
 }
-\`;
+`;
   const start=source.indexOf(exportMarker);
-  source=source.slice(0,start)+helper+"\\n"+source.slice(start);
+  source=source.slice(0,start)+helper+"\n"+source.slice(start);
   return source;
 }
