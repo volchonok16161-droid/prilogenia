@@ -63,7 +63,7 @@ function __tmhSystemActRefresh(){
     else{preview.hidden=true;preview.removeAttribute("src");}
   }
   const counter=panel.querySelector("#tmhSystemActPhotoCount");
-  if(counter){counter.textContent=act.hasPhoto?"✓ 1 фото":"0 фото";counter.classList.toggle("tmh-act-photo-ready",act.hasPhoto);}
+  if(counter){counter.textContent=act.hasPhoto?"✓ Фото 1/1":"Фото 0/1";counter.classList.toggle("tmh-act-photo-ready",act.hasPhoto);}
   const badge=panel.querySelector("#tmhSystemActBadge");
   if(badge){badge.textContent=act.valid?"✓ Заполнено":"Не заполнено";badge.classList.toggle("tmh-act-done",act.valid);}
   const photoButton=panel.querySelector("#tmhSystemActPhotoButton");
@@ -193,7 +193,7 @@ export const SYSTEM_ACT_HTML = `
     <option value="both">Акт подписан обеими сторонами</option>
   </select>
   <div id="tmhSystemActPhotoBlock" hidden>
-    <div class="tmh-system-act-photo-row"><button class="btn" type="button" id="tmhSystemActPhotoButton">📷 Сделать фото</button><span id="tmhSystemActPhotoCount" aria-live="polite">0 фото</span></div>
+    <div class="tmh-system-act-photo-row"><button class="btn" type="button" id="tmhSystemActPhotoButton">📷 Сделать фото</button><span id="tmhSystemActPhotoCount" aria-live="polite">Фото 0/1</span></div>
     <input id="tmhSystemActFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
     <img id="tmhSystemActPhotoPreview" alt="Фотография приложенного акта" hidden>
   </div>
