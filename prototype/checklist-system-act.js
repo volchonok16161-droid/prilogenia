@@ -47,6 +47,12 @@ function __tmhSystemActRefresh(){
     if(act.hasPhoto){preview.src=__tmhActRecord().act_photo;preview.hidden=false;}
     else{preview.hidden=true;preview.removeAttribute("src");}
   }
+  const counter=panel.querySelector("#tmhSystemActPhotoCount");
+  if(counter){counter.textContent=act.hasPhoto?"✓ 1 фото":"0 фото";counter.classList.toggle("tmh-act-photo-ready",act.hasPhoto);}
+  const badge=panel.querySelector("#tmhSystemActBadge");
+  if(badge){badge.textContent=act.valid?"✓ Заполнено":"Не заполнено";badge.classList.toggle("tmh-act-done",act.valid);}
+  const photoButton=panel.querySelector("#tmhSystemActPhotoButton");
+  if(photoButton)photoButton.textContent=act.hasPhoto?"📷 Заменить фото":"📷 Сделать фото";
   const status=panel.querySelector("#tmhSystemActHint");
   if(status){
     status.textContent=act.valid?"Операция заполнена":
@@ -54,13 +60,6 @@ function __tmhSystemActRefresh(){
       (act.status==="nevs"||act.status==="both")&&!act.hasPhoto?"Приложите фотографию подписанного акта":
       "Выберите состояние акта";
     status.classList.toggle("tmh-act-error",!act.valid);
-  }
-  const generate=panel.querySelector("#tmhSystemActGenerate");
-  if(generate){
-    const original=document.getElementById("actPrintBtnV5");
-    generate.hidden=!original;
-    generate.disabled=!!original&&stats.technicalPercent!==100;
-    generate.title=stats.technicalPercent===100?"Сформировать акт в Word":"Сначала завершите технические операции";
   }
   const exportButton=document.getElementById("btnExport");
   if(exportButton&&!act.valid){
@@ -125,11 +124,6 @@ function __tmhSystemActMount(){
       __tmhSystemActSave();
     }catch(error){hint.textContent=String(error.message||error)}
   });
-  const generate=panel.querySelector("#tmhSystemActGenerate");
-  generate.addEventListener("click",()=>{
-    const original=document.getElementById("actPrintBtnV5");
-    if(original)original.click();
-  });
   const originalUpdate=updateStats;
   updateStats=function(){originalUpdate();__tmhSystemActRefresh()};
   // The actual state may arrive later from offline restoration.
@@ -144,8 +138,9 @@ else __tmhSystemActMount();
 export const SYSTEM_ACT_HTML = `
 <section class="tmh-system-act" id="tmhSystemActPanel" aria-label="Обязательная операция: акт несоответствий">
   <div class="tmh-system-act-heading">
-    <strong>Акт несоответствий</strong>
-    <span>Обязательная операция · весь локомотив</span>
+    <strong>📄 Акт несоответствий</strong>
+    <span class="tmh-act-mandatory">Обязательная операция · весь локомотив</span>
+    <span id="tmhSystemActBadge" aria-live="polite">Не заполнено</span>
   </div>
   <label for="tmhSystemActStatus">Состояние акта</label>
   <select id="tmhSystemActStatus" aria-required="true">
@@ -155,28 +150,27 @@ export const SYSTEM_ACT_HTML = `
     <option value="both">Акт подписан обеими сторонами</option>
   </select>
   <div id="tmhSystemActPhotoBlock" hidden>
-    <button class="btn" type="button" id="tmhSystemActPhotoButton">📷 Приложить фото подписанного акта</button>
+    <div class="tmh-system-act-photo-row"><button class="btn" type="button" id="tmhSystemActPhotoButton">📷 Сделать фото</button><span id="tmhSystemActPhotoCount" aria-live="polite">0 фото</span></div>
     <input id="tmhSystemActFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
     <img id="tmhSystemActPhotoPreview" alt="Фотография приложенного акта" hidden>
-    <small>Фото обязательно для обоих вариантов подписания. При изменении стороны подписания прикрепите актуальную копию.</small>
+    <small>Фото обязательно при подписании акта.</small>
   </div>
   <p id="tmhSystemActHint" role="status">Выберите состояние акта</p>
-  <button class="btn" type="button" id="tmhSystemActGenerate" hidden>📄 Сформировать акт на подпись</button>
 </section>`;
 
 export const SYSTEM_ACT_CSS = `
-#tmhSystemActPanel{border:1px solid #aac7df;border-radius:14px;background:var(--card,#fff);padding:16px;margin:14px auto;max-width:1040px;color:var(--ink,#1d354a)}
-.tmh-system-act-heading{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+#tmhSystemActPanel{border:1px solid #aac7df;border-left:4px solid #0a5eb0;border-radius:14px;background:var(--card,#fff);padding:12px;margin:10px auto;max-width:1040px;color:var(--ink,#1d354a)}
+.tmh-system-act-heading{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px}
 .tmh-system-act-heading strong{font-size:17px}
-.tmh-system-act-heading span,#tmhSystemActPhotoBlock small{color:var(--muted,#60768a);font-size:12px}
+.tmh-system-act-heading .tmh-act-mandatory{font-size:11px;color:#0a5eb0;background:#e8f3fb;padding:3px 6px;border-radius:6px}.tmh-system-act-heading #tmhSystemActBadge{font-size:11px;color:#9e5319;background:#fff2dc;border-radius:6px;padding:3px 6px;margin-left:auto}.tmh-system-act-heading #tmhSystemActBadge.tmh-act-done{color:#17683f;background:#e5f6ea}#tmhSystemActPhotoBlock small{color:var(--muted,#60768a);font-size:11px}
 #tmhSystemActPanel label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}
 #tmhSystemActStatus{display:block;width:100%;border:1px solid #b9d1e4;border-radius:9px;padding:12px;font:inherit;background:var(--card,#fff);color:var(--ink,#1d354a)}
-#tmhSystemActPhotoBlock{margin-top:12px;padding:12px;border:1px dashed #9ab8d2;border-radius:10px}
+#tmhSystemActPhotoBlock{margin-top:9px;padding:9px;border:1px solid #d5e5f1;border-radius:9px;background:var(--panel,#f7fbfe)}.tmh-system-act-photo-row{display:flex;align-items:center;gap:10px;justify-content:space-between}#tmhSystemActPhotoButton{min-height:42px;font-weight:650}#tmhSystemActPhotoCount{font-size:12px;white-space:nowrap;color:#a3481c}#tmhSystemActPhotoCount.tmh-act-photo-ready{color:#17683f;font-weight:700}
 #tmhSystemActPhotoBlock[hidden],#tmhSystemActPhotoPreview[hidden]{display:none}
 #tmhSystemActPhotoPreview{display:block;max-height:230px;max-width:100%;object-fit:contain;margin:10px 0;border-radius:8px}
-#tmhSystemActHint{font-size:12px;color:#186844;margin:10px 0}
+#tmhSystemActHint{font-size:12px;color:#186844;margin:7px 0 0}
 #tmhSystemActHint.tmh-act-error{color:#a3481c}
-#tmhSystemActGenerate{margin-top:8px}
+
 @media(max-width:600px){#tmhSystemActPanel{margin:12px 8px;padding:13px}}
 `;
 
