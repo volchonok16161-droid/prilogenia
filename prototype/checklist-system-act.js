@@ -218,7 +218,7 @@ async function __tmhAppendActExcelSheet(book,state){
   const photo=state.values?.__tmh_locomotive_act?.act_photo;
   if(typeof photo==="string"&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(photo)){
     const extension=photo.startsWith("data:image/png")?"png":"jpeg";
-    const imageId=book.addImage({base64:photo,extension});
+    const imageId=book.addImage({base64:photo.slice(photo.indexOf(",")+1),extension});
     sheet.addImage(imageId,{tl:{col:0,row:10},ext:{width:520,height:440}});
     sheet.getRow(11).height=340;
   }
