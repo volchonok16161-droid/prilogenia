@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v234-system-act-excel-photo';
+const CACHE_VERSION = 'checklist-cache-v235-offline-runtime-dependencies';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -18,6 +18,7 @@ const APP_SHELL = [
   './prototype/center-plan.js',
   './prototype/developer-center-monitor.js',
   './prototype/developer-native-review.js',
+  './prototype/tayra-notice-template.js',
   './prototype/center-plan-admin.html',
   './instruction.html',
   './manifest.json',
@@ -252,9 +253,18 @@ const CABINET_OFFLINE_FILES = [
 ];
 const REQUIRED_APP_SHELL = [...new Set([
   './', './index.html', './prototype/checklist/index.html',
-  './prototype/checklist-runtime-v191.js', './prototype/checklist-system-act.js', './prototype/checklist-photo-archive.js',
-  './prototype/checklist-connection-status.js', './prototype/checklist-risk-assistant.js',
-  './prototype/checklist-risk-navigation.js', ...CABINET_OFFLINE_FILES, ...RISK_OFFLINE_FILES
+  './prototype/checklist-runtime-v191.js',
+  './prototype/embedded/tt.js', './prototype/embedded/bi.js',
+  './prototype/embedded/hydro.js', './prototype/embedded/complex.js',
+  './prototype/developer-tools-runtime.js', './prototype/tayra-notice-template.js',
+  './prototype/standalone-patches.js', './prototype/checklist-act-ready.js',
+  './prototype/checklist-system-act.js', './prototype/checklist-photo-archive.js',
+  './prototype/checklist-connection-status.js', './prototype/checklist-risk-core.js',
+  './prototype/checklist-risk-assistant.js',
+  './prototype/checklist-risk-navigation.js',
+  './prototype/checklist-act-in-checklist.js', './prototype/checklist-act-excel-status.js',
+  './prototype/vendor/jszip.min.js', './prototype/notification-runtime.js',
+  ...CABINET_OFFLINE_FILES, ...RISK_OFFLINE_FILES
 ])];
 // Остальные ресурсы загружаются независимо: один отсутствующий файл не отменяет
 // установку всего Service Worker. Ошибки сохраняются в диагностическом отчёте.
