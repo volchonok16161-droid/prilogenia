@@ -6,8 +6,12 @@ function __tmhActRecord(){
   STATE.values=STATE.values||{};
   return STATE.values.__tmh_locomotive_act||(STATE.values.__tmh_locomotive_act={});
 }
+function __tmhActLocomotiveKey(){
+  return [STATE.general?.type||"",STATE.general?.number||""].map(v=>String(v).trim()).join("|");
+}
 function __tmhActSelection(){
-  return (STATE.__tmhWorkflow&&STATE.__tmhWorkflow.systemAct)||{};
+  const item=(STATE.__tmhWorkflow&&STATE.__tmhWorkflow.systemAct)||{};
+  return item.locomotiveKey===__tmhActLocomotiveKey()?item:{};
 }
 function __tmhActAssessment(technical){
   const selection=__tmhActSelection(),status=selection.status||"";
@@ -77,14 +81,16 @@ function __tmhSystemActMount(){
   select.addEventListener("change",function(){
     STATE.__tmhWorkflow=STATE.__tmhWorkflow||{};
     const previous=STATE.__tmhWorkflow.systemAct||{};
-    // A partially signed file must not automatically count as evidence for
-    // the fully signed declaration after the selection changes.
-    if(previous.status!==this.value &&
-       ((previous.status==="nevs"&&this.value==="both")||
-        (previous.status==="both"&&this.value==="nevs"))){
+    const key=__tmhActLocomotiveKey();
+    // Never carry a signed act photo from another locomotive or from a
+    // partially signed declaration into a fully signed declaration.
+    if(previous.locomotiveKey!==key||
+       (previous.status!==this.value &&
+        ((previous.status==="nevs"&&this.value==="both")||
+         (previous.status==="both"&&this.value==="nevs")))){
       __tmhActRecord().act_photo="";
     }
-    STATE.__tmhWorkflow.systemAct={status:this.value,updatedAt:new Date().toISOString()};
+    STATE.__tmhWorkflow.systemAct={status:this.value,locomotiveKey:key,updatedAt:new Date().toISOString()};
     __tmhSystemActSave();
   });
   const button=panel.querySelector("#tmhSystemActPhotoButton");
@@ -113,6 +119,7 @@ function __tmhSystemActMount(){
         reader.readAsDataURL(selected);
       });
       if(data.length>3*1024*1024)throw new Error("Слишком большой файл после сжатия");
+      if(!__tmhActSelection().status)throw new Error("Сначала выберите состояние акта для текущего электровоза");
       __tmhActRecord().act_photo=data;
       __tmhSystemActSave();
     }catch(error){hint.textContent=String(error.message||error)}
