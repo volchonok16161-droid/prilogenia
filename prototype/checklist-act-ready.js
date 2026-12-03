@@ -18,7 +18,7 @@ export const ACT_READY_STYLE = `
 // the displayed percentage and Excel export readiness.
 export const ACT_READY_UPDATE = `
 function __tmhSyncActReady(stats){
-  var ready=!!stats&&Number(stats.percent)>=100&&Number(stats.totalFields)>0;
+  var ready=!!stats&&Number(stats.technicalPercent??stats.percent)>=100&&Number(stats.totalInstances)>0;
   var button=document.getElementById('actPrintBtnV5');
   if(button){
     button.classList.toggle('tmh-act-ready',ready);
