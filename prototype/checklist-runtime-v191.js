@@ -36,12 +36,15 @@ var bridge=`<script>
   try {
     window.__TMH_MARK_ACT_PREPARED__=function(metadata){
       if(window.__TMH_DEVELOPER_PREVIEW__)return;
+      if(typeof __tmhActTechnicalReady!=='function'||!__tmhActTechnicalReady())return;
       STATE.__tmhWorkflow=STATE.__tmhWorkflow||{};
       STATE.__tmhWorkflow.act=Object.assign({},STATE.__tmhWorkflow.act||{},{
         preparedAt:new Date().toISOString(),
+        locomotiveKey:__tmhActLocomotiveKey(),
         number:String(metadata&&metadata.number||'').slice(0,100)
       });
       saveState(true);
+      if(typeof __tmhSystemActRefresh==='function')__tmhSystemActRefresh();
     };
     window.__TMH_GET_CLOUD_BACKUP_CONTEXT=function(){
       return {
@@ -183,10 +186,10 @@ if(actCopyButton&&actCopyFile){
     const getContext=window.__TMH_GET_CLOUD_BACKUP_CONTEXT;
     if(typeof getContext!=='function'){window.alert('Не удалось получить состояние чек-листа');return;}
     const context=getContext();
-    if(Number(context?.stats?.percent)!==100){
-      window.alert('Загрузка копии акта доступна после заполнения чек-листа на 100%');return;
+    if(typeof __tmhActTechnicalReady!=='function'||!__tmhActTechnicalReady()){
+      window.alert('Сначала завершите все операции и обязательные фото');return;
     }
-    if(!context?.workflow?.act?.preparedAt){
+    if(typeof __tmhActPrepared!=='function'||!__tmhActPrepared()){
       window.alert('Сначала сформируйте акт кнопкой «Акт на подпись»');return;
     }
     actCopyFile.click();
@@ -194,6 +197,10 @@ if(actCopyButton&&actCopyFile){
   actCopyFile.addEventListener('change',async function(){
     const file=actCopyFile.files&&actCopyFile.files[0];
     if(!file)return;
+    if(typeof __tmhActTechnicalReady!=='function'||!__tmhActTechnicalReady()||
+       typeof __tmhActPrepared!=='function'||!__tmhActPrepared()){
+      window.alert('Сначала завершите осмотр и сформируйте акт');actCopyFile.value='';return;
+    }
     const allowed=['application/pdf','image/jpeg','image/png'];
     if(allowed.indexOf(file.type)===-1||file.size<1||file.size>20*1024*1024){
       window.alert('Допустимы PDF, JPG и PNG размером до 20 МБ');actCopyFile.value='';return;
