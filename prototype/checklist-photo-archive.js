@@ -13,7 +13,15 @@ export async function createPhotoArchive(workbook, values, equipment=[]) {
       if(base64.length<32||base64.length%4!==0)throw new Error("Фото "+instance+" / "+field+" не полностью загружено. Экспорт отменён.");
       const eq=Array.isArray(equipment)?equipment.find(x=>instance===x?.id||instance.startsWith(x?.id+"|")):null;
       const fieldEntry=Array.isArray(eq?.fields)?eq.fields.find(x=>x.key+"_photo"===field):null;
-      photos.push({instance,field,equipmentName:String(eq?.title||""),operation:String(fieldEntry?.label||field.replace(/_photo$/,"")),base64,extension:match[1].toLowerCase()==="png"?"png":match[1].toLowerCase()==="webp"?"webp":"jpeg"});
+      const isAct=instance==="__tmh_locomotive_act"&&field==="act_photo";
+      photos.push({
+        instance:isAct?"Документ по локомотиву":instance,
+        field,
+        equipmentName:isAct?"Акт осмотра":String(eq?.title||""),
+        operation:isAct?"Приложенный акт":String(fieldEntry?.label||field.replace(/_photo$/,"")),
+        base64,
+        extension:match[1].toLowerCase()==="png"?"png":match[1].toLowerCase()==="webp"?"webp":"jpeg"
+      });
     }
   }
   const sheet=workbook.addWorksheet("Все фото");
