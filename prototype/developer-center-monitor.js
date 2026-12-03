@@ -71,6 +71,15 @@ function showDetail(host,api,id){
      info.append(el("div","",label+": "+(general[key]??"—")));
    }
    body.append(info);
+   const actName={none:"Акт не требуется — несоответствий нет",
+     nevs:"Акт подписан представителем НЭВЗ",
+     both:"Акт подписан обеими сторонами"}[record.actStatus]||"Состояние акта не указано";
+   const actBox=el("div","tmh-monitor-act-status");
+   actBox.append(el("strong","","Обязательная операция · Акт несоответствий"),
+      el("p","tmh-monitor-small",actName));
+   if(record.actStatus==="nevs"||record.actStatus==="both")
+     actBox.append(el("p","tmh-monitor-small","Подписи заявлены сотрудником. Проверяйте приложенное фото документа."));
+   body.append(actBox);
    const nativeHost=el("div","tmh-monitor-native-host","Подготавливаем оригинальную форму чек-листа…");
    body.append(nativeHost);
    try {
@@ -310,6 +319,7 @@ export const DEVELOPER_MONITOR_CSS=`
 .tmh-monitor-group h5{margin:12px 0 5px}
 .tmh-monitor-answer{border-top:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 0;font-size:12px}
 .tmh-monitor-answer span:first-child{overflow-wrap:anywhere;flex:1}
+.tmh-monitor-act-status{border:1px solid var(--line);border-radius:11px;padding:12px;margin:12px 0;background:var(--soft)}
 .tmh-monitor-native-host{margin:12px 0}
 .tmh-monitor-native-frame{display:block;width:100%;height:min(68dvh,780px);min-height:450px;border:1px solid var(--line);border-radius:11px;background:var(--card)}
 .tmh-monitor-fallback{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px}
