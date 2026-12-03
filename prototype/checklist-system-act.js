@@ -32,8 +32,8 @@ function __tmhActAssessment(technical){
   const evidence=__tmhActRecord().act_photo;
   const hasPhoto=typeof evidence==="string"&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(evidence);
   const deviations=Number(technical.badInstances)||0;
-  const valid=["none","nevs","both"].includes(status)&&
-    (status!=="none"||deviations===0)&&hasPhoto&&__tmhActPrepared();
+  const valid=(deviations>0?["nevs","both"].includes(status):status==="none")&&
+    hasPhoto&&__tmhActPrepared();
   return {status,hasPhoto,deviations,valid,technicalPercent:technical.percent};
 }
 computeStats=function(){
@@ -55,10 +55,30 @@ function __tmhSystemActRefresh(){
   const canAttach=__tmhActPrepared()&&__tmhActTechnicalReady();
   const select=panel.querySelector("#tmhSystemActStatus");
   if(select){
-    const prepared=__tmhActPrepared();
+    const prepared=__tmhActPrepared(),hasDeviations=act.deviations>0;
+    for(const option of select.options){
+      if(!option.value)continue;
+      const available=hasDeviations?option.value!=="none":option.value==="none";
+      option.hidden=!available;
+      option.disabled=!available;
+    }
+    const permitted=hasDeviations?["nevs","both"].includes(act.status):
+      act.status==="none";
+    // When the inspection result changes, a previously selected status and
+    // its signed evidence must not remain attached to an incompatible result.
+    if(act.status&&!permitted){
+      const workflow=STATE.__tmhWorkflow&&STATE.__tmhWorkflow.systemAct;
+      if(workflow&&workflow.locomotiveKey===__tmhActLocomotiveKey()){
+        workflow.status="";
+        workflow.updatedAt=new Date().toISOString();
+        __tmhActRecord().act_photo="";
+        try{saveState(true);}catch(e){console.warn("Не удалось сохранить состояние акта",e)}
+      }
+    }
     select.disabled=!prepared;
     select.title=prepared?"":"Сначала сформируйте акт";
-    if(select.value!==act.status)select.value=act.status;
+    const effectiveStatus=permitted?act.status:"";
+    if(select.value!==effectiveStatus)select.value=effectiveStatus;
   }
   const evidence=panel.querySelector("#tmhSystemActPhotoBlock");
   if(evidence)evidence.hidden=!["none","nevs","both"].includes(act.status);
@@ -110,7 +130,9 @@ function __tmhSystemActMount(){
   const select=panel.querySelector("#tmhSystemActStatus");
   const file=panel.querySelector("#tmhSystemActFile");
   select.addEventListener("change",function(){
-    if(!__tmhActPrepared()){
+    const hasDeviations=Number(__tmhActOriginalStats().badInstances)>0;
+    if(!__tmhActPrepared()||
+       !(hasDeviations?["nevs","both"].includes(this.value):this.value==="none")){
       __tmhSystemActRefresh();
       return;
     }
@@ -160,7 +182,10 @@ function __tmhSystemActMount(){
         reader.readAsDataURL(selected);
       });
       if(data.length>3*1024*1024)throw new Error("Слишком большой файл после сжатия");
-      if(!["none","nevs","both"].includes(__tmhActSelection().status))throw new Error("Выберите состояние акта осмотра"); 
+      const deviations=Number(__tmhActOriginalStats().badInstances)>0;
+      const status=__tmhActSelection().status;
+      if(!(deviations?["nevs","both"].includes(status):status==="none"))
+        throw new Error("Выберите состояние акта осмотра"); 
       if(!__tmhActPrepared()||!__tmhActTechnicalReady())throw new Error("Сначала завершите осмотр и сформируйте акт");
       __tmhActRecord().act_photo=data;
       __tmhSystemActSave();
