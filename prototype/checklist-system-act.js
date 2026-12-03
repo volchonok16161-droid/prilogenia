@@ -249,7 +249,7 @@ export function installSystemAct(source){
   if(!source.includes('<div class="footbar">'))throw new Error("Нет области для обязательного акта");
   source=source.replace('<div class="footbar">',SYSTEM_ACT_HTML+'\n<div class="footbar">');
   source=source.replace('</head>','<style id="tmhSystemActStyles">'+SYSTEM_ACT_CSS+'</style></head>');
-  // Export the act as a regular equipment-like row on both data/photo sheets, and retain its full-size document sheet.
+  // Export the act as an equipment-like row in the standard data/photo sheets.
   const bookMarker="const __tmhPhotoCount=await __tmhCreatePhotoArchive(";
   const archiveIndex=source.indexOf(bookMarker);
   if(archiveIndex<0)throw new Error("Нет экспорта фотографий");
@@ -290,22 +290,7 @@ async function __tmhAppendActExcelSheet(book,state){
     photos.addImage(imageId,{tl:{col:16,row:photoRow.number-1},ext:{width:120,height:120}});
     photoRow.height=100;
   }
-  // An additional readable sheet preserves the full-size signed document.
-  const sheet=book.addWorksheet("Акт осмотра");
-  sheet.columns=[{width:24},{width:54},{width:30},{width:25}];
-  sheet.mergeCells("A1:D1");
-  sheet.getCell("A1").value="Акт осмотра";
-  sheet.getCell("A1").font={bold:true,size:15};
-  const labels=[["Серия",state.general?.type||""],["Номер",state.general?.number||""],
-    ["Состояние",status],["Дата выбора",info.updatedAt||""],
-    ["Фото акта",hasPhoto?"Приложено":"Не приложено"]];
-  labels.forEach((v,i)=>{sheet.getCell(i+3,1).value=v[0];sheet.getCell(i+3,1).font={bold:true};sheet.getCell(i+3,2).value=v[1]});
-  if(hasPhoto){
-    const extension=photo.startsWith("data:image/png")?"png":"jpeg";
-    const imageId=book.addImage({base64:photo.slice(photo.indexOf(",")+1),extension});
-    sheet.addImage(imageId,{tl:{col:0,row:10},ext:{width:520,height:440}});
-    sheet.getRow(11).height=340;
-  }
+
 }
 `;
   const start=source.indexOf(exportMarker);
