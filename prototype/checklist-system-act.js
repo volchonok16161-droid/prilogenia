@@ -65,7 +65,8 @@ function __tmhSystemActRefresh(){
   const photoButton=panel.querySelector("#tmhSystemActPhotoButton");
   if(photoButton){
     photoButton.textContent=act.hasPhoto?"📷 Приложен акт":"📎 Приложить акт";
-    photoButton.classList.toggle("tmh-act-photo-required",!act.hasPhoto);
+    // Pulse starts only after the inspection act has been formed and stops when attached.
+    photoButton.classList.toggle("tmh-act-photo-required",__tmhActPrepared()&&!act.hasPhoto);
     photoButton.classList.toggle("tmh-act-photo-saved",act.hasPhoto);
     photoButton.setAttribute("aria-label",act.hasPhoto?"Фото акта прикреплено. Заменить фото":"Сделать обязательное фото подписанного акта");
     photoButton.disabled=!canAttach;
@@ -180,7 +181,7 @@ export const SYSTEM_ACT_HTML = `
     <option value="both">Акт подписан обеими сторонами</option>
   </select>
   <div id="tmhSystemActPhotoBlock" hidden>
-    <div class="tmh-system-act-photo-row"><button class="btn tmh-act-photo-required" type="button" id="tmhSystemActPhotoButton">📎 Приложить акт</button></div>
+    <div class="tmh-system-act-photo-row"><button class="btn" type="button" id="tmhSystemActPhotoButton">📎 Приложить акт</button></div>
     <input id="tmhSystemActFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
     <img id="tmhSystemActPhotoPreview" alt="Фотография приложенного акта" hidden>
   </div>
