@@ -73,8 +73,7 @@ function __tmhSystemActRefresh(){
   }
   const status=panel.querySelector("#tmhSystemActHint");
   if(status){
-    status.textContent=act.status==="none"&&act.deviations>0?
-      "При наличии NOK требуется акт":"";
+    status.textContent="";
     status.classList.toggle("tmh-act-error",!act.valid);
   }
   const exportButton=document.getElementById("btnExport");
