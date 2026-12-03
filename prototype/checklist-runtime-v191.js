@@ -323,7 +323,13 @@ function __tmhAttachFooterLayout(source){
       'if(backup&&act&&excel&&find){[backup,act,excel,find].forEach(function(el,index){var current=main.children[index]||null;if(current!==el)main.insertBefore(el,current);});if(details.parentNode!==footer)footer.appendChild(details);if(main.nextElementSibling!==details)footer.insertBefore(details,main.nextSibling);}'+
       'return !!(backup&&act&&excel&&find);'+
     '}' +
-    'if(!mount()){var observer=new MutationObserver(function(){if(mount())observer.disconnect();});observer.observe(footer,{childList:true,subtree:true});setTimeout(function(){observer.disconnect();},2000);}'+
+    'mount();'+
+    'var observer=new MutationObserver(function(){'+
+      'var primary=document.querySelector(".tmh-footer-main");'+
+      'var act=document.getElementById("actPrintBtnV5");'+
+      'if(!primary||!act||act.parentNode!==primary||primary.children.length!==4)mount();'+
+    '});'+
+    'observer.observe(footer,{childList:true,subtree:true});'+
   '})();<\/script>';
   const bodyCloseIndex=__tmhFindDocumentBodyClose(source);
   if(bodyCloseIndex!==-1)source=source.slice(0,bodyCloseIndex)+script+"</body>"+source.slice(bodyCloseIndex+"</body>".length);
