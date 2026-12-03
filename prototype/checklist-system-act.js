@@ -276,9 +276,10 @@ async function __tmhAppendActExcelSheet(book,state){
   const data=book.getWorksheet("Данные"),photos=book.getWorksheet("Фотографии");
   if(!data||!photos)throw new Error("Не найдены основные листы экспорта");
   const values=common.slice(),evidence=common.slice();
+  // Exactly one control operation in the same first operation/result slot as equipment.
   for(let i=0;i<30;i++){
-    const name=i===0?"Состояние акта":i===1?"Приложенный акт":"";
-    values.push(name,i===0?status:i===1?(hasPhoto?"Приложено":"Не приложено"):"");
+    const name=i===0?"Акт осмотра":"";
+    values.push(name,i===0?status:"");
     evidence.push(name,"");
   }
   data.addRow(values);
@@ -286,8 +287,8 @@ async function __tmhAppendActExcelSheet(book,state){
   if(hasPhoto){
     const extension=photo.startsWith("data:image/png")?"png":"jpeg";
     const imageId=book.addImage({base64:photo.slice(photo.indexOf(",")+1),extension});
-    // Second operation's photo column (zero-based index 16).
-    photos.addImage(imageId,{tl:{col:16,row:photoRow.number-1},ext:{width:120,height:120}});
+    // First operation's photo cell (zero-based column 14).
+    photos.addImage(imageId,{tl:{col:14,row:photoRow.number-1},ext:{width:120,height:120}});
     photoRow.height=100;
   }
 
