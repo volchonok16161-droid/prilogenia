@@ -54,7 +54,12 @@ function __tmhSystemActRefresh(){
   const stats=computeStats(),act=__tmhActAssessment(__tmhActOriginalStats());
   const canAttach=__tmhActPrepared()&&__tmhActTechnicalReady();
   const select=panel.querySelector("#tmhSystemActStatus");
-  if(select&&select.value!==act.status)select.value=act.status;
+  if(select){
+    const prepared=__tmhActPrepared();
+    select.disabled=!prepared;
+    select.title=prepared?"":"Сначала сформируйте акт";
+    if(select.value!==act.status)select.value=act.status;
+  }
   const evidence=panel.querySelector("#tmhSystemActPhotoBlock");
   if(evidence)evidence.hidden=!["none","nevs","both"].includes(act.status);
   const preview=panel.querySelector("#tmhSystemActPhotoPreview");
@@ -105,6 +110,10 @@ function __tmhSystemActMount(){
   const select=panel.querySelector("#tmhSystemActStatus");
   const file=panel.querySelector("#tmhSystemActFile");
   select.addEventListener("change",function(){
+    if(!__tmhActPrepared()){
+      __tmhSystemActRefresh();
+      return;
+    }
     STATE.__tmhWorkflow=STATE.__tmhWorkflow||{};
     const previous=STATE.__tmhWorkflow.systemAct||{};
     const key=__tmhActLocomotiveKey();
@@ -174,7 +183,7 @@ export const SYSTEM_ACT_HTML = `
     <strong>📄 Акт осмотра</strong>
   </div>
   <label for="tmhSystemActStatus">Состояние акта</label>
-  <select id="tmhSystemActStatus" aria-required="true">
+  <select id="tmhSystemActStatus" aria-required="true" disabled title="Сначала сформируйте акт">
     <option value="">Выберите состояние</option>
     <option value="none">Без несоответствий</option>
     <option value="nevs">Акт подписан представителем НЭВЗ</option>
@@ -195,7 +204,7 @@ export const SYSTEM_ACT_CSS = `
 
 #tmhSystemActPanel label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}
 #tmhSystemActStatus{display:block;width:100%;border:1px solid #b9d1e4;border-radius:9px;padding:12px;font:inherit;background:var(--card,#fff);color:var(--ink,#1d354a)}
-#tmhSystemActPhotoBlock{margin-top:9px;padding:8px;border:1px solid #d5e5f1;border-radius:9px;background:var(--panel,#f7fbfe)}.tmh-system-act-photo-row{display:flex;align-items:center;gap:8px}#tmhSystemActPhotoButton{min-height:42px;font-weight:650;border-width:2px!important}#tmhSystemActPhotoButton.tmh-act-photo-required{border-color:#d94b43!important;background:#fff0ee!important;color:#a82925!important;box-shadow:0 0 0 2px rgba(217,75,67,.12);animation:tmh-act-attach-pulse 1.35s ease-in-out infinite}@keyframes tmh-act-attach-pulse{0%,100%{background:#fff0ee;box-shadow:0 0 0 1px rgba(217,75,67,.15)}50%{background:#ffd4d0;box-shadow:0 0 0 5px rgba(217,75,67,.23)}}@media(prefers-reduced-motion:reduce){#tmhSystemActPhotoButton.tmh-act-photo-required{animation:none}}#tmhSystemActPhotoButton.tmh-act-photo-saved{border-color:#258c5e!important;background:#e7f7ef!important;color:#17683f!important}
+#tmhSystemActStatus:disabled{opacity:.55;cursor:not-allowed;background:#eef2f6}#tmhSystemActPhotoBlock{margin-top:9px;padding:8px;border:1px solid #d5e5f1;border-radius:9px;background:var(--panel,#f7fbfe)}.tmh-system-act-photo-row{display:flex;align-items:center;gap:8px}#tmhSystemActPhotoButton{min-height:42px;font-weight:650;border-width:2px!important}#tmhSystemActPhotoButton.tmh-act-photo-required{border-color:#d94b43!important;background:#fff0ee!important;color:#a82925!important;box-shadow:0 0 0 2px rgba(217,75,67,.12);animation:tmh-act-attach-pulse 1.35s ease-in-out infinite}@keyframes tmh-act-attach-pulse{0%,100%{background:#fff0ee;box-shadow:0 0 0 1px rgba(217,75,67,.15)}50%{background:#ffd4d0;box-shadow:0 0 0 5px rgba(217,75,67,.23)}}@media(prefers-reduced-motion:reduce){#tmhSystemActPhotoButton.tmh-act-photo-required{animation:none}}#tmhSystemActPhotoButton.tmh-act-photo-saved{border-color:#258c5e!important;background:#e7f7ef!important;color:#17683f!important}
 #tmhSystemActPhotoBlock[hidden],#tmhSystemActPhotoPreview[hidden]{display:none}
 #tmhSystemActPhotoPreview{display:block;max-height:230px;max-width:100%;object-fit:contain;margin:10px 0;border-radius:8px}
 #tmhSystemActHint{font-size:12px;color:#186844;margin:7px 0 0}
