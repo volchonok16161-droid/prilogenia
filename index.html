@@ -7250,7 +7250,7 @@ function apply(doc){
   row.appendChild(tag);head.insertAdjacentElement('afterend',row);
   var btns=Array.from(card.querySelectorAll('button,label'));
   var photo=btns.find(function(x){return /Приложить фото подписанного акта|Сделать фото/.test(normalized(x));});
-  if(photo){photo.classList.add('act-compact-camera');photo.textContent='Сделать фото';photo.setAttribute('aria-label','Сделать фото подписанного акта');}
+  if(photo){photo.classList.add('act-compact-camera');if(photo.tagName==='BUTTON'&&!photo.querySelector('input'))photo.textContent='Сделать фото';else {var textNode=Array.from(photo.childNodes).find(function(n){return n.nodeType===3&&/Приложить фото|Сделать фото/.test(n.nodeValue||'')});if(textNode)textNode.nodeValue=' Сделать фото';}photo.setAttribute('aria-label','Сделать фото подписанного акта');}
   // Keep the existing photo field and validation untouched.
   var footer=Array.from(doc.querySelectorAll('button')).find(function(x){
     return normalized(x).replace(/[📄✍️]/g,'').trim()==='Акт'&&!card.contains(x);
