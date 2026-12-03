@@ -17,6 +17,10 @@ function overview(row:Record<string,unknown>,person:Record<string,unknown>){
  const pct=Number.isFinite(percent)?Math.max(0,Math.min(100,Math.floor(percent))):null;
  const exported=string(excel.requestedAt)||string(localExcel.requestedAt);
  const activeSeconds=finite(timing.activeSeconds)??finite(localTiming.activeSeconds);
+ const act=object(localWorkflow.systemAct),declared=string(act.status,20);
+ const locomotiveKey=string(act.locomotiveKey,100);
+ const actStatus=locomotiveKey===[string(general.type,50),string(general.number,30)].join("|") &&
+   ["none","nevs","both"].includes(declared)?declared:null;
  const name=string(person.display_name,100);
  const center=/карасук/i.test(name)?"Карасук":/тимашев/i.test(name)?"Тимашевск":"Не определён";
  return {id:row.id,ownerId:row.owner_id,ownerName:name,center,
@@ -24,7 +28,7 @@ function overview(row:Record<string,unknown>,person:Record<string,unknown>){
    series:string(general.type,50),number:string(general.number,30),
    repair:string(general.repair,80),inspectionDate:string(general.date,30),
    updatedAt:row.updated_at,createdAt:row.created_at,revision:row.revision,
-   percent:pct,exportedAt:exported||null,
+   percent:pct,actStatus,exportedAt:exported||null,
    durationSeconds:activeSeconds===null?null:Math.max(0,Math.floor(activeSeconds)),
    startedAt:string(timing.startedAt??localTiming.startedAt,40)||null,
    complete:pct===100&&!!exported};
