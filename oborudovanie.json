@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated": "2026-12-03T08:49:24.573Z",
+  "updated": "2026-12-03T08:52:25.438Z",
   "equipment": [
     {
       "id": "c_mvs318ku",
@@ -418,9 +418,7 @@
     {
       "id": "c_mx748yv4",
       "title": "АКБ и ШП-21",
-      "checklists": [
-        "complex"
-      ],
+      "checklists": [],
       "layout": {
         "scope": "all",
         "blocks": [
@@ -483,9 +481,7 @@
     {
       "id": "c_mx74bd4n",
       "title": "Осмотр журнала ТУ-152",
-      "checklists": [
-        "complex"
-      ],
+      "checklists": [],
       "layout": {
         "scope": "all",
         "blocks": [],
@@ -513,9 +509,7 @@
     {
       "id": "c_mx75122j",
       "title": "Осмотр шкафа питания ШП-21",
-      "checklists": [
-        "complex"
-      ],
+      "checklists": [],
       "layout": {
         "scope": "all",
         "blocks": [],
