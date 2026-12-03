@@ -20954,58 +20954,5 @@ html[data-theme="dark"] #xlTable tr.err td{background:#3a1d1a}html[data-theme="d
 })();
 </script>
 
-<!-- Compact act controls: presentation-only, existing form persistence remains authoritative. -->
-<style id="compact-act-v1-style">
-.act-compact-v1{border:2px solid #bdd5e7!important;border-radius:16px!important;padding:14px!important;margin-block:12px!important;background:#fff!important}
-.act-compact-v1 .act-compact-title{display:flex;gap:8px;align-items:center;justify-content:space-between}
-.act-compact-v1 .act-compact-marker{display:inline-flex;font-size:12px;font-weight:700;color:#0a5eb0;background:#e8f3fb;padding:5px 9px;border-radius:9px}
-.act-compact-v1 select{max-width:100%;min-height:44px!important}
-.act-compact-v1 .act-compact-camera{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:43px!important;border-radius:10px!important;font-weight:650!important}
-.act-compact-v1 .act-compact-camera::before{content:"📷";font-size:17px}
-.act-compact-v1 .act-compact-hint{font-size:12px;color:#996223;margin-top:5px}
-.act-compact-v1 :is(p,small){line-height:1.35}
-@media(max-width:600px){.act-compact-v1{padding:12px!important}.act-compact-v1 .act-compact-camera{width:100%;box-sizing:border-box}}
-</style>
-<script id="compact-act-v1-script">
-(function(){
-'use strict';
-var busy=false;
-function normalized(el){return (el&&el.textContent||'').replace(/\s+/g,' ').trim();}
-function apply(doc){
- if(!doc||!doc.body)return;
- var headings=doc.querySelectorAll('h1,h2,h3,h4,h5,h6,strong,b');
- for(var i=0;i<headings.length;i++){
-  var head=headings[i];if(normalized(head)!=='Акт несоответствий')continue;
-  var card=head.parentElement;
-  while(card&&card!==doc.body&&!card.querySelector('select'))card=card.parentElement;
-  if(!card||card===doc.body||card.classList.contains('act-compact-v1'))continue;
-  // Only process the dedicated act operation, never other equipment cards.
-  if(!/Состояние акта/.test(normalized(card)))continue;
-  card.classList.add('act-compact-v1');
-  var row=doc.createElement('div');row.className='act-compact-title';
-  var tag=doc.createElement('span');tag.className='act-compact-marker';tag.textContent='📄 Обязательный пункт';
-  row.appendChild(tag);head.insertAdjacentElement('afterend',row);
-  var btns=Array.from(card.querySelectorAll('button,label'));
-  var photo=btns.find(function(x){return /Приложить фото подписанного акта|Сделать фото/.test(normalized(x));});
-  if(photo){photo.classList.add('act-compact-camera');if(photo.tagName==='BUTTON'&&!photo.querySelector('input'))photo.textContent='Сделать фото';else {var textNode=Array.from(photo.childNodes).find(function(n){return n.nodeType===3&&/Приложить фото|Сделать фото/.test(n.nodeValue||'')});if(textNode)textNode.nodeValue=' Сделать фото';}photo.setAttribute('aria-label','Сделать фото подписанного акта');}
-  // Keep the existing photo field and validation untouched.
-  var footer=Array.from(doc.querySelectorAll('button')).find(function(x){
-    return normalized(x).replace(/[📄✍️]/g,'').trim()==='Акт'&&!card.contains(x);
-  });
-  var inline=Array.from(card.querySelectorAll('button')).some(function(x){return /Сформировать акт на подпись/.test(normalized(x));});
-  if(footer&&inline){footer.style.display='none';footer.setAttribute('data-act-duplicate-hidden','true');}
- }
-}
-function install(doc){
- if(!doc||!doc.body||doc.__compactActInstalled)return;
- doc.__compactActInstalled=true;
- var scan=function(){if(busy)return;busy=true;try{apply(doc)}finally{busy=false}};
- scan();
- new MutationObserver(scan).observe(doc.body,{childList:true,subtree:true});
-}
-function start(){install(document);Array.from(document.querySelectorAll('iframe')).forEach(function(f){try{install(f.contentDocument)}catch(e){}})}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
-})();
-</script>
 </body>
 </html>
