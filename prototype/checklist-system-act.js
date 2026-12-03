@@ -29,7 +29,8 @@ computeStats=function(){
   // selected equipment/sections. Never double-count the attached photo.
   const totalFields=(Number(s.totalFields)||0)+1;
   const filledTotal=(Number(s.filledTotal)||0)+(act.valid?1:0);
-  const percent=totalFields?Math.floor(100*filledTotal/totalFields):0;
+  const percent=s.scopeNotSelected||Number(s.totalInstances)<1?0:
+    (totalFields?Math.floor(100*filledTotal/totalFields):0);
   return Object.assign({},s,{totalFields,filledTotal,percent,
     technicalPercent:s.percent,systemActValid:act.valid,systemActStatus:act.status});
 };
@@ -84,7 +85,7 @@ function __tmhSystemActMount(){
     const key=__tmhActLocomotiveKey();
     // Never carry a signed act photo from another locomotive or from a
     // partially signed declaration into a fully signed declaration.
-    if(previous.locomotiveKey!==key||
+    if(this.value==="none"||previous.locomotiveKey!==key||
        (previous.status!==this.value &&
         ((previous.status==="nevs"&&this.value==="both")||
          (previous.status==="both"&&this.value==="nevs")))){
