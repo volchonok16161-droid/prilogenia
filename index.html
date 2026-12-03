@@ -7233,7 +7233,7 @@ html[data-theme="dark"] #xlTable tr.err td{background:#3a1d1a}html[data-theme="d
 (function(){
 'use strict';
 var busy=false;
-function normalized(el){return (el&&el.textContent||'').replace(/\\s+/g,' ').trim();}
+function normalized(el){return (el&&el.textContent||'').replace(/\s+/g,' ').trim();}
 function apply(doc){
  if(!doc||!doc.body)return;
  var headings=doc.querySelectorAll('h1,h2,h3,h4,h5,h6,strong,b');
