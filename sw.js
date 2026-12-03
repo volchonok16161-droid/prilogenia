@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v232-employee-no-activity';
+const CACHE_VERSION = 'checklist-cache-v233-mandatory-system-act';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -53,6 +53,7 @@ const APP_SHELL = [
   './prototype/checklist-acts.js',
   './prototype/checklist-act-status.js',
   './prototype/checklist-act-ready.js',
+  './prototype/checklist-system-act.js',
   './prototype/checklist-act-in-checklist.js',
   './prototype/checklist-act-excel-status.js',
   './prototype/checklist-runtime-v191.js',
