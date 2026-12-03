@@ -13,13 +13,27 @@ function __tmhActSelection(){
   const item=(STATE.__tmhWorkflow&&STATE.__tmhWorkflow.systemAct)||{};
   return item.locomotiveKey===__tmhActLocomotiveKey()?item:{};
 }
+function __tmhActPrepared(){
+  const item=(STATE.__tmhWorkflow&&STATE.__tmhWorkflow.act)||{};
+  return !!item.preparedAt&&item.locomotiveKey===__tmhActLocomotiveKey();
+}
+function __tmhActTechnicalReady(){
+  const stats=__tmhActOriginalStats();
+  if(Number(stats.percent)!==100||Number(stats.totalInstances)<1)return false;
+  // The field completion counter does not include required photographs.
+  // Reuse the native missing-answer/photo locator to catch those as well.
+  if(typeof findFirstUnfilled==="function"){
+    try{if(findFirstUnfilled())return false;}catch(e){return false;}
+  }
+  return true;
+}
 function __tmhActAssessment(technical){
   const selection=__tmhActSelection(),status=selection.status||"";
   const evidence=__tmhActRecord().act_photo;
   const hasPhoto=typeof evidence==="string"&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(evidence);
   const deviations=Number(technical.badInstances)||0;
   const valid=status==="none"?deviations===0:
-    (status==="nevs"||status==="both")&&hasPhoto;
+    (status==="nevs"||status==="both")&&hasPhoto&&__tmhActPrepared();
   return {status,hasPhoto,deviations,valid,technicalPercent:technical.percent};
 }
 computeStats=function(){
@@ -38,6 +52,7 @@ function __tmhSystemActRefresh(){
   const panel=document.getElementById("tmhSystemActPanel");
   if(!panel||typeof STATE==="undefined")return;
   const stats=computeStats(),act=__tmhActAssessment(__tmhActOriginalStats());
+  const canAttach=__tmhActPrepared()&&__tmhActTechnicalReady();
   const select=panel.querySelector("#tmhSystemActStatus");
   if(select&&select.value!==act.status)select.value=act.status;
   const evidence=panel.querySelector("#tmhSystemActPhotoBlock");
@@ -52,13 +67,19 @@ function __tmhSystemActRefresh(){
   const badge=panel.querySelector("#tmhSystemActBadge");
   if(badge){badge.textContent=act.valid?"✓ Заполнено":"Не заполнено";badge.classList.toggle("tmh-act-done",act.valid);}
   const photoButton=panel.querySelector("#tmhSystemActPhotoButton");
-  if(photoButton)photoButton.textContent=act.hasPhoto?"📷 Заменить фото":"📷 Сделать фото";
+  if(photoButton){
+    photoButton.textContent=act.hasPhoto?"📷 Заменить фото":"📷 Сделать фото";
+    photoButton.disabled=!canAttach;
+    photoButton.title=canAttach?"Фото подписанного акта":"Сначала завершите осмотр и сформируйте акт";
+  }
   const status=panel.querySelector("#tmhSystemActHint");
   if(status){
-    status.textContent=act.valid?"Операция заполнена":
+    status.textContent=act.valid?"":
       act.status==="none"&&act.deviations>0?"В чек-листе есть NOK — вариант «Акт не требуется» недопустим.":
-      (act.status==="nevs"||act.status==="both")&&!act.hasPhoto?"Приложите фотографию подписанного акта":
-      "Выберите состояние акта";
+      (act.status==="nevs"||act.status==="both")&&!__tmhActPrepared()?"Сначала сформируйте акт": 
+      (act.status==="nevs"||act.status==="both")&&!__tmhActTechnicalReady()?"Завершите операции и фото":
+      (act.status==="nevs"||act.status==="both")&&!act.hasPhoto?"Требуется фото акта":
+      "";
     status.classList.toggle("tmh-act-error",!act.valid);
   }
   const exportButton=document.getElementById("btnExport");
@@ -94,11 +115,22 @@ function __tmhSystemActMount(){
     __tmhSystemActSave();
   });
   const button=panel.querySelector("#tmhSystemActPhotoButton");
-  button.addEventListener("click",()=>file.click());
+  button.addEventListener("click",()=>{
+    if(!__tmhActPrepared()||!__tmhActTechnicalReady()){
+      const hint=panel.querySelector("#tmhSystemActHint");
+      if(hint)hint.textContent="Сначала завершите осмотр и сформируйте акт";
+      return;
+    }
+    file.click();
+  });
   file.addEventListener("change",async function(){
     const selected=file.files&&file.files[0];file.value="";
     if(!selected)return;
     const hint=panel.querySelector("#tmhSystemActHint");
+    if(!__tmhActPrepared()||!__tmhActTechnicalReady()){
+      hint.textContent="Сначала завершите осмотр и сформируйте акт";
+      return;
+    }
     if(!/^image\/(?:jpeg|png|webp)$/.test(selected.type)||selected.size>20*1024*1024){
       hint.textContent="Выберите JPG, PNG или WebP до 20 МБ";return;
     }
@@ -119,7 +151,8 @@ function __tmhSystemActMount(){
         reader.readAsDataURL(selected);
       });
       if(data.length>3*1024*1024)throw new Error("Слишком большой файл после сжатия");
-      if(!__tmhActSelection().status)throw new Error("Сначала выберите состояние акта для текущего электровоза");
+      if(!["nevs","both"].includes(__tmhActSelection().status))throw new Error("Выберите вариант подписания акта"); 
+      if(!__tmhActPrepared()||!__tmhActTechnicalReady())throw new Error("Сначала завершите осмотр и сформируйте акт");
       __tmhActRecord().act_photo=data;
       __tmhSystemActSave();
     }catch(error){hint.textContent=String(error.message||error)}
@@ -139,7 +172,7 @@ export const SYSTEM_ACT_HTML = `
 <section class="tmh-system-act" id="tmhSystemActPanel" aria-label="Обязательная операция: акт несоответствий">
   <div class="tmh-system-act-heading">
     <strong>📄 Акт несоответствий</strong>
-    <span class="tmh-act-mandatory">Обязательная операция · весь локомотив</span>
+    <span class="tmh-act-mandatory">Обязательно</span>
     <span id="tmhSystemActBadge" aria-live="polite">Не заполнено</span>
   </div>
   <label for="tmhSystemActStatus">Состояние акта</label>
@@ -153,9 +186,8 @@ export const SYSTEM_ACT_HTML = `
     <div class="tmh-system-act-photo-row"><button class="btn" type="button" id="tmhSystemActPhotoButton">📷 Сделать фото</button><span id="tmhSystemActPhotoCount" aria-live="polite">0 фото</span></div>
     <input id="tmhSystemActFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
     <img id="tmhSystemActPhotoPreview" alt="Фотография приложенного акта" hidden>
-    <small>Фото обязательно при подписании акта.</small>
   </div>
-  <p id="tmhSystemActHint" role="status">Выберите состояние акта</p>
+  <p id="tmhSystemActHint" role="status"></p>
 </section>`;
 
 export const SYSTEM_ACT_CSS = `
