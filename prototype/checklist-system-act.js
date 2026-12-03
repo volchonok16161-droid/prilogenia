@@ -97,6 +97,16 @@ function __tmhSystemActMount(){
   const panel=document.getElementById("tmhSystemActPanel");
   if(!panel||panel.dataset.initialized==="yes")return;
   panel.dataset.initialized="yes";
+  // Guard every checklist mode, including those without the legacy act-ready indicator.
+  document.addEventListener("click",function(event){
+    const target=event.target&&event.target.closest&&event.target.closest("#actPrintBtnV5");
+    if(!target)return;
+    if(!__tmhActTechnicalReady()){
+      event.preventDefault();event.stopImmediatePropagation();
+      if(typeof showToast==="function")showToast("Завершите все операции и обязательные фото");
+      else alert("Завершите все операции и обязательные фото");
+    }
+  },true);
   const select=panel.querySelector("#tmhSystemActStatus");
   const file=panel.querySelector("#tmhSystemActFile");
   select.addEventListener("change",function(){
