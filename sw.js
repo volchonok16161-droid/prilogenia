@@ -252,7 +252,7 @@ const CABINET_OFFLINE_FILES = [
 ];
 const REQUIRED_APP_SHELL = [...new Set([
   './', './index.html', './prototype/checklist/index.html',
-  './prototype/checklist-runtime-v191.js', './prototype/checklist-photo-archive.js',
+  './prototype/checklist-runtime-v191.js', './prototype/checklist-system-act.js', './prototype/checklist-photo-archive.js',
   './prototype/checklist-connection-status.js', './prototype/checklist-risk-assistant.js',
   './prototype/checklist-risk-navigation.js', ...CABINET_OFFLINE_FILES, ...RISK_OFFLINE_FILES
 ])];
