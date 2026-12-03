@@ -62,24 +62,19 @@ function __tmhSystemActRefresh(){
     if(act.hasPhoto){preview.src=__tmhActRecord().act_photo;preview.hidden=false;}
     else{preview.hidden=true;preview.removeAttribute("src");}
   }
-  const counter=panel.querySelector("#tmhSystemActPhotoCount");
-  if(counter){counter.textContent=act.hasPhoto?"✓ Фото 1/1":"Фото 0/1";counter.classList.toggle("tmh-act-photo-ready",act.hasPhoto);}
-  const badge=panel.querySelector("#tmhSystemActBadge");
-  if(badge){badge.textContent=act.valid?"✓ Заполнено":"Не заполнено";badge.classList.toggle("tmh-act-done",act.valid);}
   const photoButton=panel.querySelector("#tmhSystemActPhotoButton");
   if(photoButton){
     photoButton.textContent=act.hasPhoto?"📷 Заменить фото":"📷 Сделать фото";
+    photoButton.classList.toggle("tmh-act-photo-required",!act.hasPhoto);
+    photoButton.classList.toggle("tmh-act-photo-saved",act.hasPhoto);
+    photoButton.setAttribute("aria-label",act.hasPhoto?"Фото акта прикреплено. Заменить фото":"Сделать обязательное фото подписанного акта");
     photoButton.disabled=!canAttach;
     photoButton.title=canAttach?"Фото подписанного акта":"Сначала завершите осмотр и сформируйте акт";
   }
   const status=panel.querySelector("#tmhSystemActHint");
   if(status){
-    status.textContent=act.valid?"":
-      act.status==="none"&&act.deviations>0?"В чек-листе есть NOK — вариант «Акт не требуется» недопустим.":
-      (act.status==="nevs"||act.status==="both")&&!__tmhActPrepared()?"Сначала сформируйте акт": 
-      (act.status==="nevs"||act.status==="both")&&!__tmhActTechnicalReady()?"Завершите операции и фото":
-      (act.status==="nevs"||act.status==="both")&&!act.hasPhoto?"Требуется фото акта":
-      "";
+    status.textContent=act.status==="none"&&act.deviations>0?
+      "При наличии NOK требуется акт":"";
     status.classList.toggle("tmh-act-error",!act.valid);
   }
   const exportButton=document.getElementById("btnExport");
@@ -127,8 +122,7 @@ function __tmhSystemActMount(){
   const button=panel.querySelector("#tmhSystemActPhotoButton");
   button.addEventListener("click",()=>{
     if(!__tmhActPrepared()||!__tmhActTechnicalReady()){
-      const hint=panel.querySelector("#tmhSystemActHint");
-      if(hint)hint.textContent="Сначала завершите осмотр и сформируйте акт";
+      if(typeof showToast==="function")showToast("Завершите осмотр и сформируйте акт");
       return;
     }
     file.click();
@@ -182,8 +176,6 @@ export const SYSTEM_ACT_HTML = `
 <section class="tmh-system-act" id="tmhSystemActPanel" aria-label="Обязательная операция: акт несоответствий">
   <div class="tmh-system-act-heading">
     <strong>📄 Акт несоответствий</strong>
-    <span class="tmh-act-mandatory">Обязательно</span>
-    <span id="tmhSystemActBadge" aria-live="polite">Не заполнено</span>
   </div>
   <label for="tmhSystemActStatus">Состояние акта</label>
   <select id="tmhSystemActStatus" aria-required="true">
@@ -193,7 +185,7 @@ export const SYSTEM_ACT_HTML = `
     <option value="both">Акт подписан обеими сторонами</option>
   </select>
   <div id="tmhSystemActPhotoBlock" hidden>
-    <div class="tmh-system-act-photo-row"><button class="btn" type="button" id="tmhSystemActPhotoButton">📷 Сделать фото</button><span id="tmhSystemActPhotoCount" aria-live="polite">Фото 0/1</span></div>
+    <div class="tmh-system-act-photo-row"><button class="btn tmh-act-photo-required" type="button" id="tmhSystemActPhotoButton">📷 Сделать фото</button></div>
     <input id="tmhSystemActFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
     <img id="tmhSystemActPhotoPreview" alt="Фотография приложенного акта" hidden>
   </div>
@@ -204,10 +196,10 @@ export const SYSTEM_ACT_CSS = `
 #tmhSystemActPanel{border:1px solid #aac7df;border-left:4px solid #0a5eb0;border-radius:14px;background:var(--card,#fff);padding:12px;margin:10px auto;max-width:1040px;color:var(--ink,#1d354a)}
 .tmh-system-act-heading{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:9px}
 .tmh-system-act-heading strong{font-size:17px}
-.tmh-system-act-heading .tmh-act-mandatory{font-size:11px;color:#0a5eb0;background:#e8f3fb;padding:3px 6px;border-radius:6px}.tmh-system-act-heading #tmhSystemActBadge{font-size:11px;color:#9e5319;background:#fff2dc;border-radius:6px;padding:3px 6px;margin-left:auto}.tmh-system-act-heading #tmhSystemActBadge.tmh-act-done{color:#17683f;background:#e5f6ea}#tmhSystemActPhotoBlock small{color:var(--muted,#60768a);font-size:11px}
+
 #tmhSystemActPanel label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}
 #tmhSystemActStatus{display:block;width:100%;border:1px solid #b9d1e4;border-radius:9px;padding:12px;font:inherit;background:var(--card,#fff);color:var(--ink,#1d354a)}
-#tmhSystemActPhotoBlock{margin-top:9px;padding:9px;border:1px solid #d5e5f1;border-radius:9px;background:var(--panel,#f7fbfe)}.tmh-system-act-photo-row{display:flex;align-items:center;gap:10px;justify-content:space-between}#tmhSystemActPhotoButton{min-height:42px;font-weight:650}#tmhSystemActPhotoCount{font-size:12px;white-space:nowrap;color:#a3481c}#tmhSystemActPhotoCount.tmh-act-photo-ready{color:#17683f;font-weight:700}
+#tmhSystemActPhotoBlock{margin-top:9px;padding:8px;border:1px solid #d5e5f1;border-radius:9px;background:var(--panel,#f7fbfe)}.tmh-system-act-photo-row{display:flex;align-items:center;gap:8px}#tmhSystemActPhotoButton{min-height:42px;font-weight:650;border-width:2px!important}#tmhSystemActPhotoButton.tmh-act-photo-required{border-color:#d94b43!important;background:#fff0ee!important;color:#a82925!important;box-shadow:0 0 0 2px rgba(217,75,67,.12)}#tmhSystemActPhotoButton.tmh-act-photo-saved{border-color:#258c5e!important;background:#e7f7ef!important;color:#17683f!important}
 #tmhSystemActPhotoBlock[hidden],#tmhSystemActPhotoPreview[hidden]{display:none}
 #tmhSystemActPhotoPreview{display:block;max-height:230px;max-width:100%;object-fit:contain;margin:10px 0;border-radius:8px}
 #tmhSystemActHint{font-size:12px;color:#186844;margin:7px 0 0}
