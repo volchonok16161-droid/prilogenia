@@ -1,0 +1,222 @@
+// Mandatory locomotive-wide document operation. Injected into every worker
+// checklist at runtime, including all future custom templates/modes.
+export const SYSTEM_ACT_BOOT = String.raw\`
+const __tmhActOriginalStats=computeStats;
+function __tmhActRecord(){
+  STATE.values=STATE.values||{};
+  return STATE.values.__tmh_locomotive_act||(STATE.values.__tmh_locomotive_act={});
+}
+function __tmhActSelection(){
+  return (STATE.__tmhWorkflow&&STATE.__tmhWorkflow.systemAct)||{};
+}
+function __tmhActAssessment(technical){
+  const selection=__tmhActSelection(),status=selection.status||"";
+  const evidence=__tmhActRecord().act_photo;
+  const hasPhoto=typeof evidence==="string"&&/^data:image\\/(?:jpeg|png|webp);base64,/i.test(evidence);
+  const deviations=Number(technical.badInstances)||0;
+  const valid=status==="none"?deviations===0:
+    (status==="nevs"||status==="both")&&hasPhoto;
+  return {status,hasPhoto,deviations,valid,technicalPercent:technical.percent};
+}
+computeStats=function(){
+  const s=__tmhActOriginalStats();
+  const act=__tmhActAssessment(s);
+  // One mandatory answer covering the entire locomotive, independent of
+  // selected equipment/sections. Never double-count the attached photo.
+  const totalFields=(Number(s.totalFields)||0)+1;
+  const filledTotal=(Number(s.filledTotal)||0)+(act.valid?1:0);
+  const percent=totalFields?Math.floor(100*filledTotal/totalFields):0;
+  return Object.assign({},s,{totalFields,filledTotal,percent,
+    technicalPercent:s.percent,systemActValid:act.valid,systemActStatus:act.status});
+};
+function __tmhSystemActRefresh(){
+  const panel=document.getElementById("tmhSystemActPanel");
+  if(!panel||typeof STATE==="undefined")return;
+  const stats=computeStats(),act=__tmhActAssessment(__tmhActOriginalStats());
+  const select=panel.querySelector("#tmhSystemActStatus");
+  if(select&&select.value!==act.status)select.value=act.status;
+  const evidence=panel.querySelector("#tmhSystemActPhotoBlock");
+  if(evidence)evidence.hidden=act.status!=="nevs"&&act.status!=="both";
+  const preview=panel.querySelector("#tmhSystemActPhotoPreview");
+  if(preview){
+    if(act.hasPhoto){preview.src=__tmhActRecord().act_photo;preview.hidden=false;}
+    else{preview.hidden=true;preview.removeAttribute("src");}
+  }
+  const status=panel.querySelector("#tmhSystemActHint");
+  if(status){
+    status.textContent=act.valid?"Операция заполнена":
+      act.status==="none"&&act.deviations>0?"В чек-листе есть NOK — вариант «Акт не требуется» недопустим.":
+      (act.status==="nevs"||act.status==="both")&&!act.hasPhoto?"Приложите фотографию подписанного акта":
+      "Выберите состояние акта";
+    status.classList.toggle("tmh-act-error",!act.valid);
+  }
+  const generate=panel.querySelector("#tmhSystemActGenerate");
+  if(generate){
+    const original=document.getElementById("actPrintBtnV5");
+    generate.hidden=!original;
+    generate.disabled=!!original&&stats.technicalPercent!==100;
+    generate.title=stats.technicalPercent===100?"Сформировать акт в Word":"Сначала завершите технические операции";
+  }
+  const exportButton=document.getElementById("btnExport");
+  if(exportButton&&!act.valid){
+    exportButton.disabled=true;
+    exportButton.title="Заполните обязательную операцию «Акт несоответствий»";
+  }
+}
+function __tmhSystemActSave(){
+  try{saveState(true);}catch(e){console.warn("Не удалось сохранить статус акта",e)}
+  if(typeof updateStats==="function")updateStats();
+  __tmhSystemActRefresh();
+}
+function __tmhSystemActMount(){
+  const panel=document.getElementById("tmhSystemActPanel");
+  if(!panel||panel.dataset.initialized==="yes")return;
+  panel.dataset.initialized="yes";
+  const select=panel.querySelector("#tmhSystemActStatus");
+  const file=panel.querySelector("#tmhSystemActFile");
+  select.addEventListener("change",function(){
+    STATE.__tmhWorkflow=STATE.__tmhWorkflow||{};
+    const previous=STATE.__tmhWorkflow.systemAct||{};
+    // A partially signed file must not automatically count as evidence for
+    // the fully signed declaration after the selection changes.
+    if(previous.status!==this.value &&
+       ((previous.status==="nevs"&&this.value==="both")||
+        (previous.status==="both"&&this.value==="nevs"))){
+      __tmhActRecord().act_photo="";
+    }
+    STATE.__tmhWorkflow.systemAct={status:this.value,updatedAt:new Date().toISOString()};
+    __tmhSystemActSave();
+  });
+  const button=panel.querySelector("#tmhSystemActPhotoButton");
+  button.addEventListener("click",()=>file.click());
+  file.addEventListener("change",async function(){
+    const selected=file.files&&file.files[0];file.value="";
+    if(!selected)return;
+    const hint=panel.querySelector("#tmhSystemActHint");
+    if(!/^image\\/(?:jpeg|png|webp)$/.test(selected.type)||selected.size>20*1024*1024){
+      hint.textContent="Выберите JPG, PNG или WebP до 20 МБ";return;
+    }
+    try{
+      const data=await new Promise((resolve,reject)=>{
+        const img=new Image(),reader=new FileReader();
+        reader.onerror=()=>reject(new Error("Не удалось прочитать фотографию"));
+        reader.onload=()=>{img.onload=()=>{
+          try{
+            const scale=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+            const canvas=document.createElement("canvas");
+            canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+            canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+            canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+            resolve(canvas.toDataURL("image/jpeg",.76));
+          }catch(e){reject(e)}
+        };img.onerror=()=>reject(new Error("Фотография повреждена"));img.src=reader.result};
+        reader.readAsDataURL(selected);
+      });
+      if(data.length>3*1024*1024)throw new Error("Слишком большой файл после сжатия");
+      __tmhActRecord().act_photo=data;
+      __tmhSystemActSave();
+    }catch(error){hint.textContent=String(error.message||error)}
+  });
+  const generate=panel.querySelector("#tmhSystemActGenerate");
+  generate.addEventListener("click",()=>{
+    const original=document.getElementById("actPrintBtnV5");
+    if(original)original.click();
+  });
+  const originalUpdate=updateStats;
+  updateStats=function(){originalUpdate();__tmhSystemActRefresh()};
+  // The actual state may arrive later from offline restoration.
+  __tmhSystemActRefresh();
+  window.addEventListener("tmh:checklist-restored",__tmhSystemActRefresh);
+  setTimeout(__tmhSystemActRefresh,1000);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",__tmhSystemActMount,{once:true});
+else __tmhSystemActMount();
+\`;
+
+export const SYSTEM_ACT_HTML = \`
+<section class="tmh-system-act" id="tmhSystemActPanel" aria-label="Обязательная операция: акт несоответствий">
+  <div class="tmh-system-act-heading">
+    <strong>Акт несоответствий</strong>
+    <span>Обязательная операция · весь локомотив</span>
+  </div>
+  <label for="tmhSystemActStatus">Состояние акта</label>
+  <select id="tmhSystemActStatus" aria-required="true">
+    <option value="">Выберите состояние</option>
+    <option value="none">Акт не требуется — несоответствий нет</option>
+    <option value="nevs">Акт подписан представителем НЭВЗ</option>
+    <option value="both">Акт подписан обеими сторонами</option>
+  </select>
+  <div id="tmhSystemActPhotoBlock" hidden>
+    <button class="btn" type="button" id="tmhSystemActPhotoButton">📷 Приложить фото подписанного акта</button>
+    <input id="tmhSystemActFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+    <img id="tmhSystemActPhotoPreview" alt="Фотография приложенного акта" hidden>
+    <small>Фото обязательно для обоих вариантов подписания. При изменении стороны подписания прикрепите актуальную копию.</small>
+  </div>
+  <p id="tmhSystemActHint" role="status">Выберите состояние акта</p>
+  <button class="btn" type="button" id="tmhSystemActGenerate" hidden>📄 Сформировать акт на подпись</button>
+</section>\`;
+
+export const SYSTEM_ACT_CSS = \`
+#tmhSystemActPanel{border:1px solid #aac7df;border-radius:14px;background:var(--card,#fff);padding:16px;margin:14px auto;max-width:1040px;color:var(--ink,#1d354a)}
+.tmh-system-act-heading{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.tmh-system-act-heading strong{font-size:17px}
+.tmh-system-act-heading span,#tmhSystemActPhotoBlock small{color:var(--muted,#60768a);font-size:12px}
+#tmhSystemActPanel label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}
+#tmhSystemActStatus{display:block;width:100%;border:1px solid #b9d1e4;border-radius:9px;padding:12px;font:inherit;background:var(--card,#fff);color:var(--ink,#1d354a)}
+#tmhSystemActPhotoBlock{margin-top:12px;padding:12px;border:1px dashed #9ab8d2;border-radius:10px}
+#tmhSystemActPhotoBlock[hidden],#tmhSystemActPhotoPreview[hidden]{display:none}
+#tmhSystemActPhotoPreview{display:block;max-height:230px;max-width:100%;object-fit:contain;margin:10px 0;border-radius:8px}
+#tmhSystemActHint{font-size:12px;color:#186844;margin:10px 0}
+#tmhSystemActHint.tmh-act-error{color:#a3481c}
+#tmhSystemActGenerate{margin-top:8px}
+@media(max-width:600px){#tmhSystemActPanel{margin:12px 8px;padding:13px}}
+\`;
+
+// Install before the Excel export function so a shared state/percent calculation
+// runs in all legacy modes and all future constructor-published custom modes.
+export function installSystemAct(source){
+  if(typeof source!=="string")throw new Error("Нет шаблона чек-листа");
+  if(source.includes('id="tmhSystemActPanel"'))return source;
+  const exportMarker="async function exportWithPhotos()";
+  if(source.split(exportMarker).length!==2)throw new Error("Нет точки подключения обязательной операции акта");
+  source=source.replace(exportMarker,SYSTEM_ACT_BOOT+"\\n"+exportMarker);
+  if(!source.includes('<div class="footbar">'))throw new Error("Нет области для обязательного акта");
+  source=source.replace('<div class="footbar">',SYSTEM_ACT_HTML+'\\n<div class="footbar">');
+  source=source.replace('</head>','<style id="tmhSystemActStyles">'+SYSTEM_ACT_CSS+'</style></head>');
+  // All Excel exports include a separate sheet with status and a saved act image.
+  const bookMarker="const __tmhPhotoCount=await __tmhCreatePhotoArchive(";
+  const archiveIndex=source.indexOf(bookMarker);
+  if(archiveIndex<0)throw new Error("Нет экспорта фотографий");
+  const end=source.indexOf(";",archiveIndex);
+  if(end<0)throw new Error("Не удалось найти окончание обработки фотографий");
+  const bookArg=source.slice(archiveIndex+bookMarker.length,source.indexOf(",",archiveIndex));
+  const command="await __tmhAppendActExcelSheet("+bookArg+",STATE);";
+  source=source.slice(0,end+1)+command+source.slice(end+1);
+  const helper=String.raw\`
+async function __tmhAppendActExcelSheet(book,state){
+  const sheet=book.addWorksheet("Акт несоответствий");
+  sheet.columns=[{width:24},{width:54},{width:30},{width:25}];
+  sheet.mergeCells("A1:D1");
+  sheet.getCell("A1").value="Акт несоответствий · обязательная операция";
+  sheet.getCell("A1").font={bold:true,size:15};
+  const info=state.__tmhWorkflow?.systemAct||{};
+  const variants={none:"Акт не требуется — несоответствий нет",
+    nevs:"Акт подписан представителем НЭВЗ",both:"Акт подписан обеими сторонами"};
+  const labels=[["Серия",state.general?.type||""],["Номер",state.general?.number||""],
+    ["Состояние",variants[info.status]||"Не выбрано"],
+    ["Дата выбора",info.updatedAt||""],
+    ["Фото акта",state.values?.__tmh_locomotive_act?.act_photo?"Приложено":"Не приложено"]];
+  labels.forEach((v,i)=>{sheet.getCell(i+3,1).value=v[0];sheet.getCell(i+3,1).font={bold:true};sheet.getCell(i+3,2).value=v[1]});
+  const photo=state.values?.__tmh_locomotive_act?.act_photo;
+  if(typeof photo==="string"&&/^data:image\\/(?:jpeg|png|webp);base64,/i.test(photo)){
+    const extension=photo.startsWith("data:image/png")?"png":"jpeg";
+    const imageId=book.addImage({base64:photo,extension});
+    sheet.addImage(imageId,{tl:{col:0,row:10},ext:{width:520,height:440}});
+    sheet.getRow(11).height=340;
+  }
+}
+\`;
+  const start=source.indexOf(exportMarker);
+  source=source.slice(0,start)+helper+"\\n"+source.slice(start);
+  return source;
+}
