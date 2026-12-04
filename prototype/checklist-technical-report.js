@@ -198,5 +198,6 @@ export function installTechnicalReport(source){
  const footer='<div class="footbar">';
  if(!source.includes(footer))throw new Error('Нет панели действий');
  source=source.replace(footer,footer+'\n<button class="btn" type="button" id="tmhTechnicalReportButton" hidden>📄 Акт испытаний Word</button>');
+ source=source.replace('</head>','<style>#tmhTechnicalReportButton[hidden]{display:none!important}</style></head>');
  return source;
 }
