@@ -1,7 +1,7 @@
 // Generic offline Word (.docx) technical inspection report for any
 // constructor checklist with reportType === "technical".
 // No external images, libraries, servers or hard-coded operation results.
-export const TECHNICAL_REPORT_BOOT = String.raw\`
+export const TECHNICAL_REPORT_BOOT = String.raw`
 function __tmhReportEscape(v){
  return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
@@ -188,7 +188,7 @@ function __tmhMountTechnicalReport(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',__tmhMountTechnicalReport,{once:true});
 else __tmhMountTechnicalReport();
-\`;
+`;
 export function installTechnicalReport(source){
  if(typeof source!=='string')throw new Error('Нет шаблона чек-листа');
  if(source.includes('id="tmhTechnicalReportButton"'))return source;
