@@ -550,14 +550,17 @@
         if(!key||!label){issues.push('«'+title+'», поле №'+(j+1)+': нет названия или ключа — пропущено');return;}
         if(seenKey[key]){issues.push('«'+title+'», поле «'+label+'»: повторяется ключ '+key+' — пропущено');return;}
         seenKey[key]=1;
-        var type=(f.type==='select')?'select':'text',options=[],ok=[];
+        var type=(f.type==='select'||f.type==='number')?f.type:'text',options=[],ok=[];
         if(type==='select'){
           options=(Array.isArray(f.options)?f.options:[]).map(cleanStr).filter(function(x,k,a){return x&&a.indexOf(x)===k;});
           if(!options.length){issues.push('«'+title+'», поле «'+label+'»: список без вариантов — пропущено');return;}
           ok=(Array.isArray(f.ok)?f.ok:[]).map(cleanStr).filter(function(x){return options.indexOf(x)>=0;});
         }
         var photo=(f.photo==='always'||f.photo==='never')?f.photo:'deviation';
-        fields.push({key:key,label:label,type:type,options:options,ok:ok,photo:photo,calc:f.calc!==false,hint:cleanText(f.hint),explain:cleanText(f.explain),answerColors:f.answerColors||{},answerPhotos:f.answerPhotos||{},exampleButtons:f.exampleButtons||[],notification:cleanNotification(f.notification)});
+        var numberRule=type==='number'?{unit:cleanStr(f.unit).slice(0,20),min:f.min===''||f.min==null?null:Number(f.min),max:f.max===''||f.max==null?null:Number(f.max)}:null;
+        if(numberRule&&numberRule.min!==null&&!isFinite(numberRule.min))numberRule.min=null;
+        if(numberRule&&numberRule.max!==null&&!isFinite(numberRule.max))numberRule.max=null;
+        fields.push({key:key,label:label,type:type,options:options,ok:ok,photo:photo,calc:f.calc!==false,hint:cleanText(f.hint),explain:cleanText(f.explain),unit:numberRule?numberRule.unit:'',min:numberRule?numberRule.min:null,max:numberRule?numberRule.max:null,answerColors:f.answerColors||{},answerPhotos:f.answerPhotos||{},exampleButtons:f.exampleButtons||[],notification:cleanNotification(f.notification)});
       });
       if(!fields.length){issues.push('Оборудование «'+title+'»: нет ни одного поля — пропущено');return;}
       if(fields.length>30)issues.push('Оборудование «'+title+'»: полей '+fields.length+', а в выгрузку Excel попадают только первые 30 операций — разделите узел на два');
