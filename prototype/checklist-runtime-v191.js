@@ -4,6 +4,7 @@ import "./checklist-risk-core.js";
 import { STANDALONE_PATCHES } from "./standalone-patches.js";
 import { ACT_READY_STYLE, ACT_READY_UPDATE, ACT_READY_MOUNT } from "./checklist-act-ready.js";
 import { installSystemAct } from "./checklist-system-act.js";
+import { installTechnicalReport } from "./checklist-technical-report.js";
 import { createChecklistCloudBackup } from "./supabase-cloud-backup.js";
 import { createChecklistPhotoSync } from "./supabase-cloud-photos.js";
 import { PHOTO_ARCHIVE_RUNTIME } from "./checklist-photo-archive.js";
@@ -800,6 +801,7 @@ async function main() {
   // cannot be removed by equipment selection, and participates in the
   // completion percentage and Excel export validation.
   source=installSystemAct(source);
+  source=installTechnicalReport(source);
   // Retain the already assembled native checklist template for an isolated developer preview.
   // It contains the same operation renderer and registry as the worker form.
   const nativePreviewSource = source;
