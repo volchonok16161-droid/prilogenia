@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v235-offline-runtime-dependencies';
+const CACHE_VERSION = 'checklist-cache-v236-technical-report-offline';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -55,6 +55,7 @@ const APP_SHELL = [
   './prototype/checklist-act-status.js',
   './prototype/checklist-act-ready.js',
   './prototype/checklist-system-act.js',
+  './prototype/checklist-technical-report.js',
   './prototype/checklist-act-in-checklist.js',
   './prototype/checklist-act-excel-status.js',
   './prototype/checklist-runtime-v191.js',
@@ -258,7 +259,7 @@ const REQUIRED_APP_SHELL = [...new Set([
   './prototype/embedded/hydro.js', './prototype/embedded/complex.js',
   './prototype/developer-tools-runtime.js', './prototype/tayra-notice-template.js',
   './prototype/standalone-patches.js', './prototype/checklist-act-ready.js',
-  './prototype/checklist-system-act.js', './prototype/checklist-photo-archive.js',
+  './prototype/checklist-system-act.js', './prototype/checklist-technical-report.js', './prototype/checklist-photo-archive.js',
   './prototype/checklist-connection-status.js', './prototype/checklist-risk-core.js',
   './prototype/checklist-risk-assistant.js',
   './prototype/checklist-risk-navigation.js',
