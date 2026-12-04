@@ -250,6 +250,10 @@ const CABINET_OFFLINE_FILES = [
   './prototype/offline-sync-runner.js',
   './prototype/supabase-cloud-sync.js',
   './prototype/supabase-cloud-photos.js',
+  './prototype/supabase-cloud-backup.js',
+  './prototype/supabase-cloud-restore.js',
+  './prototype/checklist-document-register.js',
+  './prototype/offline-checklist-runtime.js',
   './prototype/supabase-cloud-delete.js'
 ];
 const REQUIRED_APP_SHELL = [...new Set([
@@ -272,6 +276,56 @@ const REQUIRED_APP_SHELL = [...new Set([
 // Every required file must also be eligible for offline fetch interception.
 REQUIRED_APP_SHELL.forEach((path) => APP_SHELL_PATHS.add(new URL(path, self.location.href).pathname));
 const OPTIONAL_APP_SHELL = APP_SHELL.filter((path) => !REQUIRED_APP_SHELL.includes(path));
+
+// Refuse incomplete offline installs. Only inspect trusted, same-origin
+// static code already on the required allow-list; never cache API responses.
+// Literal import() and ES module imports are checked, including the root-based
+// modules injected into the generated checklist document.
+function offlineModuleDependencies(source, path) {
+  const page = /\.html$/.test(path) || path === './';
+  const baseTag = page && source.match(/<base\b[^>]*\bhref=["']([^"']+)["']/i);
+  const base = new URL(path, self.location.href);
+  const documentBase = baseTag ? new URL(baseTag[1], base) : base;
+  const refs = [];
+  const imports = /(?:^\s*import\s+(?:[^;\n]*?\s+from\s+)?|import\s*\(\s*|^\s*export\s+[^;\n]+?\s+from\s+)["']([./][^"'\s]+\.m?js(?:\?[^"']*)?)["']/gm;
+  for (const match of source.matchAll(imports)) refs.push(match[1]);
+  if (page) {
+    for (const match of source.matchAll(/<script\b[^>]*\bsrc=["']([^"']+\.m?js(?:\?[^"']*)?)["']/gi)) refs.push(match[1]);
+  }
+  return [...new Set(refs.map((ref) => {
+    const target = new URL(!page && ref.startsWith('./prototype/') ? '/' + ref.slice(2) : ref, documentBase);
+    return target.origin === self.location.origin ? target.pathname : null;
+  }).filter(Boolean))];
+}
+async function verifyOfflineModules(cache) {
+  const required = new Map(REQUIRED_APP_SHELL.map((path) => [
+    new URL(path, self.location.href).pathname, path
+  ]));
+  const failures = [];
+  const edges = [];
+  for (const path of REQUIRED_APP_SHELL) {
+    if (!/\.m?js$|\.html$/.test(path) || path.includes('/vendor/')) continue;
+    const response = await cache.match(path);
+    if (!response || !response.ok) {
+      failures.push(path + ': отсутствует локальная копия');
+      continue;
+    }
+    const source = await response.text();
+    if (/\.m?js$/.test(path) && /^\s*<(?:!doctype|html)\b/i.test(source)) {
+      failures.push(path + ': сервер вернул HTML вместо JavaScript');
+      continue;
+    }
+    for (const dependency of offlineModuleDependencies(source, path)) {
+      edges.push([path, dependency]);
+      const requiredPath = required.get(dependency);
+      if (!requiredPath || !(await cache.match(requiredPath))) {
+        failures.push(path + ' → ' + dependency + ': нет в обязательном офлайн-кэше');
+      }
+    }
+  }
+  if (failures.length) throw new Error('Проверка офлайн-зависимостей: ' + failures.join('; '));
+  return { ready: true, checkedFiles: REQUIRED_APP_SHELL.length, moduleLinks: edges.length };
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -301,6 +355,8 @@ self.addEventListener('install', (event) => {
       throw new Error('Не удалось сохранить обязательные файлы: ' +
         requiredFailures.map((item) => item.path).join(', '));
     }
+
+    const moduleGraph = await verifyOfflineModules(cache);
 
     const optionalResults = await Promise.allSettled(
       OPTIONAL_APP_SHELL.map(async (path) => {
@@ -343,6 +399,7 @@ self.addEventListener('install', (event) => {
       version: CACHE_VERSION,
       checkedAt: new Date().toISOString(),
       requiredCached: REQUIRED_APP_SHELL,
+      moduleGraph,
       cabinetOfflineReady: (await Promise.all(CABINET_OFFLINE_FILES.map(
         (path) => cache.match(path)))).every(Boolean),
       riskOfflineReady: (await Promise.all([...RISK_OFFLINE_FILES, CDN_LIBS[0]].map(
