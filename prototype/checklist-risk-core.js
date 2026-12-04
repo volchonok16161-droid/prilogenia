@@ -598,7 +598,7 @@
       if(!eq.length){issues.push('Чек-лист «'+title+'»: не выбрано ни одного оборудования — пропущен');return;}
       seenId[id]=1;seenSheet[sheet.toLowerCase()]=1;
       var icon=cleanStr(c.icon).slice(0,4)||'🔧';
-      out.push({id:id,title:title,subtitle:cleanStr(c.subtitle),icon:icon,sheet:sheet,equipment:eq});
+      out.push({id:id,title:title,subtitle:cleanStr(c.subtitle),icon:icon,sheet:sheet,equipment:eq,reportType:c.reportType==='technical'?'technical':'',reportTitle:cleanStr(c.reportTitle).slice(0,250)});
     });
     return {list:out,issues:issues};
   }
