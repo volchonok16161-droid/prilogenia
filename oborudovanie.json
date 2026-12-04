@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated": "2026-12-04T06:29:58.466Z",
+  "updated": "2026-12-04T06:32:11.937Z",
   "equipment": [
     {
       "id": "c_mvs318ku",
@@ -1375,7 +1375,9 @@
         "mk9lab_thickness",
         "mk9lab_coil",
         "mk9lab_conclusion"
-      ]
+      ],
+      "reportType": "technical",
+      "reportTitle": "Акт проверки технических параметров контактора электромагнитного типа МК-9"
     }
   ]
 }
