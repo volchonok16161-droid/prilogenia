@@ -733,7 +733,7 @@ async function getCabinetIdentity() {
     try {
       const offline = await getCachedOfflineIdentity(new TypeError("offline"));
       if (offline?.user?.id && offline?.profile?.id === offline.user.id &&
-          offline.supabaseAuthenticated === false && isOfflineVaultUnlocked()) {
+          offline.supabaseAuthenticated === false && api.isOfflineVaultUnlocked()) {
         return { ...offline, offline: true, error: null };
       }
       return { user: null, profile: null, error: new Error("Нет сети и не найдено разблокированное локальное хранилище") };
@@ -752,7 +752,7 @@ async function getCabinetIdentity() {
   try {
     const offline = await getCachedOfflineIdentity(online?.error);
     if (offline?.user?.id && offline?.profile?.id === offline.user.id &&
-        offline.supabaseAuthenticated === false && isOfflineVaultUnlocked()) {
+        offline.supabaseAuthenticated === false && api.isOfflineVaultUnlocked()) {
       return { ...offline, offline: true, error: null };
     }
   } catch {}
