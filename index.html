@@ -1432,9 +1432,12 @@ async function checkAuth() {
   }
   __tmhInstallAuthWatcher(api);
   try {
-    let identity = await api.getOfflineIdentity();
-    if (!identity?.user || !identity?.profile) {
-      identity = await api.getCurrentIdentity();
+    let identity = navigator.onLine === false
+      ? await api.getCabinetIdentity()
+      : await api.getOfflineIdentity();
+    if (navigator.onLine !== false && (!identity?.user || !identity?.profile)) {
+      try { identity = await api.getCurrentIdentity(); }
+      catch (error) { identity = { error }; }
       if ((!identity?.user || !identity?.profile) && typeof api.getCachedOfflineIdentity === 'function') {
         identity = await api.getCachedOfflineIdentity(identity?.error);
       }
@@ -3134,15 +3137,16 @@ function setupCommonHandlers(){
         const l=document.getElementById('loginInput').value.trim();
         const p=document.getElementById('passwordInput').value;
         const err=document.getElementById('loginError');
-        if(!l||!p){err.textContent='Заполните все поля';err.classList.add('show');return;}
-        if (await doLogin(l,p)){err.classList.remove('show');if(MODE&&EMBEDDED_MODES.indexOf(MODE)!==-1){
+        const offline = navigator.onLine === false;
+        if(!offline && (!l||!p)){err.textContent='Заполните все поля';err.classList.add('show');return;}
+        if (offline ? await checkAuth() : await doLogin(l,p)){err.classList.remove('show');if(MODE&&EMBEDDED_MODES.indexOf(MODE)!==-1){
           // The embedded srcdoc may have initialized before login and rendered an
           // empty checklist. Reopen it after auth instead of short-circuiting the
           // same-mode guard in showEmbeddedApp(). This reruns checkAuth/startApp
           // under the now-confirmed user storage scope.
           hideEmbeddedApp();showEmbeddedApp(MODE);
         }else showContinueDialogOrStart();}
-        else{err.textContent='Неверный логин или пароль';err.classList.add('show');}
+        else{err.textContent=offline ? 'Не удалось открыть сохранённый профиль на этом устройстве. Подключитесь к интернету и войдите в этом браузере.' : 'Не удалось войти. Проверьте соединение и данные для входа.';err.classList.add('show');}
     };
     document.getElementById('loginInput').onkeypress=function(e){if(e.key==='Enter')document.getElementById('loginBtn').click();};
     document.getElementById('passwordInput').onkeypress=function(e){if(e.key==='Enter')document.getElementById('loginBtn').click();};
