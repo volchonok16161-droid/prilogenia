@@ -71,11 +71,11 @@ function showDetail(host,api,id){
      info.append(el("div","",label+": "+(general[key]??"—")));
    }
    body.append(info);
-   const actName={none:"Акт не требуется — несоответствий нет",
+   const actName={none:"Несоответствий нет",
      nevs:"Акт подписан представителем НЭВЗ",
      both:"Акт подписан обеими сторонами"}[record.actStatus]||"Состояние акта не указано";
    const actBox=el("div","tmh-monitor-act-status");
-   actBox.append(el("strong","","Обязательная операция · Акт несоответствий"),
+   actBox.append(el("strong","","Обязательная операция · Акт осмотра"),
       el("p","tmh-monitor-small",actName));
    if(record.actStatus==="nevs"||record.actStatus==="both")
      actBox.append(el("p","tmh-monitor-small","Подписи заявлены сотрудником. Проверяйте приложенное фото документа."));

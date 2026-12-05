@@ -32,9 +32,9 @@ function __tmhActAssessment(technical){
   const evidence=__tmhActRecord().act_photo;
   const hasPhoto=typeof evidence==="string"&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(evidence);
   const deviations=Number(technical.badInstances)||0;
-  const valid=deviations>0
-    ? ["nevs","both"].includes(status)&&hasPhoto&&__tmhActPrepared()
-    : status==="none";
+  const valid=__tmhActPrepared()&&(deviations>0
+    ? ["nevs","both"].includes(status)&&hasPhoto
+    : status==="none");
   return {status,hasPhoto,deviations,valid,technicalPercent:technical.percent};
 }
 computeStats=function(){
@@ -77,7 +77,7 @@ function __tmhSystemActRefresh(){
         try{saveState(true);}catch(e){console.warn("Не удалось сохранить состояние акта",e)}
       }
     }
-    select.disabled=!ready||(hasDeviations&&!prepared);
+    select.disabled=!ready||!prepared;
     select.title=!ready?"Сначала завершите осмотр":select.disabled?"Сначала сформируйте акт":"";
     const effectiveStatus=permitted?act.status:"";
     if(select.value!==effectiveStatus)select.value=effectiveStatus;
@@ -101,7 +101,7 @@ function __tmhSystemActRefresh(){
   }
   const status=panel.querySelector("#tmhSystemActHint");
   if(status){
-    status.textContent="";
+    status.textContent=ready&&!__tmhActPrepared()?"Сформируйте акт осмотра для этого электровоза.":"";
     status.classList.toggle("tmh-act-error",!act.valid);
   }
   const exportButton=document.getElementById("btnExport");
@@ -133,7 +133,7 @@ function __tmhSystemActMount(){
   const file=panel.querySelector("#tmhSystemActFile");
   select.addEventListener("change",function(){
     const hasDeviations=Number(__tmhActOriginalStats().badInstances)>0;
-    if(!__tmhActTechnicalReady()||(hasDeviations&&!__tmhActPrepared())||
+    if(!__tmhActTechnicalReady()||!__tmhActPrepared()||
        !(hasDeviations?["nevs","both"].includes(this.value):this.value==="none")){
       __tmhSystemActRefresh();
       return;
@@ -212,7 +212,7 @@ export const SYSTEM_ACT_HTML = `
   <label for="tmhSystemActStatus">Состояние акта</label>
   <select id="tmhSystemActStatus" aria-required="true" disabled title="Сначала сформируйте акт">
     <option value="">Выберите состояние</option>
-    <option value="none">Акт не требуется — несоответствий нет</option>
+    <option value="none">Несоответствий нет</option>
     <option value="nevs">Акт подписан представителем НЭВЗ</option>
     <option value="both">Акт подписан обеими сторонами</option>
   </select>
@@ -247,7 +247,14 @@ export function installSystemAct(source){
   if(source.includes('id="tmhSystemActPanel"'))return source;
   const exportMarker="async function exportWithPhotos()";
   if(source.split(exportMarker).length!==2)throw new Error("Нет точки подключения обязательной операции акта");
-  source=source.replace(exportMarker,SYSTEM_ACT_BOOT+"\n"+exportMarker);
+  const exportStart=/async function exportWithPhotos\(\)\s*\{/;
+  if(!exportStart.test(source))throw new Error("Не найдено начало выгрузки Excel");
+  source=source.replace(exportStart,opening=>SYSTEM_ACT_BOOT+"\n"+opening+`
+    if(!computeStats().systemActValid){
+      showToast("Для выгрузки сформируйте акт осмотра и заполните его состояние");
+      return;
+    }
+  `);
   if(!source.includes('<div class="footbar">'))throw new Error("Нет области для обязательного акта");
   source=source.replace('<div class="footbar">',SYSTEM_ACT_HTML+'\n<div class="footbar">');
   source=source.replace('</head>','<style id="tmhSystemActStyles">'+SYSTEM_ACT_CSS+'</style></head>');
@@ -263,7 +270,7 @@ export function installSystemAct(source){
   const helper=String.raw`
 async function __tmhAppendActExcelSheet(book,state){
   const info=state.__tmhWorkflow?.systemAct||{};
-  const variants={none:"Акт не требуется — несоответствий нет",
+  const variants={none:"Несоответствий нет",
     nevs:"Акт подписан представителем НЭВЗ",both:"Акт подписан обеими сторонами"};
   const status=variants[info.status]||"Не выбрано";
   const photo=state.values?.__tmh_locomotive_act?.act_photo||"";

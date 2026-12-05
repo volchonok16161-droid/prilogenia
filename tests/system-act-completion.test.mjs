@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { SYSTEM_ACT_BOOT } from '../prototype/checklist-system-act.js';
 
-function inspect({ status, deviations = 0, photo = '', prepared = false }) {
+function inspect({ status, deviations = 0, photo = '', prepared = false, preparedFor = '2ЭС5К|746' }) {
   const technical = { percent: 100, totalInstances: 1, totalFields: 4, filledTotal: 4, badInstances: deviations };
   const locomotiveKey = '2ЭС5К|746';
   const context = vm.createContext({
@@ -12,7 +12,7 @@ function inspect({ status, deviations = 0, photo = '', prepared = false }) {
       values: { __tmh_locomotive_act: { act_photo: photo } },
       __tmhWorkflow: {
         systemAct: { status, locomotiveKey },
-        act: prepared ? { preparedAt: '2026-12-05', locomotiveKey } : {},
+        act: prepared ? { preparedAt: '2026-12-05', locomotiveKey: preparedFor } : {},
       },
     },
     document: { readyState: 'loading', addEventListener() {} },
@@ -22,9 +22,12 @@ function inspect({ status, deviations = 0, photo = '', prepared = false }) {
   return context.computeStats();
 }
 
-test('inspection without deviations can finish without a document or photo after explicit selection', () => {
+test('inspection without deviations requires an act for the current locomotive and an explicit result', () => {
   assert.equal(inspect({ status: '' }).percent, 80);
-  assert.equal(inspect({ status: 'none' }).percent, 100);
+  assert.equal(inspect({ status: 'none' }).percent, 80);
+  assert.equal(inspect({ status: '', prepared: true }).systemActValid, false);
+  assert.equal(inspect({ status: 'none', prepared: true }).percent, 100);
+  assert.equal(inspect({ status: 'none', prepared: true, preparedFor: '2ЭС5К|747' }).systemActValid, false);
   assert.equal(inspect({ status: 'none', deviations: 1 }).systemActValid, false);
 });
 
