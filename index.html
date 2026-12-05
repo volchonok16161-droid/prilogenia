@@ -1432,16 +1432,7 @@ async function checkAuth() {
   }
   __tmhInstallAuthWatcher(api);
   try {
-    let identity = navigator.onLine === false
-      ? await api.getCabinetIdentity()
-      : await api.getOfflineIdentity();
-    if (navigator.onLine !== false && (!identity?.user || !identity?.profile)) {
-      try { identity = await api.getCurrentIdentity(); }
-      catch (error) { identity = { error }; }
-      if ((!identity?.user || !identity?.profile) && typeof api.getCachedOfflineIdentity === 'function') {
-        identity = await api.getCachedOfflineIdentity(identity?.error);
-      }
-    }
+    const identity = await api.getChecklistIdentity();
     if (authCheckId !== __TMH_AUTH_CHECK_SEQ) return !!currentUser;
     if (!identity || !identity.user || !identity.profile) {
       currentUser = null;

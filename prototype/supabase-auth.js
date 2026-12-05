@@ -759,6 +759,13 @@ async function getCabinetIdentity() {
   return online || { user: null, profile: null, error: new Error("Не удалось проверить учётную запись") };
 }
 
+async function getChecklistIdentity() {
+  if (globalThis.navigator?.onLine === false) return getCabinetIdentity();
+  const active = await getOfflineIdentity();
+  if (active?.user && active?.profile) return active;
+  return getCabinetIdentity();
+}
+
 async function getLastOfflineUserId() {
   return offlineVault.database.getMeta("offline:last-user-id");
 }
@@ -800,6 +807,7 @@ const api = Object.freeze({
 
   getOfflineIdentity,
   getCabinetIdentity,
+  getChecklistIdentity,
   activateDeviceVault,
   getCachedOfflineIdentity,
   saveOfflineChecklist,

@@ -824,7 +824,7 @@ async function main() {
   if (mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) {
     const pos = __tmhFindDocumentBodyClose(source);
     if (pos >= 0) source = source.slice(0,pos) +
-      '<script id="tmhActReadyMount">' + ACT_READY_MOUNT + '<\\/script>' + source.slice(pos);
+      '<script id="tmhActReadyMount">' + ACT_READY_MOUNT + '</script>' + source.slice(pos);
   }
   // The personal cabinet is created on demand by the topbar button.
   // Avoid static injected iframe markup: the previous document parser could

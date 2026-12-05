@@ -583,13 +583,7 @@ async function checkAuth() {
   if (!api) { currentUser = null; return false; }
   __tmhInstallAuthWatcher(api);
   try {
-    let identity = await api.getOfflineIdentity();
-    if (!identity?.user || !identity?.profile) {
-      identity = await api.getCurrentIdentity();
-      if ((!identity?.user || !identity?.profile) && typeof api.getCachedOfflineIdentity === 'function') {
-        identity = await api.getCachedOfflineIdentity(identity?.error);
-      }
-    }
+    const identity = await api.getChecklistIdentity();
     if (!identity || !identity.user || !identity.profile) {
       currentUser = null;
       try { localStorage.removeItem('checklist_user'); } catch (e) {}
@@ -2180,9 +2174,9 @@ function setupCommonHandlers(){
         const l=document.getElementById('loginInput').value.trim();
         const p=document.getElementById('passwordInput').value;
         const err=document.getElementById('loginError');
-        if(!l||!p){err.textContent='Заполните все поля';err.classList.add('show');return;}
-        if (await doLogin(l,p)){err.classList.remove('show');if(MODE&&EMBEDDED_MODES.indexOf(MODE)!==-1)showEmbeddedApp(MODE);else showContinueDialogOrStart();}
-        else{err.textContent='Неверный логин или пароль';err.classList.add('show');}
+        if(navigator.onLine !== false && (!l||!p)){err.textContent='Заполните все поля';err.classList.add('show');return;}
+        if (navigator.onLine === false ? await checkAuth() : await doLogin(l,p)){err.classList.remove('show');if(MODE&&EMBEDDED_MODES.indexOf(MODE)!==-1)showEmbeddedApp(MODE);else showContinueDialogOrStart();}
+        else{err.textContent=navigator.onLine === false ? 'Не удалось открыть сохранённый профиль на этом устройстве. Подключитесь к интернету и войдите в этом браузере.' : 'Не удалось войти. Проверьте соединение и данные для входа.';err.classList.add('show');}
     };
     document.getElementById('loginInput').onkeypress=function(e){if(e.key==='Enter')document.getElementById('loginBtn').click();};
     document.getElementById('passwordInput').onkeypress=function(e){if(e.key==='Enter')document.getElementById('loginBtn').click();};

@@ -32,8 +32,9 @@ function __tmhActAssessment(technical){
   const evidence=__tmhActRecord().act_photo;
   const hasPhoto=typeof evidence==="string"&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(evidence);
   const deviations=Number(technical.badInstances)||0;
-  const valid=(deviations>0?["nevs","both"].includes(status):status==="none")&&
-    hasPhoto&&__tmhActPrepared();
+  const valid=deviations>0
+    ? ["nevs","both"].includes(status)&&hasPhoto&&__tmhActPrepared()
+    : status==="none";
   return {status,hasPhoto,deviations,valid,technicalPercent:technical.percent};
 }
 computeStats=function(){
@@ -52,7 +53,8 @@ function __tmhSystemActRefresh(){
   const panel=document.getElementById("tmhSystemActPanel");
   if(!panel||typeof STATE==="undefined")return;
   const stats=computeStats(),act=__tmhActAssessment(__tmhActOriginalStats());
-  const canAttach=__tmhActPrepared()&&__tmhActTechnicalReady();
+  const ready=__tmhActTechnicalReady();
+  const canAttach=ready&&__tmhActPrepared()&&["nevs","both"].includes(act.status);
   const select=panel.querySelector("#tmhSystemActStatus");
   if(select){
     const prepared=__tmhActPrepared(),hasDeviations=act.deviations>0;
@@ -75,13 +77,13 @@ function __tmhSystemActRefresh(){
         try{saveState(true);}catch(e){console.warn("Не удалось сохранить состояние акта",e)}
       }
     }
-    select.disabled=!prepared;
-    select.title=prepared?"":"Сначала сформируйте акт";
+    select.disabled=!ready||(hasDeviations&&!prepared);
+    select.title=!ready?"Сначала завершите осмотр":select.disabled?"Сначала сформируйте акт":"";
     const effectiveStatus=permitted?act.status:"";
     if(select.value!==effectiveStatus)select.value=effectiveStatus;
   }
   const evidence=panel.querySelector("#tmhSystemActPhotoBlock");
-  if(evidence)evidence.hidden=!["none","nevs","both"].includes(act.status);
+  if(evidence)evidence.hidden=!["nevs","both"].includes(act.status);
   const preview=panel.querySelector("#tmhSystemActPhotoPreview");
   if(preview){
     if(act.hasPhoto){preview.src=__tmhActRecord().act_photo;preview.hidden=false;}
@@ -91,7 +93,7 @@ function __tmhSystemActRefresh(){
   if(photoButton){
     photoButton.textContent=act.hasPhoto?"📷 Приложен акт":"📎 Приложить акт";
     // Pulse starts only after the inspection act has been formed and stops when attached.
-    photoButton.classList.toggle("tmh-act-photo-required",__tmhActPrepared()&&!act.hasPhoto);
+    photoButton.classList.toggle("tmh-act-photo-required",canAttach&&!act.hasPhoto);
     photoButton.classList.toggle("tmh-act-photo-saved",act.hasPhoto);
     photoButton.setAttribute("aria-label",act.hasPhoto?"Фото акта прикреплено. Заменить фото":"Сделать обязательное фото подписанного акта");
     photoButton.disabled=!canAttach;
@@ -131,7 +133,7 @@ function __tmhSystemActMount(){
   const file=panel.querySelector("#tmhSystemActFile");
   select.addEventListener("change",function(){
     const hasDeviations=Number(__tmhActOriginalStats().badInstances)>0;
-    if(!__tmhActPrepared()||
+    if(!__tmhActTechnicalReady()||(hasDeviations&&!__tmhActPrepared())||
        !(hasDeviations?["nevs","both"].includes(this.value):this.value==="none")){
       __tmhSystemActRefresh();
       return;
@@ -184,7 +186,7 @@ function __tmhSystemActMount(){
       if(data.length>3*1024*1024)throw new Error("Слишком большой файл после сжатия");
       const deviations=Number(__tmhActOriginalStats().badInstances)>0;
       const status=__tmhActSelection().status;
-      if(!(deviations?["nevs","both"].includes(status):status==="none"))
+      if(!deviations||!["nevs","both"].includes(status))
         throw new Error("Выберите состояние акта осмотра"); 
       if(!__tmhActPrepared()||!__tmhActTechnicalReady())throw new Error("Сначала завершите осмотр и сформируйте акт");
       __tmhActRecord().act_photo=data;
@@ -210,7 +212,7 @@ export const SYSTEM_ACT_HTML = `
   <label for="tmhSystemActStatus">Состояние акта</label>
   <select id="tmhSystemActStatus" aria-required="true" disabled title="Сначала сформируйте акт">
     <option value="">Выберите состояние</option>
-    <option value="none">Без несоответствий</option>
+    <option value="none">Акт не требуется — несоответствий нет</option>
     <option value="nevs">Акт подписан представителем НЭВЗ</option>
     <option value="both">Акт подписан обеими сторонами</option>
   </select>
@@ -261,7 +263,7 @@ export function installSystemAct(source){
   const helper=String.raw`
 async function __tmhAppendActExcelSheet(book,state){
   const info=state.__tmhWorkflow?.systemAct||{};
-  const variants={none:"Без несоответствий",
+  const variants={none:"Акт не требуется — несоответствий нет",
     nevs:"Акт подписан представителем НЭВЗ",both:"Акт подписан обеими сторонами"};
   const status=variants[info.status]||"Не выбрано";
   const photo=state.values?.__tmh_locomotive_act?.act_photo||"";

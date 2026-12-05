@@ -1543,13 +1543,7 @@ async function checkAuth() {
   if (!api) { currentUser = null; return false; }
   __tmhInstallAuthWatcher(api);
   try {
-    let identity = await api.getOfflineIdentity();
-    if (!identity?.user || !identity?.profile) {
-      identity = await api.getCurrentIdentity();
-      if ((!identity?.user || !identity?.profile) && typeof api.getCachedOfflineIdentity === 'function') {
-        identity = await api.getCachedOfflineIdentity(identity?.error);
-      }
-    }
+    const identity = await api.getChecklistIdentity();
     if (!identity || !identity.user || !identity.profile) {
       currentUser = null;
       try { localStorage.removeItem('checklist_user'); } catch (e) {}
@@ -4104,14 +4098,14 @@ async function startApp(useNew) {
                 const login = document.getElementById('loginInput').value.trim();
                 const password = document.getElementById('passwordInput').value;
                 const error = document.getElementById('loginError');
-                if (!login || !password) { error.textContent = 'Заполните все поля';
+                if (navigator.onLine !== false && (!login || !password)) { error.textContent = 'Заполните все поля';
                     error.classList.add('show'); return; }
-                if (await doLogin(login, password)) {
+                if (navigator.onLine === false ? await checkAuth() : await doLogin(login, password)) {
                     error.classList.remove('show');
                     if(new URLSearchParams(window.location.search).get('openChecklist')){const __restoreButton=document.getElementById('tmhNativeCloudRestoreBtn');if(__restoreButton)__restoreButton.click();else showToast('Кнопка восстановления облачной записи недоступна');}
                     else showContinueDialogOrStart();
                 } else {
-                    error.textContent = 'Неверный логин или пароль';
+                    error.textContent = navigator.onLine === false ? 'Не удалось открыть сохранённый профиль на этом устройстве. Подключитесь к интернету и войдите в этом браузере.' : 'Не удалось войти. Проверьте соединение и данные для входа.';
                     error.classList.add('show');
                 }
             };
