@@ -13,9 +13,17 @@ function __tmhActSelection(){
   const item=(STATE.__tmhWorkflow&&STATE.__tmhWorkflow.systemAct)||{};
   return item.locomotiveKey===__tmhActLocomotiveKey()?item:{};
 }
-function __tmhActPrepared(){
+function __tmhActPrepared(technical){
   const item=(STATE.__tmhWorkflow&&STATE.__tmhWorkflow.act)||{};
-  return !!item.preparedAt&&item.locomotiveKey===__tmhActLocomotiveKey();
+  if(!item.preparedAt||item.reissueRequired||item.locomotiveKey!==__tmhActLocomotiveKey())return false;
+  const deviations=Number((technical||__tmhActOriginalStats()).badInstances)>0;
+  if(typeof item.hadDeviations==="boolean")return item.hadDeviations===deviations;
+  // Older drafts only recorded the selected result.
+  return __tmhActStatusAllowed(__tmhActSelection().status,deviations);
+}
+function __tmhCanAttachAct(){
+  const stats=__tmhActOriginalStats();
+  return __tmhActPrepared(stats)&&__tmhActStatusAllowed(__tmhActSelection().status,stats.badInstances)&&__tmhActTechnicalReady();
 }
 function __tmhActTechnicalReady(){
   const stats=__tmhActOriginalStats();
@@ -47,7 +55,7 @@ function __tmhActAssessment(technical){
   const evidence=__tmhActRecord().act_photo;
   const hasPhoto=typeof evidence==="string"&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(evidence);
   const deviations=Number(technical.badInstances)||0;
-  const valid=__tmhActPrepared()&&hasPhoto&&__tmhActStatusAllowed(status,deviations);
+  const valid=__tmhActPrepared(technical)&&hasPhoto&&__tmhActStatusAllowed(status,deviations);
   return {status,hasPhoto,deviations,valid,technicalPercent:technical.percent};
 }
 computeStats=function(){
@@ -65,7 +73,13 @@ computeStats=function(){
 function __tmhSystemActRefresh(){
   const panel=document.getElementById("tmhSystemActPanel");
   if(!panel||typeof STATE==="undefined")return;
-  const stats=computeStats(),act=__tmhActAssessment(__tmhActOriginalStats());
+  const technical=__tmhActOriginalStats();
+  const issued=STATE.__tmhWorkflow?.act;
+  if(issued?.preparedAt&&issued.locomotiveKey===__tmhActLocomotiveKey()&&!__tmhActPrepared(technical)){
+    __tmhInvalidatePreparedAct();
+    try{saveState(true);}catch(e){console.warn("Не удалось сохранить состояние акта",e)}
+  }
+  const act=__tmhActAssessment(technical);
   const ready=__tmhActTechnicalReady();
   const permitted=__tmhActStatusAllowed(act.status,act.deviations);
   const canAttach=ready&&__tmhActPrepared()&&permitted;
@@ -111,6 +125,8 @@ function __tmhSystemActRefresh(){
     photoButton.disabled=!canAttach;
     photoButton.title=canAttach?"Фото акта осмотра":"Сначала завершите осмотр и сформируйте акт";
   }
+  const copyButton=document.getElementById("tmhActCopyUploadBtn");
+  if(copyButton&&!copyButton.dataset.uploading)copyButton.disabled=!canAttach;
   const status=panel.querySelector("#tmhSystemActHint");
   if(status){
     status.textContent=__tmhActRequiresReissue()?"Статус изменился. Сформируйте акт заново, затем приложите новое фото.":ready&&!__tmhActPrepared()?"Сформируйте акт осмотра для этого электровоза.":canAttach&&!act.hasPhoto?"Приложите фото сформированного акта.":"";
@@ -164,7 +180,7 @@ function __tmhSystemActMount(){
   });
   const button=panel.querySelector("#tmhSystemActPhotoButton");
   button.addEventListener("click",()=>{
-    if(!__tmhActPrepared()||!__tmhActTechnicalReady()){
+    if(!__tmhCanAttachAct()){
       if(typeof showToast==="function")showToast("Завершите осмотр и сформируйте акт");
       return;
     }
@@ -174,7 +190,7 @@ function __tmhSystemActMount(){
     const selected=file.files&&file.files[0];file.value="";
     if(!selected)return;
     const hint=panel.querySelector("#tmhSystemActHint");
-    if(!__tmhActPrepared()||!__tmhActTechnicalReady()){
+    if(!__tmhCanAttachAct()){
       hint.textContent="Сначала завершите осмотр и сформируйте акт";
       return;
     }

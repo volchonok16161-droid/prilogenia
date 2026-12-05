@@ -42,6 +42,7 @@ var bridge=`<script>
       STATE.__tmhWorkflow.act=Object.assign({},STATE.__tmhWorkflow.act||{},{
         preparedAt:new Date().toISOString(),
         reissueRequired:false,
+        hadDeviations:Number(__tmhActOriginalStats().badInstances)>0,
         locomotiveKey:__tmhActLocomotiveKey(),
         number:String(metadata&&metadata.number||'').slice(0,100)
       });
@@ -191,7 +192,7 @@ if(actCopyButton&&actCopyFile){
     if(typeof __tmhActTechnicalReady!=='function'||!__tmhActTechnicalReady()){
       window.alert('Сначала завершите все операции и обязательные фото');return;
     }
-    if(typeof __tmhActPrepared!=='function'||!__tmhActPrepared()){
+    if(typeof __tmhCanAttachAct!=='function'||!__tmhCanAttachAct()){
       window.alert('Сначала сформируйте акт кнопкой «Акт на подпись»');return;
     }
     actCopyFile.click();
@@ -200,7 +201,7 @@ if(actCopyButton&&actCopyFile){
     const file=actCopyFile.files&&actCopyFile.files[0];
     if(!file)return;
     if(typeof __tmhActTechnicalReady!=='function'||!__tmhActTechnicalReady()||
-       typeof __tmhActPrepared!=='function'||!__tmhActPrepared()){
+       typeof __tmhCanAttachAct!=='function'||!__tmhCanAttachAct()){
       window.alert('Сначала завершите осмотр и сформируйте акт');actCopyFile.value='';return;
     }
     const allowed=['application/pdf','image/jpeg','image/png'];
@@ -211,6 +212,7 @@ if(actCopyButton&&actCopyFile){
       actCopyFile.value='';return;
     }
     const previous=actCopyButton.textContent;
+    actCopyButton.dataset.uploading="yes";
     actCopyButton.disabled=true;
     try{
       const result=await uploadActFromChecklist({
@@ -224,7 +226,7 @@ if(actCopyButton&&actCopyFile){
     }catch(error){
       window.alert('Не удалось загрузить копию акта: '+String(error&&error.message||error));
     }finally{
-      actCopyButton.disabled=false;actCopyButton.textContent=previous;actCopyFile.value='';
+      delete actCopyButton.dataset.uploading;actCopyButton.disabled=!__tmhCanAttachAct();actCopyButton.textContent=previous;actCopyFile.value='';
     }
   });
 }
