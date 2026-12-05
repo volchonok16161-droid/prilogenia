@@ -41,6 +41,7 @@ var bridge=`<script>
       STATE.__tmhWorkflow=STATE.__tmhWorkflow||{};
       STATE.__tmhWorkflow.act=Object.assign({},STATE.__tmhWorkflow.act||{},{
         preparedAt:new Date().toISOString(),
+        reissueRequired:false,
         locomotiveKey:__tmhActLocomotiveKey(),
         number:String(metadata&&metadata.number||'').slice(0,100)
       });

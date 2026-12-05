@@ -27,6 +27,18 @@ function __tmhActTechnicalReady(){
   }
   return true;
 }
+function __tmhInvalidatePreparedAct(){
+  const act=STATE.__tmhWorkflow?.act;
+  if(act&&act.locomotiveKey===__tmhActLocomotiveKey()){
+    act.preparedAt=null;
+    act.reissueRequired=true;
+  }
+  __tmhActRecord().act_photo="";
+}
+function __tmhActRequiresReissue(){
+  const act=STATE.__tmhWorkflow?.act;
+  return act?.locomotiveKey===__tmhActLocomotiveKey()&&act.reissueRequired===true;
+}
 function __tmhActStatusAllowed(status,deviations){
   return deviations>0?["nevs","both"].includes(status):status==="none";
 }
@@ -73,11 +85,11 @@ function __tmhSystemActRefresh(){
       if(workflow&&workflow.locomotiveKey===__tmhActLocomotiveKey()){
         workflow.status="";
         workflow.updatedAt=new Date().toISOString();
-        __tmhActRecord().act_photo="";
+        __tmhInvalidatePreparedAct();
         try{saveState(true);}catch(e){console.warn("Не удалось сохранить состояние акта",e)}
       }
     }
-    select.disabled=!ready||!prepared;
+    select.disabled=!ready||(!prepared&&!__tmhActRequiresReissue());
     select.title=!ready?"Сначала завершите осмотр":select.disabled?"Сначала сформируйте акт":"";
     const effectiveStatus=permitted?act.status:"";
     if(select.value!==effectiveStatus)select.value=effectiveStatus;
@@ -101,7 +113,7 @@ function __tmhSystemActRefresh(){
   }
   const status=panel.querySelector("#tmhSystemActHint");
   if(status){
-    status.textContent=ready&&!__tmhActPrepared()?"Сформируйте акт осмотра для этого электровоза.":canAttach&&!act.hasPhoto?"Приложите фото сформированного акта.":"";
+    status.textContent=__tmhActRequiresReissue()?"Статус изменился. Сформируйте акт заново, затем приложите новое фото.":ready&&!__tmhActPrepared()?"Сформируйте акт осмотра для этого электровоза.":canAttach&&!act.hasPhoto?"Приложите фото сформированного акта.":"";
     status.classList.toggle("tmh-act-error",!act.valid);
   }
   const exportButton=document.getElementById("btnExport");
@@ -133,7 +145,7 @@ function __tmhSystemActMount(){
   const file=panel.querySelector("#tmhSystemActFile");
   select.addEventListener("change",function(){
     const hasDeviations=Number(__tmhActOriginalStats().badInstances)>0;
-    if(!__tmhActTechnicalReady()||!__tmhActPrepared()||
+    if(!__tmhActTechnicalReady()||(!__tmhActPrepared()&&!__tmhActRequiresReissue())||
        !__tmhActStatusAllowed(this.value,hasDeviations)){
       __tmhSystemActRefresh();
       return;
@@ -142,7 +154,9 @@ function __tmhSystemActMount(){
     const previous=STATE.__tmhWorkflow.systemAct||{};
     const key=__tmhActLocomotiveKey();
     // A changed result/signature status requires a current photo of that act.
-    if(previous.locomotiveKey!==key||previous.status!==this.value){
+    if(previous.locomotiveKey===key&&previous.status&&previous.status!==this.value){
+      __tmhInvalidatePreparedAct();
+    }else if(previous.locomotiveKey!==key||previous.status!==this.value){
       __tmhActRecord().act_photo="";
     }
     STATE.__tmhWorkflow.systemAct={status:this.value,locomotiveKey:key,updatedAt:new Date().toISOString()};
@@ -167,6 +181,8 @@ function __tmhSystemActMount(){
     if(!/^image\/(?:jpeg|png|webp)$/.test(selected.type)||selected.size>20*1024*1024){
       hint.textContent="Выберите JPG, PNG или WebP до 20 МБ";return;
     }
+    const preparation=STATE.__tmhWorkflow.act;
+    const selection=__tmhActSelection();
     try{
       const data=await new Promise((resolve,reject)=>{
         const img=new Image(),reader=new FileReader();
@@ -189,6 +205,8 @@ function __tmhSystemActMount(){
       if(!__tmhActStatusAllowed(status,deviations))
         throw new Error("Выберите состояние акта осмотра"); 
       if(!__tmhActPrepared()||!__tmhActTechnicalReady())throw new Error("Сначала завершите осмотр и сформируйте акт");
+      if(preparation!==STATE.__tmhWorkflow.act||selection!==__tmhActSelection())
+        throw new Error("Акт изменился. Выберите новое фото.");
       __tmhActRecord().act_photo=data;
       __tmhSystemActSave();
     }catch(error){hint.textContent=String(error.message||error)}
