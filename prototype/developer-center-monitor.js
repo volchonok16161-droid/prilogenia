@@ -71,7 +71,7 @@ function showDetail(host,api,id){
      info.append(el("div","",label+": "+(general[key]??"—")));
    }
    body.append(info);
-   const actName={none:"Несоответствий нет",
+   const actName={none:"Без несоответствий",
      nevs:"Акт подписан представителем НЭВЗ",
      both:"Акт подписан обеими сторонами"}[record.actStatus]||"Состояние акта не указано";
    const actBox=el("div","tmh-monitor-act-status");

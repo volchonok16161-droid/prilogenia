@@ -27,14 +27,15 @@ function __tmhActTechnicalReady(){
   }
   return true;
 }
+function __tmhActStatusAllowed(status,deviations){
+  return deviations>0?["nevs","both"].includes(status):status==="none";
+}
 function __tmhActAssessment(technical){
   const selection=__tmhActSelection(),status=selection.status||"";
   const evidence=__tmhActRecord().act_photo;
   const hasPhoto=typeof evidence==="string"&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(evidence);
   const deviations=Number(technical.badInstances)||0;
-  const valid=__tmhActPrepared()&&(deviations>0
-    ? ["nevs","both"].includes(status)&&hasPhoto
-    : status==="none");
+  const valid=__tmhActPrepared()&&hasPhoto&&__tmhActStatusAllowed(status,deviations);
   return {status,hasPhoto,deviations,valid,technicalPercent:technical.percent};
 }
 computeStats=function(){
@@ -54,7 +55,8 @@ function __tmhSystemActRefresh(){
   if(!panel||typeof STATE==="undefined")return;
   const stats=computeStats(),act=__tmhActAssessment(__tmhActOriginalStats());
   const ready=__tmhActTechnicalReady();
-  const canAttach=ready&&__tmhActPrepared()&&["nevs","both"].includes(act.status);
+  const permitted=__tmhActStatusAllowed(act.status,act.deviations);
+  const canAttach=ready&&__tmhActPrepared()&&permitted;
   const select=panel.querySelector("#tmhSystemActStatus");
   if(select){
     const prepared=__tmhActPrepared(),hasDeviations=act.deviations>0;
@@ -64,8 +66,6 @@ function __tmhSystemActRefresh(){
       option.hidden=!available;
       option.disabled=!available;
     }
-    const permitted=hasDeviations?["nevs","both"].includes(act.status):
-      act.status==="none";
     // When the inspection result changes, a previously selected status and
     // its signed evidence must not remain attached to an incompatible result.
     if(act.status&&!permitted){
@@ -83,7 +83,7 @@ function __tmhSystemActRefresh(){
     if(select.value!==effectiveStatus)select.value=effectiveStatus;
   }
   const evidence=panel.querySelector("#tmhSystemActPhotoBlock");
-  if(evidence)evidence.hidden=!["nevs","both"].includes(act.status);
+  if(evidence)evidence.hidden=!permitted;
   const preview=panel.querySelector("#tmhSystemActPhotoPreview");
   if(preview){
     if(act.hasPhoto){preview.src=__tmhActRecord().act_photo;preview.hidden=false;}
@@ -95,13 +95,13 @@ function __tmhSystemActRefresh(){
     // Pulse starts only after the inspection act has been formed and stops when attached.
     photoButton.classList.toggle("tmh-act-photo-required",canAttach&&!act.hasPhoto);
     photoButton.classList.toggle("tmh-act-photo-saved",act.hasPhoto);
-    photoButton.setAttribute("aria-label",act.hasPhoto?"Фото акта прикреплено. Заменить фото":"Сделать обязательное фото подписанного акта");
+    photoButton.setAttribute("aria-label",act.hasPhoto?"Фото акта прикреплено. Заменить фото":"Приложить обязательное фото акта осмотра");
     photoButton.disabled=!canAttach;
-    photoButton.title=canAttach?"Фото подписанного акта":"Сначала завершите осмотр и сформируйте акт";
+    photoButton.title=canAttach?"Фото акта осмотра":"Сначала завершите осмотр и сформируйте акт";
   }
   const status=panel.querySelector("#tmhSystemActHint");
   if(status){
-    status.textContent=ready&&!__tmhActPrepared()?"Сформируйте акт осмотра для этого электровоза.":"";
+    status.textContent=ready&&!__tmhActPrepared()?"Сформируйте акт осмотра для этого электровоза.":canAttach&&!act.hasPhoto?"Приложите фото сформированного акта.":"";
     status.classList.toggle("tmh-act-error",!act.valid);
   }
   const exportButton=document.getElementById("btnExport");
@@ -134,7 +134,7 @@ function __tmhSystemActMount(){
   select.addEventListener("change",function(){
     const hasDeviations=Number(__tmhActOriginalStats().badInstances)>0;
     if(!__tmhActTechnicalReady()||!__tmhActPrepared()||
-       !(hasDeviations?["nevs","both"].includes(this.value):this.value==="none")){
+       !__tmhActStatusAllowed(this.value,hasDeviations)){
       __tmhSystemActRefresh();
       return;
     }
@@ -186,7 +186,7 @@ function __tmhSystemActMount(){
       if(data.length>3*1024*1024)throw new Error("Слишком большой файл после сжатия");
       const deviations=Number(__tmhActOriginalStats().badInstances)>0;
       const status=__tmhActSelection().status;
-      if(!deviations||!["nevs","both"].includes(status))
+      if(!__tmhActStatusAllowed(status,deviations))
         throw new Error("Выберите состояние акта осмотра"); 
       if(!__tmhActPrepared()||!__tmhActTechnicalReady())throw new Error("Сначала завершите осмотр и сформируйте акт");
       __tmhActRecord().act_photo=data;
@@ -212,7 +212,7 @@ export const SYSTEM_ACT_HTML = `
   <label for="tmhSystemActStatus">Состояние акта</label>
   <select id="tmhSystemActStatus" aria-required="true" disabled title="Сначала сформируйте акт">
     <option value="">Выберите состояние</option>
-    <option value="none">Несоответствий нет</option>
+    <option value="none">Без несоответствий</option>
     <option value="nevs">Акт подписан представителем НЭВЗ</option>
     <option value="both">Акт подписан обеими сторонами</option>
   </select>
@@ -251,7 +251,7 @@ export function installSystemAct(source){
   if(!exportStart.test(source))throw new Error("Не найдено начало выгрузки Excel");
   source=source.replace(exportStart,opening=>SYSTEM_ACT_BOOT+"\n"+opening+`
     if(!computeStats().systemActValid){
-      showToast("Для выгрузки сформируйте акт осмотра и заполните его состояние");
+      showToast("Для выгрузки сформируйте акт осмотра, выберите статус и приложите фото");
       return;
     }
   `);
@@ -270,7 +270,7 @@ export function installSystemAct(source){
   const helper=String.raw`
 async function __tmhAppendActExcelSheet(book,state){
   const info=state.__tmhWorkflow?.systemAct||{};
-  const variants={none:"Несоответствий нет",
+  const variants={none:"Без несоответствий",
     nevs:"Акт подписан представителем НЭВЗ",both:"Акт подписан обеими сторонами"};
   const status=variants[info.status]||"Не выбрано";
   const photo=state.values?.__tmh_locomotive_act?.act_photo||"";

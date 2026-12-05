@@ -26,8 +26,11 @@ test('inspection without deviations requires an act for the current locomotive a
   assert.equal(inspect({ status: '' }).percent, 80);
   assert.equal(inspect({ status: 'none' }).percent, 80);
   assert.equal(inspect({ status: '', prepared: true }).systemActValid, false);
-  assert.equal(inspect({ status: 'none', prepared: true }).percent, 100);
-  assert.equal(inspect({ status: 'none', prepared: true, preparedFor: '2ЭС5К|747' }).systemActValid, false);
+  const photo = 'data:image/jpeg;base64,AQID';
+  assert.equal(inspect({ status: 'none', prepared: true }).percent, 80);
+  assert.equal(inspect({ status: 'none', photo }).systemActValid, false);
+  assert.equal(inspect({ status: 'none', prepared: true, photo }).percent, 100);
+  assert.equal(inspect({ status: 'none', prepared: true, photo, preparedFor: '2ЭС5К|747' }).systemActValid, false);
   assert.equal(inspect({ status: 'none', deviations: 1 }).systemActValid, false);
 });
 
