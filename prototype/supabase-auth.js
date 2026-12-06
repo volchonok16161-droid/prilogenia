@@ -824,6 +824,12 @@ const api = Object.freeze({
   loadOfflineChecklist,
   hasOfflineChecklist,
   getLastOfflineUserId,
+  checkServiceHealth(signal) {
+    return fetch(SUPABASE_URL + "/auth/v1/health", {
+      method: "GET", mode: "cors", cache: "no-store",
+      headers: { apikey: SUPABASE_PUBLISHABLE_KEY }, signal,
+    });
+  },
   getOfflineSyncStatus() { return offlineSyncStatus; },
   syncOfflineNow() { return offlineSyncCoordinator ? offlineSyncCoordinator.syncNow() : Promise.resolve({ status: "locked" }); },
   storageKey: STORAGE_KEY,

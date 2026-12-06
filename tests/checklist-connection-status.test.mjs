@@ -25,8 +25,11 @@ test("queue conflict is never called synced",()=>{
  const view=describeConnection({reachable:true,sync:{status:"conflict",pendingCount:2}});
  assert.equal(view.syncState,"error");
 });
-test("embedded runtime uses CORS and response.ok instead of opaque no-cors fetch",()=>{
- assert.match(CONNECTION_RUNTIME,/mode:"cors"/);
+test("embedded runtime uses CORS and response.ok instead of opaque no-cors fetch",async()=>{
+ const auth=await read("prototype/supabase-auth.js");
+ assert.match(auth,/checkServiceHealth[\s\S]*?apikey: SUPABASE_PUBLISHABLE_KEY/);
+ assert.match(auth,/mode: "cors"/);
+ assert.match(CONNECTION_RUNTIME,/checkServiceHealth\(controller.signal\)/);
  assert.match(CONNECTION_RUNTIME,/response\.ok/);
  assert.doesNotMatch(CONNECTION_RUNTIME,/mode:"no-cors"/);
  assert.match(CONNECTION_RUNTIME,/AbortController/);

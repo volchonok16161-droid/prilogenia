@@ -5,7 +5,7 @@ export function describeConnection({reachable=null,onlineHint=true,localMode=fal
   const code=sync&&typeof sync.status==="string"?sync.status:"unknown";
   const pending=Number(sync?.pendingCount??sync?.remaining??0);
   let state="unknown",message="Синхр.: не проверена";
-  if(code==="error"||code==="failed"||code==="conflict"){state="error";message=code==="conflict"?"Синхр.: конфликт":"Синхр.: ошибка";}
+  if(code==="error"||code==="failed"||code==="conflict"){state="error";message=code==="conflict"?"Конфликт версий в очереди":"Синхр.: ошибка";}
   else if(code==="syncing"||code==="checking-session"){state="syncing";message="Синхронизация…";}
   else if(code==="pending-sync"||code==="pending"||Number.isFinite(pending)&&pending>0){state="pending";message="Не отправлено в облако";}
   else if(code==="synced"||code==="completed"&&pending===0){state="synced";message="Очередь отправлена";}
@@ -20,7 +20,6 @@ export function describeConnection({reachable=null,onlineHint=true,localMode=fal
   });
 }
 export function mountChecklistConnectionStatus(win=window, doc=document) {
-  const endpoint="https://fecigiwjtbtabnsfsdym.supabase.co/auth/v1/health";
   let reachable=null,checking=false,checkId=0;
   let sync={status:"unknown"};
   const paint=()=>{
@@ -44,14 +43,14 @@ export function mountChecklistConnectionStatus(win=window, doc=document) {
     if(checking)return;
     const id=++checkId;
     if(win.navigator?.onLine===false){reachable=false;paint();return;}
-    checking=true;reachable=null;paint();
+    checking=true;paint();
     const controller=new AbortController();
     const abort=win.setTimeout(()=>controller.abort(),6000);
     try{
-      const response=await win.fetch(endpoint,{method:"GET",mode:"cors",cache:"no-store",signal:controller.signal});
+      const response=await win.TMHAuth.checkServiceHealth(controller.signal);
       if(id===checkId)reachable=Boolean(response&&response.ok&&response.type!=="opaque");
     }catch{if(id===checkId)reachable=false;}
-    finally{win.clearTimeout(abort);checking=false;paint();}
+    finally{win.clearTimeout(abort);if(id===checkId){checking=false;paint();}}
   }
   function mount(){
     if(!doc.body||doc.getElementById("tmhConnectionBadge"))return;
@@ -61,7 +60,7 @@ export function mountChecklistConnectionStatus(win=window, doc=document) {
     const text=doc.createElement("span");text.id="tmhConnectionText";
     badge.append(dot,text);doc.body.append(badge);
     win.__TMH_SET_CONNECTION_STATUS=function(){paint();}; // legacy bridge cannot claim sync success
-    win.addEventListener("offline",()=>{reachable=false;checkId++;paint();});
+    win.addEventListener("offline",()=>{reachable=false;checking=false;checkId++;paint();});
     win.addEventListener("online",()=>{void probe();});
     win.addEventListener("tmh-offline-sync-status",event=>{
       if(event?.detail?.status)sync=event.detail;
