@@ -8,7 +8,7 @@ import { installTechnicalReport } from "./checklist-technical-report.js";
 import { createChecklistCloudBackup } from "./supabase-cloud-backup.js";
 import { createChecklistPhotoSync } from "./supabase-cloud-photos.js";
 import { PHOTO_ARCHIVE_RUNTIME } from "./checklist-photo-archive.js";
-import { CONNECTION_RUNTIME, CONNECTION_STYLES } from "./checklist-connection-status.js";
+import { mountChecklistConnectionStatus, CONNECTION_STYLES } from "./checklist-connection-status.js";
 import { RISK_SELECTION_RUNTIME } from "./checklist-risk-navigation.js";
 
 function __tmhFindDocumentHeadClose(source) {
@@ -1011,10 +1011,6 @@ async function main() {
   if (!/<link\b[^>]*rel=["']manifest["']/i.test(source)) {
     source = source.replace(/<head([^>]*)>/i, '<head$1><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0a5eb0"><link rel="apple-touch-icon" href="/icon-192.png">');
   }
-  const connectionBadge = '<style id="tmhStandaloneConnectionStyle">' + CONNECTION_STYLES + '</style>' +
-    '<script id="tmhStandaloneConnectionRuntime">' + CONNECTION_RUNTIME + '<\\/script>';
-  const badgeClose = __tmhFindDocumentBodyClose(source);
-  if (badgeClose >= 0) source = source.slice(0,badgeClose) + connectionBadge + source.slice(badgeClose);
   // Preserve authenticated Supabase bridge across the old template's
   // document.open/write replacement. Progress reports must use the same
   // employee session as the currently displayed checklist.
@@ -1026,6 +1022,11 @@ async function main() {
     window.TMHAuth = employeeAuthBridge;
     window.TMHAuthReady = Promise.resolve(employeeAuthBridge);
   }
+  const connectionStyle=document.createElement("style");
+  connectionStyle.id="tmhStandaloneConnectionStyle";
+  connectionStyle.textContent=CONNECTION_STYLES;
+  document.head.append(connectionStyle);
+  mountChecklistConnectionStatus(window,document);
   // document.open/write may reset the document realm and its globals; restore
   // the exact native template for the constructor's isolated preview.
   window.__TMH_NATIVE_PREVIEW_SOURCE__ = nativePreviewSource;
