@@ -14,18 +14,10 @@ test("service worker caches GET only and excludes auth writes", () => {
   assert.match(source, /if \(req\.method !== 'GET'\) return/);
   assert.match(source, /const APP_SHELL = \[/);
 });
-test("Supabase ESM and versioned modules are cached for offline startup", () => {
-  assert.match(source, /https:\/\/esm\.sh\/\@supabase\/supabase-js\@2\.118\.0/);
-  assert.match(source, /url\.origin === 'https:\/\/esm\.sh'/);
-  assert.match(source, /url\.pathname\.startsWith\('\/@supabase\/'\)/);
-  assert.match(source, /cache\.put\(url, response\)/);
-  assert.match(source, /cache\.put\(cacheRequest, resp\)/);
-});
-
 test("reference data returns cached content quickly while refreshing in background", () => {
   assert.match(source, /const cached = await caches\.match\(key\)/);
   assert.match(source, /const timeoutMs = cached \? 1200 : 4000/);
   assert.match(source, /event\.waitUntil\(networkPromise\.catch\(\(\) => \{\}\)\)/);
-  assert.match(source, /if \(outcome\.response\) return outcome\.response/);
+  assert.match(source, /if \(outcome\.response && outcome\.response\.ok\) return outcome\.response/);
   assert.match(source, /if \(cached\) return cached/);
 });

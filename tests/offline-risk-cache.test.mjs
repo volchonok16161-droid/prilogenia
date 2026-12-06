@@ -92,3 +92,15 @@ test("new offline cache cannot install without ExcelJS", async () => {
   app.missing.add("https://preview.test/prototype/vendor/exceljs-4.4.0.min.js");
   await assert.rejects(app.install(), /exceljs-4/);
 });
+
+test("first installation is independent of the cloud SDK; a visited module is available offline", async () => {
+  const app = harness();
+  const url = "https://esm.sh/@supabase/supabase-js@2.118.0";
+  app.missing.add(url);
+  await app.install();
+  assert.equal(await app.caches.match(url), undefined);
+  app.missing.delete(url);
+  assert.ok((await app.offlineFetch(url)).ok);
+  app.setConnected(false);
+  assert.ok((await app.offlineFetch(url)).ok);
+});

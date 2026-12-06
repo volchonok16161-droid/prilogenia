@@ -35,7 +35,9 @@ test("cross-tab Supabase account changes immediately lock the previous local vau
 
 test("offline account selection follows the persisted Supabase session, not a stale UI cache", () => {
   assert.match(auth, /function getPersistedAuthUserId\(\)/);
-  assert.match(auth, /const userId = getPersistedAuthUserId\(\)/);
+  assert.match(auth, /const sessionUserId = getPersistedAuthUserId\(\)/);
+  assert.match(auth, /sessionUserId !== boundUserId\.toLowerCase\(\)\) return null/);
+  assert.match(auth, /const userId = sessionUserId \|\| boundUserId\?\.toLowerCase\(\)/);
   assert.doesNotMatch(auth, /let userId = cached\?\.authUid/);
   assert.doesNotMatch(auth, /userId = await offlineVault\.database\.getMeta\("offline:last-user-id"\)/);
 });
