@@ -99,7 +99,7 @@ export function createOfflineSyncRunner({
 }) {
   assertDependencies({ authApi, database, vault, cloudSync, mapOperation });
 
-  async function syncPending({ userId, limit = 25 } = {}) {
+  async function syncPending({ userId, limit = 25, onTransfer } = {}) {
     if (typeof userId !== "string" || !UUID_RE.test(userId)) {
       throw new TypeError("A valid account UUID is required");
     }
@@ -236,6 +236,7 @@ export function createOfflineSyncRunner({
             continue;
           }
         }
+        onTransfer?.();
         const request = await mapOperation(effectiveOperation, effectiveValue, cloudState);
         if (!request || !["create", "update", "remove"].includes(request.method)) {
           throw new TypeError("mapOperation must return create, update, or remove");
@@ -407,8 +408,9 @@ export function createOfflineSyncRunner({
     }
     const cleanupRemaining = typeof database.listPhotoCleanups === 'function' ? (await database.listPhotoCleanups(uid, now(), 100)).length : 0;
     const remaining = (await database.listPending(uid, now())).length;
+    const unresolved = conflicts > 0 || await database.hasQueuedConflict?.(uid);
     return Object.freeze({
-      status: conflicts ? "conflict" : failed ? "error" : remaining ? "pending-sync" : "synced",
+      status: unresolved ? "conflict" : failed ? "error" : remaining ? "pending-sync" : "synced",
       processed: synced + conflicts + failed,
       synced, conflicts, failed, remaining, cleanupProcessed, cleanupFailed, cleanupRemaining,
     });

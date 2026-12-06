@@ -478,6 +478,13 @@ export function createOfflineVaultDatabase({
     });
   }
 
+  async function hasQueuedConflict(userId) {
+    return run([STORES.QUEUE], "readonly", async (tx) => {
+      const index = tx.objectStore(STORES.QUEUE).index("byUserStatus");
+      return (await requestResult(index.count([userId, "conflict"]))) > 0;
+    });
+  }
+
   async function listConflicts(userId) {
     return run([STORES.CONFLICTS], "readonly", async (tx) => {
       const rows = await requestResult(tx.objectStore(STORES.CONFLICTS).index("byUser").getAll(userId));
@@ -494,6 +501,6 @@ export function createOfflineVaultDatabase({
 
   return Object.freeze({
     open, close, getMeta, setMeta, getOrCreateMeta, putMetaIfAbsent, getCloudState, putRecord, putRecordIfAbsent, putRecordAndEnqueue, putRecordAndCoalesceQueue, getRecord, listRecords, deleteRecord,
-    enqueue, listPending, claimQueueOperation, updateQueueOperation, renewQueueOperation, markSynced, listPhotoCleanups, claimPhotoCleanup, updatePhotoCleanup, renewPhotoCleanup, completePhotoCleanup, saveConflict, listConflicts,
+    enqueue, listPending, claimQueueOperation, updateQueueOperation, renewQueueOperation, markSynced, hasQueuedConflict, listPhotoCleanups, claimPhotoCleanup, updatePhotoCleanup, renewPhotoCleanup, completePhotoCleanup, saveConflict, listConflicts,
   });
 }

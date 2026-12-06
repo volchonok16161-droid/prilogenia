@@ -859,12 +859,13 @@ async function main() {
  function tick(){
    var now=Date.now(),delta=Math.max(0,Math.min(15000,now-lastTick));
    lastTick=now;
-   if(!eligible()||now-lastTouch>90000||!lastTouch||delta<=0)return;
+   if(!lastTouch||!eligible()||delta<=0)return;
+   if(now-lastTouch>90000){persist();return;}
    var s=state(),t=s?.__tmhWorkflow?.timing;
    if(!t)return;
    t.activeSeconds=Math.max(0,(Number(t.activeSeconds)||0)+delta/1000);
    t.updatedAt=new Date(now).toISOString();dirty=true;
-   if(now-lastPersist>=10000)persist();
+   if(now-lastPersist>=60000)persist();
  }
  function persist(){
    if(!dirty)return;

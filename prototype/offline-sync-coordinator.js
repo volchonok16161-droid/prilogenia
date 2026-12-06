@@ -42,7 +42,7 @@ export function createOfflineSyncCoordinator({
       return result;
     }
 
-    publish({ status: "checking-session" });
+    // A background session check alone does not mean data is being sent.
     let identity;
     try {
       identity = await authApi.getCurrentIdentity();
@@ -63,9 +63,11 @@ export function createOfflineSyncCoordinator({
       return result;
     }
 
-    publish({ status: "syncing" });
     try {
-      const result = await syncRunner.syncPending({ userId: identity.user.id });
+      const result = await syncRunner.syncPending({
+        userId: identity.user.id,
+        onTransfer: () => publish({ status: "syncing" }),
+      });
       publish(result);
       return result;
     } catch (error) {

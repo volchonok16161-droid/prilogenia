@@ -113,3 +113,22 @@ test("profile lookup errors are reported without attempting sync", async () => {
   assert.equal(result.status, "auth-required");
   assert.deepEqual(calls, ["identity"]);
 });
+
+test("checking an empty queue does not announce a transfer", async () => {
+  const { coordinator, statuses } = fixture({
+    sync: async () => ({ status: "synced", processed: 0, remaining: 0 }),
+  });
+  await coordinator.start();
+  assert.deepEqual(statuses.map(item => item.status), ["synced"]);
+});
+
+test("transfer progress starts when the runner starts sending a change", async () => {
+  const { coordinator, statuses } = fixture({
+    sync: async ({ onTransfer }) => {
+      onTransfer();
+      return { status: "synced", processed: 1, remaining: 0 };
+    },
+  });
+  await coordinator.start();
+  assert.deepEqual(statuses.map(item => item.status), ["syncing", "synced"]);
+});
