@@ -4,13 +4,13 @@ export function describeConnection({reachable=null,onlineHint=true,localMode=fal
   const net=onlineHint===false||reachable===false?"unavailable":reachable===true?"available":"checking";
   const code=sync&&typeof sync.status==="string"?sync.status:"unknown";
   const pending=Number(sync?.pendingCount??sync?.remaining??0);
-  let state="unknown",message="Синхр.: не проверена";
-  if(code==="error"||code==="failed"||code==="conflict"){state="error";message=code==="conflict"?"Конфликт версий в очереди":"Синхр.: ошибка";}
+  let state="unknown",message="Отправка не подтверждена";
+  if(code==="error"||code==="failed"||code==="conflict"){state="error";message=code==="conflict"?"Есть неотправленные изменения — версии различаются":"Не удалось отправить изменения";}
   else if(code==="syncing"||code==="checking-session"){state="syncing";message="Синхронизация…";}
   else if(code==="pending-sync"||code==="pending"||Number.isFinite(pending)&&pending>0){state="pending";message="Не отправлено в облако";}
-  else if(code==="synced"||code==="completed"&&pending===0){state="synced";message="Очередь отправлена";}
-  else if(code==="auth-required"||code==="locked"){state="auth";message="Синхр.: нужен вход";}
-  if(net==="unavailable"&&state==="synced"){state="unknown";message="Синхр.: не проверена";}
+  else if(code==="synced"||code==="completed"&&pending===0){state="synced";message="Изменения отправлены";}
+  else if(code==="auth-required"||code==="locked"){state="auth";message="Для отправки нужен вход";}
+  if(net==="unavailable"&&state==="synced"){state="unknown";message="Отправка не подтверждена";}
   return Object.freeze({
     network:net,
     syncState:state,
@@ -31,10 +31,11 @@ export function mountChecklistConnectionStatus(win=window, doc=document) {
     const label=doc.getElementById("tmhConnectionText"),dot=doc.getElementById("tmhConnectionDot"),
       badge=doc.getElementById("tmhConnectionBadge"),native=doc.getElementById("offlineSyncStatus");
     const text=view.networkText+" · "+view.syncText;
-    if(label)label.textContent=text;
+    if(label)label.textContent=view.networkText;
+    const delivery=doc.getElementById("tmhDeliveryText");
+    if(delivery)delivery.textContent=view.syncText;
     if(native){native.textContent=text;native.title="Статус сервера и отправки данных в облако"; }
-    if(dot)dot.style.background=view.network==="unavailable"||view.syncState==="error"?"#ef5350":
-      view.network==="available"&&view.syncState==="synced"?"#45d483":"#ffbd4a";
+    if(dot)dot.style.background=view.network==="available"?"#45d483":view.network==="unavailable"?"#ef5350":"#ffbd4a";
     if(badge){badge.dataset.network=view.network;badge.dataset.sync=view.syncState;
       badge.title="Связь с сервером проверяется отдельно от синхронизации. Работа в браузере не доказывает отправку данных."; }
     return view;
@@ -58,7 +59,8 @@ export function mountChecklistConnectionStatus(win=window, doc=document) {
     badge.setAttribute("role","status");badge.setAttribute("aria-live","polite");
     const dot=doc.createElement("span");dot.id="tmhConnectionDot";
     const text=doc.createElement("span");text.id="tmhConnectionText";
-    badge.append(dot,text);doc.body.append(badge);
+    const delivery=doc.createElement("span");delivery.id="tmhDeliveryText";
+    badge.append(dot,text,delivery);doc.body.append(badge);
     win.__TMH_SET_CONNECTION_STATUS=function(){paint();}; // legacy bridge cannot claim sync success
     win.addEventListener("offline",()=>{reachable=false;checking=false;checkId++;paint();});
     win.addEventListener("online",()=>{void probe();});
@@ -77,4 +79,4 @@ export function mountChecklistConnectionStatus(win=window, doc=document) {
   if(doc.readyState==="loading")doc.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
 }
 export const CONNECTION_RUNTIME=describeConnection.toString()+";("+mountChecklistConnectionStatus.toString()+")();";
-export const CONNECTION_STYLES="#tmhConnectionBadge{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:2147483000;display:flex;align-items:center;gap:7px;max-width:calc(100vw - 20px);padding:8px 12px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:#17324f;color:#fff;box-shadow:0 3px 14px rgba(0,0,0,.24);font:600 12px/1.2 system-ui,sans-serif;pointer-events:none}#tmhConnectionDot{width:9px;height:9px;min-width:9px;border-radius:50%;background:#ffbd4a;flex:none}";
+export const CONNECTION_STYLES="#tmhConnectionBadge{position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:2147483000;display:grid;grid-template-columns:9px minmax(0,1fr);align-items:center;gap:3px 7px;box-sizing:border-box;max-width:min(310px,calc(100vw - 76px));padding:8px 12px;border:1px solid rgba(255,255,255,.28);border-radius:12px;background:#17324f;color:#fff;box-shadow:0 3px 14px rgba(0,0,0,.24);font:600 12px/1.2 system-ui,sans-serif;pointer-events:none}#tmhDeliveryText{grid-column:2;font-weight:400}#tmhConnectionBadge[data-sync=error] #tmhDeliveryText{color:#ffd184}#tmhConnectionDot{width:9px;height:9px;min-width:9px;border-radius:50%;background:#ffbd4a;flex:none}";
