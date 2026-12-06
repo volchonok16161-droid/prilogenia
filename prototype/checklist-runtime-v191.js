@@ -49,6 +49,23 @@ var bridge=`<script>
       saveState(true);
       if(typeof __tmhSystemActRefresh==='function')__tmhSystemActRefresh();
     };
+    let lastSave=null;
+    const inspectionKey=g=>JSON.stringify([g?.type,g?.number,g?.date]);
+    window.__TMH_NOTE_FORM_SAVE=function(form,snapshot,result){
+      if(form!==STATE||!result?.saved||inspectionKey(snapshot.general)!==inspectionKey(STATE.general))return;
+      lastSave={form,key:inspectionKey(snapshot.general),result};
+      window.dispatchEvent(new Event('tmh-form-saved'));
+    };
+    window.__TMH_OPEN_INSPECTION=function(){
+      if(!window.__TMH_STORAGE_UID||window.__TMH_STORAGE_LOCKED||!STATE?.general)return null;
+      const g=STATE.general;
+      const receipt=lastSave?.form===STATE&&lastSave.key===inspectionKey(g)&&
+        lastSave.result.userId===window.__TMH_STORAGE_UID?lastSave.result:null;
+      return {title:[g.type,g.number?'№ '+g.number:''].filter(Boolean).join(' '),
+        percent:computeStats().percent,receipt,
+        saving:typeof __tmhOfflinePendingWrites!=='undefined'&&__tmhOfflinePendingWrites>0,
+        failed:typeof __tmhOfflineSaveError!=='undefined'&&!!__tmhOfflineSaveError};
+    };
     window.__TMH_GET_CLOUD_BACKUP_CONTEXT=function(){
       return {
         state:STATE,stats:(typeof computeStats==='function'?computeStats():null),workflow:(function(){
@@ -803,6 +820,9 @@ async function main() {
   // boundary. It applies to built-in and future constructor-created modes,
   // cannot be removed by equipment selection, and participates in the
   // completion percentage and Excel export validation.
+  source=source.replaceAll("var snapshot = structuredClone(STATE);","var savedForm=STATE; var snapshot = structuredClone(STATE);")
+    .replaceAll("return api.saveOfflineChecklist(LS_KEY, snapshot);",
+      "return api.saveOfflineChecklist(LS_KEY,snapshot).then(function(result){window.__TMH_NOTE_FORM_SAVE?.(savedForm,snapshot,result);return result;});");
   source=installSystemAct(source);
   source=installTechnicalReport(source);
   // Retain the already assembled native checklist template for an isolated developer preview.

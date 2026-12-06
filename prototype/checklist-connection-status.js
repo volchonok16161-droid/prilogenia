@@ -21,23 +21,33 @@ export function describeConnection({reachable=null,onlineHint=true,localMode=fal
 }
 export function mountChecklistConnectionStatus(win=window, doc=document) {
   let reachable=null,checking=false,checkId=0;
-  let sync={status:"unknown"};
-  const paint=()=>{
-    const api=win.TMHAuth;
-    const current=api&&typeof api.getOfflineSyncStatus==="function"?api.getOfflineSyncStatus():null;
-    if(current&&typeof current.status==="string")sync=current;
-    const view=describeConnection({reachable,onlineHint:win.navigator?.onLine!==false,
-      localMode:win.__TMH_OFFLINE_MODE===true,sync});
+  let generation=0;
+  const messages={"local-only":"Сохранено на телефоне",pending:"Ожидает отправки",processing:"Отправляется",conflict:"Версии различаются",synced:"Последнее изменение отправлено"};
+  const paint=async()=>{
+    const version=++generation;
+    const view=describeConnection({reachable,onlineHint:win.navigator?.onLine!==false});
+    let form;
+    try{form=win.__TMH_OPEN_INSPECTION?.();}catch{}
+    const summary=form?[form.title,Number.isFinite(form.percent)?"Заполнено "+form.percent+"%":""].filter(Boolean).join(" · "):"";
     const label=doc.getElementById("tmhConnectionText"),dot=doc.getElementById("tmhConnectionDot"),
       badge=doc.getElementById("tmhConnectionBadge"),native=doc.getElementById("offlineSyncStatus");
-    const text=view.networkText+" · "+view.syncText;
+    const text=[view.networkText,summary].filter(Boolean).join(" · ");
     if(label)label.textContent=view.networkText;
     const delivery=doc.getElementById("tmhDeliveryText");
-    if(delivery)delivery.textContent=view.syncText;
+    if(delivery){delivery.textContent=summary;delivery.hidden=!summary;}
     if(native){native.textContent=text;native.title="Статус сервера и отправки данных в облако"; }
     if(dot)dot.style.background=view.network==="available"?"#45d483":view.network==="unavailable"?"#ef5350":"#ffbd4a";
     if(badge){badge.dataset.network=view.network;badge.dataset.sync=view.syncState;
       badge.title="Связь с сервером проверяется отдельно от синхронизации. Работа в браузере не доказывает отправку данных."; }
+    if(!form||!delivery)return;
+    let status;
+    if(form.failed)status="Ошибка сохранения";
+    else if(form.saving)status="Сохранение…";
+    else if(form.receipt){
+      try{status=messages[await win.TMHAuth.getSaveDelivery(form.receipt)];}catch{}
+    }
+    if(version!==generation)return;
+    if(status)delivery.textContent=[summary,status].filter(Boolean).join(" · ");
     return view;
   };
   async function probe(){
@@ -64,10 +74,11 @@ export function mountChecklistConnectionStatus(win=window, doc=document) {
     win.__TMH_SET_CONNECTION_STATUS=function(){paint();}; // legacy bridge cannot claim sync success
     win.addEventListener("offline",()=>{reachable=false;checking=false;checkId++;paint();});
     win.addEventListener("online",()=>{void probe();});
-    win.addEventListener("tmh-offline-sync-status",event=>{
-      if(event?.detail?.status)sync=event.detail;
-      paint();
-    });
+    let repaintTimer;
+    const schedule=()=>{win.clearTimeout(repaintTimer);repaintTimer=win.setTimeout(paint,80);};
+    for(const event of ["input","change","click","tmh-form-saved","tmh-offline-sync-status","tmh:checklist-restored"]){
+      win.addEventListener(event,schedule);
+    }
     win.addEventListener("visibilitychange",()=>{if(doc.visibilityState==="visible")void probe();});
     paint();
     void probe();

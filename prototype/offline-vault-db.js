@@ -478,6 +478,18 @@ export function createOfflineVaultDatabase({
     });
   }
 
+  async function getSaveDelivery(userId, entityId, opId) {
+    return run([STORES.QUEUE, STORES.META], "readonly", async tx => {
+      const [operation, cloud] = await Promise.all([
+        requestResult(tx.objectStore(STORES.QUEUE).get([userId, opId])),
+        requestResult(tx.objectStore(STORES.META).get(cloudStateKey(userId, entityId))),
+      ]);
+      if (operation && operation.entityId !== entityId) return "unknown";
+      if (operation) return operation.status;
+      return cloud?.value?.revision ? "synced" : "unknown";
+    });
+  }
+
   async function getFirstQueuedConflict(userId) {
     return run([STORES.QUEUE], "readonly", async (tx) => {
       const index = tx.objectStore(STORES.QUEUE).index("byUserStatus");
@@ -501,6 +513,6 @@ export function createOfflineVaultDatabase({
 
   return Object.freeze({
     open, close, getMeta, setMeta, getOrCreateMeta, putMetaIfAbsent, getCloudState, putRecord, putRecordIfAbsent, putRecordAndEnqueue, putRecordAndCoalesceQueue, getRecord, listRecords, deleteRecord,
-    enqueue, listPending, claimQueueOperation, updateQueueOperation, renewQueueOperation, markSynced, getFirstQueuedConflict, listPhotoCleanups, claimPhotoCleanup, updatePhotoCleanup, renewPhotoCleanup, completePhotoCleanup, saveConflict, listConflicts,
+    enqueue, listPending, claimQueueOperation, updateQueueOperation, renewQueueOperation, markSynced, getSaveDelivery, getFirstQueuedConflict, listPhotoCleanups, claimPhotoCleanup, updatePhotoCleanup, renewPhotoCleanup, completePhotoCleanup, saveConflict, listConflicts,
   });
 }

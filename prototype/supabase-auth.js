@@ -832,6 +832,14 @@ const api = Object.freeze({
       headers: { apikey: SUPABASE_PUBLISHABLE_KEY }, signal,
     });
   },
+  async getSaveDelivery(receipt) {
+    const owner = activeOfflineUserId, vault = activeOfflineVault;
+    if (!vault || !owner || receipt.userId !== owner) return "unknown";
+    if (!receipt.queued) return receipt.saved ? "local-only" : "unknown";
+    if (!receipt.cloudId || !receipt.opId) return "unknown";
+    const status = await offlineVault.database.getSaveDelivery(owner, receipt.cloudId, receipt.opId);
+    return owner === activeOfflineUserId && vault === activeOfflineVault ? status : "unknown";
+  },
   getOfflineSyncStatus() { return offlineSyncStatus; },
   syncOfflineNow() { return offlineSyncCoordinator ? offlineSyncCoordinator.syncNow() : Promise.resolve({ status: "locked" }); },
   storageKey: STORAGE_KEY,
