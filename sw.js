@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v248-open-inspection-status';
+const CACHE_VERSION = 'checklist-cache-v249-local-offline-dependencies';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -204,13 +204,7 @@ const APP_SHELL = [
   './img/manufacturer_nika.jpg'
 ];
 
-// Библиотеки с внешних CDN, нужные для экспорта в Excel.
-// Кэшируются здесь же при установке — если в момент установки есть интернет,
-// то Excel-экспорт будет работать и офлайн.
-const CDN_LIBS = [
-  'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
-  'https://esm.sh/@supabase/supabase-js@2.118.0'
-];
+const EXCEL_LIB = './prototype/vendor/exceljs-4.4.0.min.js';
 
 // Only explicitly listed same-origin application assets may enter Cache Storage.
 // In particular, API endpoints and user-specific responses must stay network-only.
@@ -268,7 +262,7 @@ const REQUIRED_APP_SHELL = [...new Set([
   './prototype/checklist-risk-assistant.js',
   './prototype/checklist-risk-navigation.js',
   './prototype/checklist-act-in-checklist.js', './prototype/checklist-act-excel-status.js',
-  './prototype/vendor/jszip.min.js', './prototype/notification-runtime.js',
+  EXCEL_LIB, './prototype/vendor/jszip.min.js', './prototype/notification-runtime.js',
   ...CABINET_OFFLINE_FILES, ...RISK_OFFLINE_FILES
 ])];
 // Остальные ресурсы загружаются независимо: один отсутствующий файл не отменяет
@@ -372,29 +366,6 @@ self.addEventListener('install', (event) => {
         : null)
       .filter(Boolean);
 
-    const cdnResults = await Promise.allSettled(CDN_LIBS.map(async (url) => {
-      try {
-        const response = await fetch(url, { mode: 'cors', cache: 'no-cache' });
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        await cache.put(url, response);
-      } catch (error) {
-        const previous = await caches.match(url);
-        if (!previous || !previous.ok) throw error;
-        await cache.put(url, previous);
-      }
-    }));
-    // ExcelJS is needed to read the risk XLSX, so this part is mandatory.
-    // The Supabase ESM entry remains optional for already offline devices.
-    const excelUrl = CDN_LIBS[0];
-    if (!(await cache.match(excelUrl))) {
-      throw new Error('Не удалось подготовить ExcelJS для офлайн-зоны риска');
-    }
-    const failedCdn = cdnResults
-      .map((result, index) => result.status === 'rejected'
-        ? { url: CDN_LIBS[index], error: String(result.reason) }
-        : null)
-      .filter(Boolean);
-
     const report = {
       version: CACHE_VERSION,
       checkedAt: new Date().toISOString(),
@@ -402,12 +373,12 @@ self.addEventListener('install', (event) => {
       moduleGraph,
       cabinetOfflineReady: (await Promise.all(CABINET_OFFLINE_FILES.map(
         (path) => cache.match(path)))).every(Boolean),
-      riskOfflineReady: (await Promise.all([...RISK_OFFLINE_FILES, CDN_LIBS[0]].map(
+      riskOfflineReady: (await Promise.all([...RISK_OFFLINE_FILES, EXCEL_LIB].map(
         (path) => cache.match(path)))).every(Boolean),
       optionalCached: (await Promise.all(OPTIONAL_APP_SHELL.map(async (path) =>
         (await cache.match(path)) ? path : null))).filter(Boolean),
       failedOptional,
-      failedCdn
+      failedCdn: []
     };
     await cache.put('./__offline-cache-report.json', new Response(JSON.stringify(report), {
       headers: { 'Content-Type': 'application/json' }
@@ -448,13 +419,13 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Supabase JS is an ESM graph: cache the package entry during install and
+  // Supabase JS is an optional ESM graph: cache its entry on demand and
   // cache its versioned @supabase/* module imports as they are fetched online.
   // This allows the first (online) sign-in to warm the complete dependency graph.
   const isSupabaseEsm = url.origin === 'https://esm.sh' &&
     (url.pathname === '/@supabase/supabase-js@2.118.0' ||
      url.pathname.startsWith('/@supabase/'));
-  const isCdnLib = CDN_LIBS.includes(req.url) || isSupabaseEsm;
+  const isCdnLib = isSupabaseEsm;
   const isSameOrigin = url.origin === self.location.origin;
 
   if (!isSameOrigin && !isCdnLib) {

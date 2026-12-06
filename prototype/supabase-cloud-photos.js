@@ -100,8 +100,14 @@ export function createChecklistPhotoSync({
   storageApi = authApi?.client?.storage,
   idFactory = () => crypto.randomUUID(),
 } = {}) {
-  if (!storageApi?.from || typeof idFactory !== "function") {
+  if ((!storageApi?.from && typeof authApi?.getClient !== "function") || typeof idFactory !== "function") {
     fail("INVALID_CLIENT", "Не передан клиент Supabase Storage");
+  }
+
+  async function getBucket() {
+    const storage = storageApi || (await authApi.getClient()).storage;
+    if (!storage?.from) fail("INVALID_CLIENT", "Клиент Supabase Storage недоступен");
+    return storage.from(BUCKET);
   }
 
   async function uploadState({ state, checklistId, revision } = {}) {
@@ -124,7 +130,8 @@ export function createChecklistPhotoSync({
         // Storage keys contain only UUIDs and a numeric revision. Checklist item
         // identifiers and field names may contain arbitrary localized text.
         const path = [userId, rowId, String(revision), fileId].join("/");
-        const result = await storageApi.from(BUCKET).upload(path, new Blob([bytes], { type: contentType }), {
+        const bucket = await getBucket();
+        const result = await bucket.upload(path, new Blob([bytes], { type: contentType }), {
           contentType,
           upsert: false,
           cacheControl: "31536000",
@@ -172,7 +179,8 @@ export function createChecklistPhotoSync({
       return entry.path;
     });
     await getUserId(authApi, userId);
-    const result = await storageApi.from(BUCKET).remove(paths);
+    const bucket = await getBucket();
+    const result = await bucket.remove(paths);
     storageError(result, "очистка незавершённой загрузки");
     await getUserId(authApi, userId);
     return paths.length;
@@ -219,7 +227,8 @@ export function createChecklistPhotoSync({
     const restored = structuredClone(state);
     for (const entry of validated) {
       await getUserId(authApi, userId);
-      const result = await storageApi.from(BUCKET).download(entry.path);
+      const bucket = await getBucket();
+      const result = await bucket.download(entry.path);
       await getUserId(authApi, userId);
       const blob = storageError(result, "загрузка фотографии");
       if (!blob || typeof blob.arrayBuffer !== "function") fail("INVALID_PHOTO", "Supabase Storage вернул некорректный файл");

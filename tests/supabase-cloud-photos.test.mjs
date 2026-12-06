@@ -421,3 +421,21 @@ test("photo restore aborts when the active account changes during Storage downlo
     (error) => error.code === "AUTH_CONTEXT_CHANGED",
   );
 });
+
+test("offline boot creates the photo adapter without a cloud client and resolves Storage on first upload", async () => {
+  let opened = 0;
+  const authApi = {
+    client: null,
+    getCurrentIdentity: async () => ({user:{id:USER}}),
+    getClient: async () => {
+      opened++;
+      return {storage:{from:() => ({upload:async () => ({error:null})})}};
+    },
+  };
+  const photos = createChecklistPhotoSync({authApi, idFactory:()=>PHOTO});
+  assert.equal(opened, 0);
+  const state = {values:{item:{front_photo:"data:image/jpeg;base64,AQID"}}};
+  const result = await photos.uploadState({state, checklistId:ROW, revision:1});
+  assert.equal(opened, 1);
+  assert.equal(result.uploaded, 1);
+});

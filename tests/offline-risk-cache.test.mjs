@@ -75,7 +75,7 @@ test("risk workbook and index files are mandatory in the initial offline install
   assert.ok(report.requiredCached.includes("./zona_riska.xlsx"));
   assert.ok(report.requiredCached.includes("./oborudovanie.json"));
   assert.ok(report.requiredCached.includes("./examples.json"));
-  const exceljs = await app.caches.match("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js");
+  const exceljs = await app.caches.match("https://preview.test/prototype/vendor/exceljs-4.4.0.min.js");
   assert.ok(exceljs);
   app.setConnected(false);
   assert.equal((await app.offlineFetch(root + "zona_riska.xlsx?v=999")).body, "XLSX_DATA");
@@ -89,6 +89,6 @@ test("new offline cache cannot install without a first-time risk workbook", asyn
 });
 test("new offline cache cannot install without ExcelJS", async () => {
   const app = harness();
-  app.missing.add("https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js");
-  await assert.rejects(app.install(), /ExcelJS/);
+  app.missing.add("https://preview.test/prototype/vendor/exceljs-4.4.0.min.js");
+  await assert.rejects(app.install(), /exceljs-4/);
 });
