@@ -135,9 +135,11 @@ function ensureOfflineSync() {
       authApi: api, database: offlineVault.database, vault: activeOfflineVault,
       cloudSync, mapOperation,
     });
+    const syncOwner = activeOfflineUserId, syncVault = activeOfflineVault;
     offlineSyncCoordinator = createOfflineSyncCoordinator({
       authApi: api, syncRunner: runner,
       onStatus(status) {
+        if (activeOfflineUserId !== syncOwner || activeOfflineVault !== syncVault) return;
         offlineSyncStatus = Object.freeze({ ...status });
         try {
           window.dispatchEvent(new CustomEvent("tmh-offline-sync-status", { detail: offlineSyncStatus }));

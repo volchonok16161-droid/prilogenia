@@ -5,7 +5,7 @@ export function describeConnection({reachable=null,onlineHint=true,localMode=fal
   const code=sync&&typeof sync.status==="string"?sync.status:"unknown";
   const pending=Number(sync?.pendingCount??sync?.remaining??0);
   let state="unknown",message="Отправка не подтверждена";
-  if(code==="error"||code==="failed"||code==="conflict"){state="error";message=code==="conflict"?"Есть неотправленные изменения — версии различаются":"Не удалось отправить изменения";}
+  if(code==="error"||code==="failed"||code==="conflict"){state="error";message=code==="conflict"?(sync.conflictInspection?"Различаются версии осмотра: "+sync.conflictInspection:"Есть неотправленные изменения — версии различаются"):"Не удалось отправить изменения";}
   else if(code==="syncing"||code==="checking-session"){state="syncing";message="Синхронизация…";}
   else if(code==="pending-sync"||code==="pending"||Number.isFinite(pending)&&pending>0){state="pending";message="Не отправлено в облако";}
   else if(code==="synced"||code==="completed"&&pending===0){state="synced";message="Изменения отправлены";}

@@ -43,7 +43,7 @@ function fixture({ identity, online=true, cloud={}, setIntervalImpl, clearInterv
     ...(leaseDurationMs ? { leaseDurationMs } : {}),
     ...(leaseRenewIntervalMs ? { leaseRenewIntervalMs } : {}),
   });
-  return {runner,queue,conflicts,calls,leaseRenewals,get cloudState(){return cloudState;}};
+  return {runner,queue,conflicts,calls,leaseRenewals,database,vault,get cloudState(){return cloudState;}};
 }
 
 test("refuses to sync a local device identity without a verified server profile", async()=>{
@@ -523,4 +523,16 @@ test("two tabs preserve per-checklist order when a newer edit arrives during an 
   assert.equal(calls.length, 2);
   assert.equal(calls[0].expectedRevision, 3);
   assert.equal(calls[1].expectedRevision, 4);
+});
+
+test("an older blocked inspection is identified without sending or replacing either version", async () => {
+  const { runner, queue, calls, database, vault } = fixture();
+  queue[0].status = "conflict";
+  database.getFirstQueuedConflict = async uid => queue.find(row => row.userId === uid && row.status === "conflict");
+  vault.decrypt = async () => ({cloud:{payload:{state:{general:{type:"2ЭС5К", number:"100", date:"2026-12-06"}}}}});
+  const result = await runner.syncPending({userId:UID});
+  assert.equal(result.status, "conflict");
+  assert.equal(result.conflictInspection, "2ЭС5К № 100 06.12.2026");
+  assert.equal(calls.length, 0);
+  assert.equal(queue[0].status, "conflict");
 });

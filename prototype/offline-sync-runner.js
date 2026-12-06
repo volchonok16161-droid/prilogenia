@@ -408,9 +408,21 @@ export function createOfflineSyncRunner({
     }
     const cleanupRemaining = typeof database.listPhotoCleanups === 'function' ? (await database.listPhotoCleanups(uid, now(), 100)).length : 0;
     const remaining = (await database.listPending(uid, now())).length;
-    const unresolved = conflicts > 0 || await database.hasQueuedConflict?.(uid);
+    const queuedConflict = await database.getFirstQueuedConflict?.(uid);
+    let conflictInspection = "";
+    if (queuedConflict?.userId === uid && queuedConflict.encrypted) {
+      try {
+        const snapshot = await vault.decrypt(queuedConflict.encrypted);
+        const general = snapshot?.cloud?.payload?.state?.general;
+        if (general?.number) {
+          const date = String(general.date || "").replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3.$2.$1");
+          conflictInspection = [general.type, "№ " + general.number, date].filter(Boolean).join(" ");
+        }
+      } catch { /* Older records may lack readable inspection details. */ }
+    }
     return Object.freeze({
-      status: unresolved ? "conflict" : failed ? "error" : remaining ? "pending-sync" : "synced",
+      ...(conflictInspection ? { conflictInspection } : {}),
+      status: conflicts || queuedConflict ? "conflict" : failed ? "error" : remaining ? "pending-sync" : "synced",
       processed: synced + conflicts + failed,
       synced, conflicts, failed, remaining, cleanupProcessed, cleanupFailed, cleanupRemaining,
     });
