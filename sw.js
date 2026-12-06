@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v249-local-offline-dependencies';
+const CACHE_VERSION = 'checklist-cache-v250-published-offline-data';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -321,6 +321,82 @@ async function verifyOfflineModules(cache) {
   return { ready: true, checkedFiles: REQUIRED_APP_SHELL.length, moduleLinks: edges.length };
 }
 
+// Published developer data is public, not a user backup. Keep its last
+// usable copy, including all reference images, independently of form visits.
+const PUBLISHED_FILES = ['/oborudovanie.json', '/examples.json', '/zona_riska.xlsx', '/prototype/center-checklist-plan.json'];
+const publishedRequests = new Map();
+const isReferenceImage = (pathname) => /^\/examples\/e_[a-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(pathname);
+function referencePaths(index) {
+  if (!index || !index.items || typeof index.items !== 'object' || Array.isArray(index.items)) throw new Error('Invalid example index');
+  const paths = new Set();
+  for (const item of Object.values(index.items)) {
+    for (const side of ['ok', 'nok']) {
+      if (!item || !item[side]) continue;
+      const url = new URL(item[side], self.location.origin + '/');
+      if (url.origin !== self.location.origin || !isReferenceImage(url.pathname)) throw new Error('Invalid reference image path');
+      paths.add(url.pathname);
+    }
+  }
+  return [...paths];
+}
+async function fetchPublished(path) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(new URL(path, self.location.origin), { cache: 'no-store', signal: controller.signal });
+    if (!response.ok) throw new Error(path + ': HTTP ' + response.status);
+    // Materialize the body while the deadline is active.
+    const body = await response.arrayBuffer();
+    return new Response(body, { status: response.status, headers: response.headers });
+  } finally { clearTimeout(timer); }
+}
+async function ensureReferenceImages(cache, index) {
+  const paths = referencePaths(index);
+  // Limit parallel downloads on mobile networks.
+  for (let i = 0; i < paths.length; i += 6) {
+    await Promise.all(paths.slice(i, i + 6).map(async (path) => {
+      const current = await cache.match(path);
+      if (current && current.ok && /^image\//i.test(current.headers.get('content-type') || '')) return;
+      const previous = await caches.match(path);
+      const response = previous && previous.ok && /^image\//i.test(previous.headers.get('content-type') || '') ? previous : await fetchPublished(path);
+      if (!/^image\//i.test(response.headers.get('content-type') || '')) throw new Error('Invalid image: ' + path);
+      await cache.put(path, response);
+    }));
+  }
+  return paths.length;
+}
+async function validatePublished(cache, path, response) {
+  if (path === '/examples.json') return ensureReferenceImages(cache, await response.clone().json());
+  if (path === '/oborudovanie.json') {
+    const data = await response.clone().json();
+    if (!Array.isArray(data) && (!data || !Array.isArray(data.equipment))) throw new Error('Invalid equipment catalog');
+  } else if (path.endsWith('.json')) {
+    await response.clone().json();
+  } else if (path.endsWith('.xlsx')) {
+    const data = new Uint8Array(await response.clone().arrayBuffer());
+    if (data[0] !== 80 || data[1] !== 75) throw new Error('Invalid Excel workbook');
+  }
+  return 0;
+}
+function refreshPublished(path, cache) {
+  if (publishedRequests.has(path)) return publishedRequests.get(path).then(r => r.clone());
+  const pending = (async () => {
+    const response = await fetchPublished(path);
+    await validatePublished(cache, path, response);
+    // Only replace the example index once every referenced image is stored.
+    await cache.put(path, response.clone());
+    return response;
+  })().finally(() => publishedRequests.delete(path));
+  publishedRequests.set(path, pending);
+  return pending.then(r => r.clone());
+}
+let lastPublishedRefresh = 0;
+function warmPublished() {
+  if (Date.now() - lastPublishedRefresh < 60000) return Promise.resolve();
+  lastPublishedRefresh = Date.now();
+  return caches.open(CACHE_VERSION).then(cache => Promise.allSettled(PUBLISHED_FILES.map(path => refreshPublished(path, cache))));
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_VERSION);
@@ -351,6 +427,12 @@ self.addEventListener('install', (event) => {
     }
 
     const moduleGraph = await verifyOfflineModules(cache);
+    let referenceImages = 0;
+    for (const path of PUBLISHED_FILES) {
+      const response = await cache.match(path);
+      if (!response) throw new Error('Missing published data: ' + path);
+      referenceImages += await validatePublished(cache, path, response);
+    }
 
     const optionalResults = await Promise.allSettled(
       OPTIONAL_APP_SHELL.map(async (path) => {
@@ -371,6 +453,8 @@ self.addEventListener('install', (event) => {
       checkedAt: new Date().toISOString(),
       requiredCached: REQUIRED_APP_SHELL,
       moduleGraph,
+      publishedDataReady: true,
+      referenceImages,
       cabinetOfflineReady: (await Promise.all(CABINET_OFFLINE_FILES.map(
         (path) => cache.match(path)))).every(Boolean),
       riskOfflineReady: (await Promise.all([...RISK_OFFLINE_FILES, EXCEL_LIB].map(
@@ -432,7 +516,7 @@ self.addEventListener('fetch', (event) => {
     // Прочие сторонние запросы (если появятся) не трогаем.
     return;
   }
-  if (isSameOrigin && !APP_SHELL_PATHS.has(url.pathname)) {
+  if (isSameOrigin && !APP_SHELL_PATHS.has(url.pathname) && !isReferenceImage(url.pathname)) {
     // Same-origin API, персональные данные и произвольные динамические ответы
     // никогда не сохраняем в Cache Storage. Кэшируем только app shell.
     return;
@@ -450,6 +534,7 @@ self.addEventListener('fetch', (event) => {
   // Cache-first here leaves an old constructor preview running after deployment.
   // Offline users still receive the previously cached shell.
   if (isSameOrigin && req.mode === 'navigate') {
+    event.waitUntil(warmPublished().catch(() => {}));
     event.respondWith((async () => {
       try {
         const response = await fetch(req, { cache: 'no-store' });
@@ -504,30 +589,20 @@ self.addEventListener('fetch', (event) => {
   // Справочники должны быстро открываться из локальной копии даже при
   // медленном интернете. Сеть проверяем ограниченное время, а обновление кэша
   // продолжается в фоне. Если сеть недоступна, используем последнюю копию.
-  if (isSameOrigin && /\/(zona_riska\.xlsx|oborudovanie\.json|examples\.json|center-checklist-plan\.json)$/.test(url.pathname)) {
-    const key = new Request(url.origin + url.pathname);
-    const networkPromise = fetch(req, { cache: 'no-store' }).then(async (resp) => {
-      if (resp && resp.ok) {
-        const cache = await caches.open(CACHE_VERSION);
-        await cache.put(key, resp.clone());
-      }
-      return resp;
-    });
-    // Продлеваем жизнь Service Worker до завершения фонового обновления.
-    event.waitUntil(networkPromise.catch(() => {}));
+  if (isSameOrigin && PUBLISHED_FILES.includes(url.pathname)) {
+    const network = caches.open(CACHE_VERSION).then(cache => refreshPublished(url.pathname, cache));
+    event.waitUntil(network.catch(() => {}));
     event.respondWith((async () => {
-      const cached = await caches.match(key);
-      const timeoutMs = cached ? 1200 : 4000;
-      const outcome = await Promise.race([
-        networkPromise.then((response) => ({ response })).catch((error) => ({ error })),
-        new Promise((resolve) => setTimeout(() => resolve({ timeout: true }), timeoutMs))
-      ]);
-      if (outcome.response && outcome.response.ok) return outcome.response;
-      if (cached) return cached;
-      // Do not return an empty XLSX/JSON body: callers would treat it as data.
-      return new Response('Offline resource not available', {
-        status: 504, statusText: 'Offline cache is not ready'
-      });
+      const cache = await caches.open(CACHE_VERSION);
+      const cached = await cache.match(url.pathname) || await caches.match(url.pathname);
+      if (cached) {
+        // Fast offline startup: do not wait indefinitely for a weak connection.
+        try {
+          return await Promise.race([network, new Promise(resolve => setTimeout(() => resolve(cached), 1200))]);
+        } catch { return cached; }
+      }
+      try { return await network; }
+      catch { return new Response('Offline resource not available', { status: 504 }); }
     })());
     return;
   }

@@ -635,20 +635,34 @@
     for(var i=0;i<arr.length;i++){if(arr[i].id===mode)return arr[i];}
     return null;
   }
+  // Full published definitions, not just mode names, survive a restart.
+  var CUSTOM_SNAPSHOT_KEY='tmh_published_equipment_v1',customLoading=null;
+  function applyPublishedCustom(j){
+    if(!Array.isArray(j)&&(!j||!Array.isArray(j.equipment)))throw new Error('Некорректный справочник оборудования');
+    var c=cleanCustom(j);store.custom=c.list;store.checklists=c.checklists;store.builtinOverrides=c.builtinOverrides;store.customError=null;store.customLoaded=true;
+    store.issues.custom=c.issues;
+    var modes=c.checklists.map(function(k){return {id:k.id,title:k.title,subtitle:k.subtitle,icon:k.icon,sheet:k.sheet};});
+    applyModes(modes);try{localStorage.setItem('custom_modes_v1',JSON.stringify(modes));}catch(e){}
+    renderModeButtons();return c.list;
+  }
+  function restorePublishedCustom(){
+    try{var saved=localStorage.getItem(CUSTOM_SNAPSHOT_KEY);if(saved)applyPublishedCustom(JSON.parse(saved));}catch(e){}
+  }
   function loadCustom(){
-    return fetch(CUSTOM_FILE+'?v='+Date.now(),{cache:'no-store'}).then(function(resp){
-      if(resp.status===404){store.custom=[];store.checklists=[];store.builtinOverrides={};applyModes([]);try{localStorage.removeItem('custom_modes_v1');}catch(e){}renderModeButtons();store.customError=null;store.customLoaded=true;return [];}
+    if(customLoading)return customLoading;
+    if(!store.customLoaded)restorePublishedCustom();
+    var controller=new AbortController(),timer=setTimeout(function(){controller.abort();},6000);
+    customLoading=fetch(CUSTOM_FILE+'?v='+Date.now(),{cache:'no-store',signal:controller.signal}).then(function(resp){
       if(!resp.ok)throw new Error('Файл '+CUSTOM_FILE+': код '+resp.status);
       store.customStamp=fmtStamp(resp.headers.get('last-modified'));
       return resp.json();
     }).then(function(j){
-      if(!j)return [];
-      var c=cleanCustom(j);store.custom=c.list;store.checklists=c.checklists;store.builtinOverrides=c.builtinOverrides;store.customError=null;store.customLoaded=true;
-      store.issues.custom=c.issues;
-      var modes=c.checklists.map(function(k){return {id:k.id,title:k.title,subtitle:k.subtitle,icon:k.icon,sheet:k.sheet};});
-      applyModes(modes);try{localStorage.setItem('custom_modes_v1',JSON.stringify(modes));}catch(e){}
-      renderModeButtons();return c.list;
-    }).catch(function(e){store.customError=(e&&e.message)||String(e);return store.custom;});
+      var list=applyPublishedCustom(j);
+      try{localStorage.setItem(CUSTOM_SNAPSHOT_KEY,JSON.stringify(j));}catch(e){}
+      return list;
+    }).catch(function(e){if(!store.customLoaded)store.customError=(e&&e.message)||String(e);return store.custom;})
+    .finally(function(){clearTimeout(timer);customLoading=null;});
+    return customLoading;
   }
   /* ---------- пробег (лист «Пробег»): минимальный пробег от постройки, км ---------- */
   function hdrMileage(row){
@@ -731,8 +745,9 @@
 
   // перечитать файл перед запуском чек-листа (не дольше ms миллисекунд — иначе используем то, что есть)
   function ready(ms){
-    var p=Promise.all([load(true).catch(function(){}),loadCustom().catch(function(){})]);
-    return Promise.race([p,new Promise(function(r){setTimeout(r,ms||2500);})]);
+    var custom=loadCustom();
+    var risk=Promise.race([load(true).catch(function(){}),new Promise(function(r){setTimeout(r,ms||2500);})]);
+    return Promise.all([risk,custom]);
   }
   // долго открытая вкладка (компьютер): при возврате на неё проверяем, не изменился ли файл
   document.addEventListener('visibilitychange',function(){
@@ -745,6 +760,7 @@
   window.__cmIds=function(){return(window.__CUSTOM_MODES__||[]).map(function(m){return m.id;});};
   // режимы из конструктора, известные с прошлого запуска: нужны сразу, чтобы открылся последний выбранный чек-лист
   try{var __cm=JSON.parse(localStorage.getItem('custom_modes_v1')||'[]');if(Array.isArray(__cm))applyModes(__cm);}catch(e){}
+  restorePublishedCustom();
   document.addEventListener('DOMContentLoaded',function(){renderModeButtons();loadCustom().catch(function(){});});
   window.__RISK_CORE__={store:store,load:load,ready:ready,applyRegistry:applyRegistry,entriesFor:entriesFor,findSheet:findSheet,
     norm:norm,sheetKey:sheetKey,numberMatches:numberMatches,searchMatches:searchMatches,placesMap:placesMap,parseXlsx:parseXlsx,
