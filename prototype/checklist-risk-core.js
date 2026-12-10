@@ -335,12 +335,25 @@
   /* ---------- загрузка файла ---------- */
   function fmtStamp(h){if(!h)return '';var d=new Date(h);return isNaN(d)?'':d.toLocaleString('ru-RU');}
   function sigOf(buf){var u=new Uint8Array(buf),h=u.length;for(var i=0;i<u.length;i+=61)h=(h*31+u[i])|0;return u.length+':'+h;}
+  async function fetchReference(fresh,signal){
+    const test=location.hostname==='prilogenia-progress-preview.onrender.com';
+    const local=FILE+'?v='+Date.now()+(fresh?'&fresh=1':'');
+    if(test&&navigator.onLine!==false&&!navigator.serviceWorker?.controller){
+      const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),4500);
+      if(signal)signal.addEventListener('abort',()=>ac.abort(),{once:true});
+      try{
+        const response=await fetch('https://raw.githubusercontent.com/volchonok16161-droid/prilogenia/feat/cloud-checklist-progress/zona_riska.xlsx?v='+Math.floor(Date.now()/30000),{cache:'no-store',signal:ac.signal,credentials:'omit'});
+        if(response.ok){const body=await response.arrayBuffer();const b=new Uint8Array(body);if(b[0]===80&&b[1]===75)return new Response(body,{status:200,headers:response.headers});}
+      }catch(e){}finally{clearTimeout(timer);}
+    }
+    return fetch(local,{cache:'no-store',signal:signal});
+  }
   function load(force){
     if(store.loading)return store.loading;
     if(store.data&&!force)return Promise.resolve(store.data);
     store.lastTry=Date.now();
     var controller=new AbortController(),timer=setTimeout(function(){controller.abort();},8000);
-    store.loading=fetch(FILE+'?v='+Date.now(),{cache:'no-store',signal:controller.signal}).then(function(resp){
+    store.loading=fetchReference(!!force,controller.signal).then(function(resp){
       if(!resp.ok)throw new Error('Файл '+FILE+' не найден на сервере (код '+resp.status+'). Положите его рядом с index.html.');
       store.nextStamp=fmtStamp(resp.headers.get('last-modified'));
       store.nextCachedAt=fmtStamp(resp.headers.get('x-tmh-cached-at'));
@@ -700,14 +713,14 @@
       if(!raw)continue;                                   // пустой пробег = минимума нет
       var km=raw.replace(/[\s\u00a0]/g,'').replace(',','.');
       if(!/^\d+(\.\d+)?$/.test(km)){out.issues.push(rowN+': пробег «'+raw+'» не является числом — строка пропущена');continue;}
-      var key=ser+'_'+num;
+      var key=ser+'_'+(/^\d+$/.test(num)?String(Number(num)):num);
       if(Object.prototype.hasOwnProperty.call(out.table,key)){out.issues.push(rowN+': '+ser+' № '+num+' уже есть выше — повтор пропущен');continue;}
       out.table[key]=Math.floor(parseFloat(km));out.count++;
     }
     return(store.milCache=out);
   }
   function mileageFor(series,number){
-    var t=buildMileage(),key=normSeries(series)+'_'+norm(number).replace(/\s+/g,''),v;
+    var t=buildMileage(),num=norm(number).replace(/\s+/g,''),key=normSeries(series)+'_'+(/^\d+$/.test(num)?String(Number(num)):num),v;
     if(t.found)v=t.table[key];
     else{try{if(typeof MILEAGE_DATA!=='undefined')v=MILEAGE_DATA[key];}catch(e){}}   // файла/листа нет — встроенная таблица
     return(v==null)?null:v;
@@ -769,6 +782,6 @@
   restorePublishedCustom();
   document.addEventListener('DOMContentLoaded',function(){renderModeButtons();loadCustom().catch(function(){});});
   window.__RISK_CORE__={store:store,load:load,ready:ready,applyRegistry:applyRegistry,entriesFor:entriesFor,findSheet:findSheet,
-    norm:norm,sheetKey:sheetKey,numberMatches:numberMatches,searchMatches:searchMatches,placesMap:placesMap,parseXlsx:parseXlsx,
+    norm:norm,sheetKey:sheetKey,numberMatches:numberMatches,searchMatches:searchMatches,placesMap:placesMap,parseXlsx:parseXlsx,fetchReference:fetchReference,
     FILE:FILE,SHEET_BY_MODE:SHEET_BY_MODE,TITLE_BY_MODE:TITLE_BY_MODE,INSTR_SHEET:INSTR_SHEET,nodeRulesText:nodeRulesText,reportNodeIssues:reportNodeIssues,NODES_SHEET:NODES_SHEET,loadCustom:loadCustom,applyModes:applyModes,renderModeButtons:renderModeButtons,cleanChecklists:cleanChecklists,BUILTIN_EQ:BUILTIN_EQ,devChecklists:null,mileageFor:mileageFor,xlsx:{index:xlsxIndex,build:buildXlsx,addSheets:addSheets,sigOf:sigOf,entryBytes:entryBytes},normSeries:normSeries,builtinSeries:builtinSeries,flat:flat,MILEAGE_SHEET:MILEAGE_SHEET,cleanCustom:cleanCustom,cleanBuiltinOverrides:cleanBuiltinOverrides,applyBuiltinOverrides:applyBuiltinOverrides,CUSTOM_FILE:CUSTOM_FILE,devOverride:null};
 })();

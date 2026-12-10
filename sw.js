@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v255-structured-reference-editor';
+const CACHE_VERSION = 'checklist-cache-v256-reference-publications';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -347,12 +347,15 @@ async function fetchPublished(path) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const response = await fetch(new URL(path, self.location.origin), { cache: 'no-store', signal: controller.signal });
+    const testWorkbook=path==='/zona_riska.xlsx'&&self.location.hostname==='prilogenia-progress-preview.onrender.com';
+    const target=testWorkbook?'https://raw.githubusercontent.com/volchonok16161-droid/prilogenia/feat/cloud-checklist-progress/zona_riska.xlsx?v='+Math.floor(Date.now()/30000):new URL(path,self.location.origin);
+    const response = await fetch(target, { cache: 'no-store', signal: controller.signal, credentials:testWorkbook?'omit':'same-origin' });
     if (!response.ok) throw new Error(path + ': HTTP ' + response.status);
     // Materialize the body while the deadline is active.
     const body = await response.arrayBuffer();
     const headers = new Headers(response.headers);
     headers.set('x-tmh-cached-at', new Date().toISOString());
+    if(testWorkbook){headers.set('x-tmh-published-source','github-test');headers.delete('content-encoding');headers.delete('content-length');}
     return new Response(body, { status: response.status, headers });
   } finally { clearTimeout(timer); }
 }
@@ -430,6 +433,16 @@ self.addEventListener('install', (event) => {
         requiredFailures.map((item) => item.path).join(', '));
     }
 
+    // Preserve the most recent validated workbook when installing a new shell.
+    // The bundled Render copy can lag a developer publication.
+    if(self.location.hostname==='prilogenia-progress-preview.onrender.com'){
+      const path='/zona_riska.xlsx';
+      try{
+        const previous=await caches.match(path);
+        if(previous?.headers.get('x-tmh-published-source')==='github-test'){await validatePublished(cache,path,previous);await cache.put(path,previous);}
+      }catch{}
+      try{await refreshPublished(path,cache);}catch{}
+    }
     const moduleGraph = await verifyOfflineModules(cache);
     let referenceImages = 0;
     for (const path of PUBLISHED_FILES) {
@@ -566,7 +579,8 @@ self.addEventListener('fetch', (event) => {
           return new Response(cached.clone().body,{status:cached.status,headers});
         }
         try {
-          return await Promise.race([network, new Promise(resolve => setTimeout(() => resolve(cachedResponse()), 1200))]);
+          const fresh=url.pathname==='/zona_riska.xlsx'&&url.searchParams.get('fresh')==='1';
+          return await Promise.race([network, new Promise(resolve => setTimeout(() => resolve(cachedResponse()), fresh?6500:1200))]);
         } catch { return cachedResponse(); }
       }
       try { return await network; }

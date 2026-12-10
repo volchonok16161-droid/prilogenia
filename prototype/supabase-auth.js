@@ -852,6 +852,14 @@ const api = Object.freeze({
     if(globalThis.navigator?.onLine===false)return false;
     try{return await refreshFleetMileage(await getCurrentIdentity(),force);}catch{return false;}
   },
+  async getFleetMileageHistory(series,number){
+    const identity=await getCurrentIdentity();
+    if(identity?.error||identity?.profile?.role!=="developer"||!identity?.user?.id)throw Error("История доступна только разработчику после онлайн-входа");
+    const client=await getSupabaseClient();
+    const res=await client.rpc("tmh_test_mileage_history",{p_series:String(series),p_number:String(number)});
+    if(res.error)throw Error(res.error.message||"Не удалось загрузить историю");
+    return res.data||[];
+  },
   async correctFleetMileage(series,number,value,reason){
     const identity=await getCurrentIdentity();
     if(identity?.error||identity?.profile?.role!=="developer"||!identity?.user?.id)throw Error("Корректировка доступна только разработчику");
