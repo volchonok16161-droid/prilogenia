@@ -110,7 +110,7 @@ html.tmh-account-embedded main{padding-top:0}
  <div class="actions"><a class="btn secondary" href="./prototype/checklist/">К чек-листам</a><button class="btn secondary" id="refreshBtn" type="button">Обновить</button><button class="btn secondary" id="logoutBtn" type="button">Выйти</button></div>
 </header>
 <main>
- <section class="welcome"><div class="welcome-top"><h1 id="greeting">Личный кабинет</h1><span id="connectionState" class="connection-pill">Проверка соединения…</span></div><div class="muted" id="subtitle">Загрузка данных аккаунта…</div></section>
+ <section class="welcome"><div class="welcome-top"><h1 id="greeting">Личный кабинет</h1><span id="connectionState" class="connection-pill">Проверка</span></div><div class="muted" id="subtitle">Загрузка данных аккаунта…</div></section>
    
  <div id="loading" class="panel loading">Проверяем сессию и загружаем ваши данные…</div>
  <div id="content" class="hidden">
@@ -581,7 +581,7 @@ async function renderOfflineCabinet(api, identity, requestId) {
   const { user, profile } = identity;
   activeCabinetUserId = user.id;
   const badge = $("connectionState");
-  badge.textContent = "Офлайн · локально";
+  badge.textContent = "Офлайн";
   badge.className = "connection-pill offline";
   $("greeting").textContent = profile.display_name ? "Здравствуйте, " + profile.display_name + "!" : "Личный кабинет";
   $("subtitle").textContent = "Локальный профиль этого устройства. Облачные действия временно недоступны.";
@@ -1146,9 +1146,11 @@ if (new URLSearchParams(location.search).get("embedded") === "1") {
   });
 }
 window.addEventListener("offline", () => {
+  $("connectionState").textContent="Офлайн";$("connectionState").className="connection-pill offline";
   void loadCabinet().catch((error) => showError(error?.message || "Не удалось открыть локальный кабинет."));
 });
 window.addEventListener("online", () => {
+  $("connectionState").textContent="Проверка";$("connectionState").className="connection-pill";
   void loadCabinet().catch((error) => showError(error?.message || "Не удалось обновить кабинет после подключения."));
 });
 try { await loadCabinet(); }
