@@ -722,10 +722,23 @@ function getMileageError(value,type,number){
  if((min===null||min===undefined)&&v<=0)return "Пробег должен быть больше 0";
  return null;
 }
-function isValidMileage(value,type,number){return getMileageError(value,type,number)===null;}
+function __tmhMileageLock(value,type,number){
+ if(window.__TMH_DEVELOPER_PREVIEW__||typeof STATE==="undefined"||!STATE.general)return;
+ if(STATE.general.type!==type||String(STATE.general.number)!==String(number))return;
+ const min=getMileageFromData(type,number),v=String(value??"").trim();
+ const blocked=!!type&&!!number&&v!==""&&min!=null&&/^\d+$/.test(v)&&Number(v)<min;
+ const root=document.getElementById("equipRoot");
+ if(root){root.inert=blocked;if(blocked)root.setAttribute("aria-disabled","true");else root.removeAttribute("aria-disabled");}
+}
+function isValidMileage(value,type,number){
+ const valid=getMileageError(value,type,number)===null;
+ __tmhMileageLock(value,type,number);
+ return valid;
+}
 function __tmhMileagePaint(){
  if(window.__TMH_DEVELOPER_PREVIEW__||typeof STATE==="undefined"||!STATE.general)return;
  const g=STATE.general,root=document.getElementById("generalGrid");
+ __tmhMileageLock(g.mileage,g.type,g.number);
  const input=root?.querySelector('input[placeholder^="Введите пробег"]');if(!input)return;
  const minimum=getMileageFromData(g.type,g.number);
  let hint=root.querySelector("#tmhMileageMinimumHint");
@@ -739,7 +752,11 @@ function __tmhMileagePaint(){
 }
 function __tmhStampMileageSnapshot(snapshot){
  if(!window.__TMH_DEVELOPER_PREVIEW__&&typeof window.__TMH_STAMP_MILEAGE__==="function"){
-   try{window.__TMH_STAMP_MILEAGE__(snapshot,computeStats());}catch(e){console.warn("Mileage completion not recorded",e);}
+   try{
+     const stats=computeStats();
+     if(typeof __tmhActTechnicalReady==="function"&&!__tmhActTechnicalReady())window.__TMH_STAMP_MILEAGE__(snapshot,{...stats,systemActValid:false});
+     else window.__TMH_STAMP_MILEAGE__(snapshot,stats);
+   }catch(e){console.warn("Mileage completion not recorded",e);}
  }
  return snapshot;
 }

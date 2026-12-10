@@ -187,6 +187,7 @@ async function getSupabaseClient() {
     clientPromise = import("https://esm.sh/@supabase/supabase-js@2.118.0")
       .then(({ createClient }) => {
         client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+          global:{headers:{'X-Client-Info':'tmh-test-mileage-v1'}},
           auth: {
             persistSession: true,
             autoRefreshToken: true,

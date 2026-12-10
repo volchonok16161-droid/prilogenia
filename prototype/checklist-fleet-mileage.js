@@ -20,7 +20,7 @@ export function stampMileageSnapshot(snapshot,stats){
  const complete=!!key&&km!==null&&Number(stats?.percent)===100&&stats?.systemActValid===true&&
    Number.isSafeInteger(total)&&total>0&&filled===total&&!!act?.preparedAt&&!act.reissueRequired&&
    ["none","nevs","both"].includes(selection?.status)&&typeof photo==="string"&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(photo);
- snapshot.__tmhMileageV1={version:1,complete,percent:Number(stats?.percent)||0,totalFields:total||0,filledTotal:filled||0,systemActValid:stats?.systemActValid===true};
+ snapshot.__tmhMileageV1={version:1,source:'tmh-test-mileage-v1',key,km,complete,percent:Number(stats?.percent)||0,totalFields:total||0,filledTotal:filled||0,systemActValid:stats?.systemActValid===true};
  return snapshot;
 }
 export function createFleetMileage({storage,getClient,onChange=()=>{},isOnline=()=>globalThis.navigator?.onLine!==false,clock=()=>Date.now()}){
@@ -49,7 +49,8 @@ export function createFleetMileage({storage,getClient,onChange=()=>{},isOnline=(
    if(snapshot?.__tmhMileageV1?.complete===true&&key&&km!==null){
      pending[result.instanceId]={key,km,cloudId:result.cloudId||null,opId:result.opId||null};
    }else delete pending[result.instanceId];
-   write(uid,{...state,pending});
+   const changed=JSON.stringify(state.pending)!==JSON.stringify(pending);
+   write(uid,{...state,pending});if(changed)onChange(uid);
  }
  async function refresh(uid,{force=false,getDelivery}={}){
    if(!uid||!isOnline())return false;
