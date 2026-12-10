@@ -278,5 +278,5 @@ export const CENTER_PLAN_STYLES=`
 .tmh-center-task-progress-track{display:block;width:100%;height:5px;background:#dce7f1;border-radius:20px;overflow:hidden}
 .tmh-center-task-progress-fill{display:block;height:100%;background:#1671b8;border-radius:20px}
 
-@media(max-width:390px){.tmh-center-kpi strong{font-size:17px}.tmh-center-kpi small{font-size:10px}.tmh-center-overview{gap:4px}}
+@media(max-width:620px){.tmh-center-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.tmh-center-summary{padding:10px;min-width:0}.tmh-center-loco-place{white-space:normal;overflow-wrap:anywhere}.tmh-center-task{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}.tmh-center-task .btn{min-height:42px;width:100%;box-sizing:border-box}.tmh-center-task>*{min-width:0}}@media(max-width:390px){.tmh-center-kpi strong{font-size:17px}.tmh-center-kpi small{font-size:10px}.tmh-center-overview{gap:4px}}
 `;

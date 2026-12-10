@@ -1120,6 +1120,12 @@ function __tmhStampMileageSnapshot(snapshot){
     try{if(typeof __tmhMileagePaint==="function")__tmhMileagePaint();if(typeof updateStats==="function")updateStats();}catch{}
   });
   setInterval(refreshMileage,30000);
+  const responsiveStyle=document.createElement("style");
+  responsiveStyle.id="tmhResponsiveChecklistV2";responsiveStyle.textContent=`
+    #generalGrid>*{min-width:0}#generalGrid input,#generalGrid select{max-width:100%;box-sizing:border-box}
+    @media(max-width:640px){#generalGrid input,#generalGrid select,#generalGrid textarea{font-size:16px;min-width:0}.rz-advisor-top{padding:10px}.rz-advisor-fields{gap:6px}.rz-advisor-result{padding:9px;gap:6px;min-width:0;grid-template-columns:minmax(0,1fr)}.rz-advisor-result>.btn{min-height:42px;width:100%;box-sizing:border-box;white-space:normal}.rz-advisor-result-main strong{overflow-wrap:anywhere}#tmhConnectionBadge{max-width:130px}.tmh-footer-main>.btn,.tmh-footer-main>#btnFindUnfilled{min-height:46px;font-size:11px;line-height:1.2}.tmh-footer-more-grid>.btn{min-height:44px}}
+    @media(max-width:350px){.rz-advisor-fields{grid-template-columns:minmax(0,1fr)}}
+  `;document.head.append(responsiveStyle);
   const connectionStyle=document.createElement("style");
   connectionStyle.id="tmhStandaloneConnectionStyle";
   connectionStyle.textContent=CONNECTION_STYLES;
