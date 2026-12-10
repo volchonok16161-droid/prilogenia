@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f6fa;font:15px/1.5 system-ui;color:#18324a}main{max-width:1080px;margin:12px auto;padding:0 16px 40px}h1{font-size:23px;margin:8px 0}h2{font-size:18px;margin:0 0 10px}h3{font-size:15px}a{color:#095ea8}.card{background:white;border:1px solid #d5e0eb;border-radius:12px;padding:16px;margin:12px 0}.muted{color:#596a77;font-size:13px}.error{color:#a72424}.good{color:#117348}.warning{color:#996000}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.field{flex:1;min-width:210px}label{display:block;font-weight:650;margin-bottom:6px}input{width:100%;font:inherit;font-size:16px;min-height:44px;padding:9px;border:1px solid #b8cbdc;border-radius:8px;background:white;color:inherit}button{border:0;border-radius:9px;padding:10px 14px;min-height:44px;background:#075eb1;color:white;font:inherit;cursor:pointer}button.secondary{color:#174a78;background:#e8f0f8}button:disabled{opacity:.5;cursor:default}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:10px 0}.metric{border:1px solid #dbe5ef;padding:10px;border-radius:9px}.metric strong{display:block;font-size:23px}.metric small{font-size:12px;color:#596a77}.line,details{padding:10px 0;border-bottom:1px solid #e2e8ee}summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere}.sub{padding:6px 0;font-size:13px;overflow-wrap:anywhere}.chips{display:flex;gap:5px;flex-wrap:wrap}.chip{padding:3px 7px;border-radius:6px;background:#e8f0f8;font-size:12px}.chip.warn{background:#fff1d2;color:#8d5500}#result{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}.file-name{overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:620px){main{margin:6px auto;padding:0 9px calc(24px + env(safe-area-inset-bottom,0px))}h1{font-size:20px}.card{padding:11px;margin:8px 0}.field{flex-basis:100%}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:8px}.row button{flex:1}#actions button{width:100%}}
 </style></head><body><main>
-<a id="centerPlanBack" href="../account.html">← В личный кабинет</a><h1>План осмотров центров</h1><p class="muted">Ежедневные выгрузки · накопительная история</p>
+<a id="centerPlanBack" href="../account.html">← В личный кабинет</a><h1>План осмотров центров</h1><p class="muted">Ежедневные выгрузки · накопительная история · v260</p>
 <div id="access" class="card">Проверка прав разработчика…</div>
 <section id="editor" hidden>
 <section class="card"><h2>Загрузка ежедневной выгрузки</h2><p class="muted">Исходный XLS/XLSX без переделки. Сохраняются изменения, а не копии назначений. Действующий план сотрудников пока не заменяется.</p>
@@ -15,7 +15,7 @@
 </section></main>
 <script type="module">
 import "./supabase-auth.js";
-import {ARCHIVE_BUCKET,readDailyWorkbook,previewDaily,dateFromName,fileHash,classifyTitle} from "./center-plan-import.js";
+import {ARCHIVE_BUCKET,readDailyWorkbook,previewDaily,dateFromName,fileHash,classifyTitle} from "./center-plan-import.js?v=260";
 const $=id=>document.getElementById(id);
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=String(text);if(cls)e.className=cls;return e};
 if(window.parent!==window&&window.parent.location.origin===window.location.origin){

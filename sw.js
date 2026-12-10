@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v259-center-plan-archive';
+const CACHE_VERSION = 'checklist-cache-v260-center-plan-numeric-xls';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -548,6 +548,23 @@ self.addEventListener('fetch', (event) => {
     : isSameOrigin
       ? new Request(url.origin + url.pathname)
       : req;
+
+  // This developer-only import screen requires a verified online session.
+  // Prefer the deployed HTML and its parser, never an old GitHub publishing form.
+  if (isSameOrigin && (url.pathname === '/prototype/center-plan-admin.html' || url.pathname === '/prototype/center-plan-import.js')) {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(req, { cache: 'no-store' });
+        if (!response.ok) throw new Error('HTTP '+response.status);
+        return response;
+      } catch {
+        return new Response(req.mode === 'navigate'
+          ? '<!doctype html><meta charset="utf-8"><h2>План осмотров недоступен без связи</h2><p>Откройте раздел при наличии интернета.</p>'
+          : 'Center plan module unavailable', {status:503,headers:{'Content-Type':req.mode === 'navigate'?'text/html; charset=utf-8':'text/plain'}});
+      }
+    })());
+    return;
+  }
 
   // A complete versioned shell stays coherent until the next worker installs.
   // Developer-published data is refreshed separately, even on an offline-first build.
