@@ -64,7 +64,9 @@ export function previewDaily(rows,dashboard){
   const changed=old&&(["location","depot","repair","event","exit","mileage"].some(k=>String(old[k]??"")!==String(row[k]??""))||old.center!==center||JSON.stringify([...old.tasks].sort())!==JSON.stringify([...row.tasks].sort()));
   details.push({...row,center,eligible,unknown,unlinked,change:!old?"new":changed?"changed":"same"});
  }
- return {details,missing:[...before.values()].filter(r=>!seen.has(keyOf(r))),counts:{
+ const newLocations=[...new Set(details.filter(r=>!locs.has(norm(r.location))).map(r=>norm(r.location)))].sort();
+ const unresolvedLocations=[...new Set(details.filter(r=>!r.center).map(r=>norm(r.location)))].sort();
+ return {details,newLocations,unresolvedLocations,missing:[...before.values()].filter(r=>!seen.has(keyOf(r))),counts:{
   locomotives:details.length,sourceTasks:details.reduce((n,r)=>n+r.tasks.length,0),eligible:details.reduce((n,r)=>n+r.eligible.length,0),
   unknown:details.reduce((n,r)=>n+r.unknown.length,0),unlinked:details.reduce((n,r)=>n+r.unlinked.length,0),unmapped:details.filter(r=>!r.center).length,
   new:details.filter(r=>r.change==="new").length,changed:details.filter(r=>r.change==="changed").length,same:details.filter(r=>r.change==="same").length}};
