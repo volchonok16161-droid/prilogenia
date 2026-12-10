@@ -42,6 +42,11 @@ export function createFleetMileage({storage,getClient,onChange=()=>{},isOnline=(
    if(key)for(const p of Object.values(state.pending))if(p.key===key)values.push(parseMileage(p.km));
    const valid=values.filter(x=>x!==null);return valid.length?Math.max(...valid):null;
  }
+ function list(uid){
+   const state=read(uid),keys=new Set(Object.keys(state.cloud));
+   for(const p of Object.values(state.pending))if(p.key)keys.add(p.key);
+   return [...keys].map(key=>{const [series,number]=key.split("|");return{series,number,minimum:minimum(uid,series,number)};}).filter(r=>r.minimum!==null);
+ }
  function remember(uid,snapshot,result){
    if(!uid||!result?.saved||!result?.instanceId)return;
    const state=read(uid),g=snapshot?.general||{},key=mileageKey(g.type,g.number),km=parseMileage(g.mileage);
@@ -101,5 +106,5 @@ export function createFleetMileage({storage,getClient,onChange=()=>{},isOnline=(
    write(uid,{...state,cloud:{...state.cloud,[key]:km},pending,refreshedAt:0});onChange(uid);
    return km;
  }
- return Object.freeze({minimum,remember,refresh,correct});
+ return Object.freeze({minimum,list,remember,refresh,correct});
 }

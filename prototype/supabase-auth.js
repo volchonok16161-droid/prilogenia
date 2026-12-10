@@ -848,6 +848,7 @@ const api = Object.freeze({
 
   getOfflineIdentity,
   getFleetMileageMinimum(ownerId,series,number,baseline){return fleetMileage.minimum(ownerId,series,number,baseline);},
+  getFleetMileageRows(ownerId){return ownerId?fleetMileage.list(ownerId):[];},
   async refreshFleetMileage(force=false){
     if(globalThis.navigator?.onLine===false)return false;
     try{return await refreshFleetMileage(await getCurrentIdentity(),force);}catch{return false;}
