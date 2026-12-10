@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v258-verified-mileage-download';
+const CACHE_VERSION = 'checklist-cache-v259-center-plan-archive';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -16,6 +16,7 @@ const APP_SHELL = [
   './zona_riska.xlsx',
   './prototype/center-checklist-plan.json',
   './prototype/center-plan.js',
+  './prototype/center-plan-import.js',
   './prototype/developer-center-monitor.js',
   './prototype/developer-native-review.js',
   './prototype/tayra-notice-template.js',
@@ -222,6 +223,7 @@ const RISK_OFFLINE_FILES = ['./zona_riska.xlsx', './oborudovanie.json', './examp
 const CABINET_OFFLINE_FILES = [
   './account.html',
   './prototype/center-plan.js',
+  './prototype/center-plan-import.js',
   './prototype/developer-center-monitor.js',
   './prototype/developer-native-review.js',
   './employee-login.html',
