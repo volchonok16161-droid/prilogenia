@@ -97,7 +97,7 @@ $("publish").onclick=async()=>{
   const bucket=client.storage.from(ARCHIVE_BUCKET),{error}=await bucket.upload(p.sha,p.file,{upsert:false,contentType:"application/octet-stream"});
   if(error){const old=await bucket.download(p.sha);if(old.error||!old.data||await fileHash(await old.data.arrayBuffer())!==p.sha)throw Error("Не удалось сохранить исходный файл: "+error.message);}
   notify("Сохранение записей одной транзакцией…");
-  const result=await rpc("tmh_test_center_plan_import",{p_date:p.date,p_name:p.name,p_sha:p.sha,p_size:p.size,p_rows:p.rows});
+  const result=await rpc("tmh_test_center_plan_import",{p_date:p.date,p_name:p.name,p_sha:p.sha,p_size:p.size,p_rows:p.rows,p_expected:p.latest});
   resetPreview();await refresh();
   notify(result.duplicate?"Эта загрузка уже была сохранена. Дубликатов нет.":"Сохранено. Локомотивов: "+result.locomotives+"; новых назначений: "+result.newAssignments+"; без изменений: "+result.unchanged+"; отсутствуют: "+result.missing+"; требуют проверки: "+result.review+".","good");
  }catch(e){notify(e.message||String(e),"error");}finally{lock(false);}
