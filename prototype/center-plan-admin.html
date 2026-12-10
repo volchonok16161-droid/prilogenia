@@ -2,16 +2,17 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ТМХ · План осмотров центров</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f2f6fa;font:15px/1.5 system-ui;color:#18324a}main{max-width:1080px;margin:12px auto;padding:0 16px 40px}h1{font-size:23px;margin:8px 0}h2{font-size:18px;margin:0 0 10px}h3{font-size:15px}a{color:#095ea8}.card{background:white;border:1px solid #d5e0eb;border-radius:12px;padding:16px;margin:12px 0}.muted{color:#596a77;font-size:13px}.error{color:#a72424}.good{color:#117348}.warning{color:#996000}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.field{flex:1;min-width:210px}label{display:block;font-weight:650;margin-bottom:6px}input{width:100%;font:inherit;font-size:16px;min-height:44px;padding:9px;border:1px solid #b8cbdc;border-radius:8px;background:white;color:inherit}button{border:0;border-radius:9px;padding:10px 14px;min-height:44px;background:#075eb1;color:white;font:inherit;cursor:pointer}button.secondary{color:#174a78;background:#e8f0f8}button:disabled{opacity:.5;cursor:default}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:10px 0}.metric{border:1px solid #dbe5ef;padding:10px;border-radius:9px}.metric strong{display:block;font-size:23px}.metric small{font-size:12px;color:#596a77}.line,details{padding:10px 0;border-bottom:1px solid #e2e8ee}summary{cursor:pointer;font-weight:650;overflow-wrap:anywhere}.sub{padding:6px 0;font-size:13px;overflow-wrap:anywhere}.chips{display:flex;gap:5px;flex-wrap:wrap}.chip{padding:3px 7px;border-radius:6px;background:#e8f0f8;font-size:12px}.chip.warn{background:#fff1d2;color:#8d5500}#result{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}.file-name{overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:620px){main{margin:6px auto;padding:0 9px calc(24px + env(safe-area-inset-bottom,0px))}h1{font-size:20px}.card{padding:11px;margin:8px 0}.field{flex-basis:100%}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:8px}.row button{flex:1}#actions button{width:100%}}
+select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px;border:1px solid #b8cbdc;border-radius:8px;background:white;color:inherit}.mapping-row{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #e2e8ee}.mapping-row:last-child{border:0}.mapping-row strong{font-size:14px;overflow-wrap:anywhere}.mapping-row select{min-width:0}.center-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:7px}.center-grid .metric{cursor:pointer;text-align:left;background:#fff;color:#18324a;min-height:60px}.center-grid .metric strong{font-size:17px}.center-grid .metric small{display:block}.mapping-unassigned{color:#996000}@media(max-width:620px){.mapping-row{grid-template-columns:1fr;gap:4px}}
 </style></head><body><main>
-<a id="centerPlanBack" href="../account.html">← В личный кабинет</a><h1>План осмотров центров</h1><p class="muted">Ежедневные выгрузки · накопительная история · v260</p>
+<a id="centerPlanBack" href="../account.html">← В личный кабинет</a><h1>План осмотров центров</h1><p class="muted">Ежедневные выгрузки · накопительная история · v262</p>
 <div id="access" class="card">Проверка прав разработчика…</div>
 <section id="editor" hidden>
 <section class="card"><h2>Загрузка ежедневной выгрузки</h2><p class="muted">Исходный XLS/XLSX без переделки. Сохраняются изменения, а не копии назначений. Действующий план сотрудников пока не заменяется.</p>
 <div class="row"><div class="field"><label for="source">Файл</label><input id="source" type="file" accept=".xls,.xlsx"></div><div class="field"><label for="date">Дата выгрузки</label><input id="date" type="date"></div></div>
 <div class="row" style="margin-top:10px" id="actions"><button id="preview">Проверить и сравнить</button><button id="publish" disabled>Сохранить загрузку</button></div><div id="result" role="status" aria-live="polite"></div><div id="previewBody"></div></section>
-<section class="card"><h2>Текущая выгрузка</h2><div id="current"></div></section>
+<section class="card"><h2>Гарантийные центры и дислокации</h2><p class="muted">Используются существующие центры. Назначение по дислокации действует для текущего плана и будущих загрузок. История исходных выгрузок не изменяется.</p><details id="mappingPanel"><summary id="mappingSummary">Распределение дислокаций</summary><div id="mappingRows"></div><div class="row"><button id="saveMapping" disabled>Сохранить распределение</button><button id="resetMapping" class="secondary">Отменить правки</button></div><p id="mappingStatus" role="status" aria-live="polite"></p></details></section><section class="card"><h2>Текущая выгрузка</h2><div id="current"></div></section>
 <section class="card"><h2>История загрузок</h2><p class="muted">Только разработчик. Исходные файлы в закрытом архиве; история не удаляется автоматически.</p><div id="history"></div><button id="older" class="secondary" hidden>Ранее загруженные</button></section>
-<section class="card"><h2>Условия назначения</h2><div id="rules"></div><p class="muted">Редактирование и распределение новых мест по ГЦ будут подключены следующим этапом.</p></section>
+<section class="card"><h2>Условия назначения</h2><div id="rules"></div><p class="muted">Редактирование условий будет подключено отдельно.</p></section>
 </section></main>
 <script type="module">
 import "./supabase-auth.js";
@@ -21,9 +22,9 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.te
 if(window.parent!==window&&window.parent.location.origin===window.location.origin){
  $("centerPlanBack").textContent="← К чек-листу";$("centerPlanBack").addEventListener("click",event=>{event.preventDefault();window.parent.postMessage({type:"tmh:close-workspace"},window.location.origin);});
 }
-let client,dashboard,prepared=null,busy=false,historyRows=[];
+let client,dashboard,prepared=null,busy=false,historyRows=[],mappingEdits=new Map();
 const notify=(msg,tone="muted")=>{$("result").textContent=msg;$("result").className=tone;};
-function lock(value){busy=value;$("preview").disabled=value;$("publish").disabled=value||!prepared;$("source").disabled=value;$("date").disabled=value;}
+function lock(value){busy=value;$("preview").disabled=value||mappingEdits.size>0;$("publish").disabled=value||!prepared||mappingEdits.size>0;$("source").disabled=value;$("date").disabled=value;$("saveMapping").disabled=value||!mappingEdits.size;$("resetMapping").disabled=value;for(const s of $("mappingRows").querySelectorAll("select"))s.disabled=value;}
 function localDate(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
 $("date").value=localDate();$("date").max=localDate();
 function resetPreview(){prepared=null;$("previewBody").replaceChildren();$("publish").disabled=true;}
@@ -49,13 +50,16 @@ function renderCurrent(data){
  const host=$("current");host.replaceChildren();
  if(!data.selectedImport){host.append(el("p","Накопительная база пока пуста. Загрузи первый файл.","muted"));return;}
  const selected=data.imports.find(i=>i.id===data.selectedImport)||historyRows.find(i=>i.id===data.selectedImport);
- host.append(el("p",(selected?.source_date||"Загрузка № "+data.selectedImport)+(data.selectedImport!==data.latestImport?" · Архивный срез":" · Последняя загрузка"),"muted"));
- if(data.selectedImport!==data.latestImport){const back=el("button","К текущему состоянию","secondary");back.onclick=()=>renderCurrent(dashboard);host.append(back);}
+ host.append(el("p",(selected?.source_date||"Загрузка № "+data.selectedImport)+(data.historical?" · Архивный срез (на момент загрузки)":" · Текущая дислокация"),"muted"));
+ if(data.historical){const back=el("button","К текущему состоянию","secondary");back.onclick=()=>renderCurrent(dashboard);host.append(back);}
  const present=data.rows.filter(r=>r.present),absent=data.rows.filter(r=>!r.present);
  stats(host,[["В выгрузке",present.length],["Подходящих осмотров",present.reduce((n,r)=>n+r.eligible.length,0)],["Без ГЦ",present.filter(r=>!r.center).length,"warning"],["Не в последней выгрузке",absent.length,"warning"]]);
  const filter=el("input");filter.type="search";filter.placeholder="Серия, номер, дислокация, ГЦ";host.append(filter);const list=el("div");host.append(list);
  function draw(){list.replaceChildren();const q=filter.value.trim().toLowerCase();data.rows.filter(r=>[r.series,r.number,r.location,r.center,r.repair].join(" ").toLowerCase().includes(q)).forEach(r=>list.append(rowCard(r)));}
- filter.oninput=draw;draw();
+ filter.oninput=draw;
+ const centers=el("div",null,"center-grid");host.insertBefore(centers,filter);
+ const grouped=new Map();present.forEach(r=>{const key=r.center||"Без ГЦ";const a=grouped.get(key)||[0,0];a[0]++;a[1]+=r.eligible.length;grouped.set(key,a);});
+ [...grouped].sort((a,b)=>a[0].localeCompare(b[0],"ru")).forEach(([name,counts])=>{const b=el("button",null,"metric");b.type="button";b.append(el("strong",name),el("small",counts[0]+" ЭПС · "+counts[1]+" осмотров"));b.onclick=()=>{filter.value=name==="Без ГЦ"?"":name;list.replaceChildren();data.rows.filter(r=>r.present&&(r.center||"Без ГЦ")===name).forEach(r=>list.append(rowCard(r)));};centers.append(b);});draw();
 }
 function renderHistory(){
  const host=$("history");host.replaceChildren();
@@ -71,9 +75,37 @@ function renderHistory(){
 }
 $("older").onclick=async()=>{try{const data=await load(null,historyRows.at(-1).id);const next=data.imports.filter(i=>!historyRows.some(x=>x.id===i.id));historyRows.push(...next);renderHistory();if(next.length<30)$("older").hidden=true;}catch(e){notify(e.message,"error");}};
 function renderRules(){const host=$("rules");host.replaceChildren();for(const r of dashboard.rules){host.append(el("div",r.title+" — "+r.repairs.join(", ")+(r.mode?"":" · форма пока не связана"),"line"+(r.mode?"":" warning")));}}
-async function refresh(){dashboard=await load();historyRows=dashboard.imports;renderCurrent(dashboard);renderHistory();renderRules();}
+
+function renderMapping(){
+ const host=$("mappingRows");host.replaceChildren();
+ const unresolved=dashboard.locations.filter(l=>l.center_id==null).length;
+ $("mappingSummary").textContent=dashboard.centers.length+" ГЦ · "+dashboard.locations.length+" мест · без ГЦ: "+unresolved;
+ const centers=[...dashboard.centers].sort((a,b)=>a.name.localeCompare(b.name,"ru"));
+ const locs=[...dashboard.locations].sort((a,b)=>(a.center_id==null?0:1)-(b.center_id==null?0:1)||a.name.localeCompare(b.name,"ru"));
+ for(const l of locs){
+  const row=el("div",null,"mapping-row"),label=el("strong",l.name,l.center_id==null?"mapping-unassigned":"");
+  const select=el("select");select.setAttribute("aria-label","ГЦ для "+l.name);select.append(el("option","Не назначен"));select.options[0].value="";
+  for(const c of centers){const o=el("option",c.name);o.value=String(c.id);select.append(o);}
+  select.value=String(mappingEdits.has(l.id)?mappingEdits.get(l.id)??"":l.center_id??"");
+  select.onchange=()=>{const v=select.value?Number(select.value):null;if(v===(l.center_id??null))mappingEdits.delete(l.id);else mappingEdits.set(l.id,v);resetPreview();lock(busy);$("mappingStatus").textContent=mappingEdits.size?"Несохранённых изменений: "+mappingEdits.size:"Нет изменений";};
+  row.append(label,select);host.append(row);
+ }
+ lock(busy);
+}
+$("resetMapping").onclick=()=>{if(busy)return;mappingEdits.clear();renderMapping();$("mappingStatus").textContent="Правки отменены.";};
+$("saveMapping").onclick=async()=>{
+ if(busy||!mappingEdits.size)return;
+ if(!confirm("Сохранить распределение "+mappingEdits.size+" мест? Текущий план будет перераспределён, исходная история сохранится."))return;
+ lock(true);
+ try{
+  const result=await rpc("tmh_test_center_plan_map_locations",{p_changes:[...mappingEdits].map(([locationId,centerId])=>({locationId,centerId})),p_revision:dashboard.mappingRevision});
+  mappingEdits.clear();resetPreview();await refresh();$("mappingStatus").textContent="Сохранено изменений: "+result.changed;$("mappingStatus").className="good";
+ }catch(e){$("mappingStatus").textContent=e.message||String(e);$("mappingStatus").className="error";}finally{lock(false);}
+};
+
+async function refresh(){dashboard=await load();historyRows=dashboard.imports;renderCurrent(dashboard);renderHistory();renderRules();renderMapping();}
 $("preview").onclick=async()=>{
- if(busy)return;resetPreview();const f=$("source").files?.[0],date=$("date").value;if(!f||!date){notify("Выберите файл и дату выгрузки.","error");return;}
+ if(busy||mappingEdits.size)return;resetPreview();const f=$("source").files?.[0],date=$("date").value;if(!f||!date){notify("Выберите файл и дату выгрузки.","error");return;}
  lock(true);notify("Чтение Excel и сравнение…");
  try{
   await refresh();
@@ -86,18 +118,18 @@ $("preview").onclick=async()=>{
   if(preview.missing.length)host.append(el("p","Отсутствие в новом файле не означает подтверждённое убытие. История сохраняется.","warning"));
   const list=el("div");preview.details.forEach(r=>list.append(rowCard(r)));host.append(list);
   if(dup){notify("Этот файл за выбранную дату уже сохранён. Повторная загрузка не нужна.","good");return;}
-  prepared={...data,date,latest:dashboard.latestImport};notify("Файл проверен. Подтверди сохранение в накопительную базу.","good");
+  prepared={...data,date,latest:dashboard.latestImport,mappingRevision:dashboard.mappingRevision};notify("Файл проверен. Подтверди сохранение в накопительную базу.","good");
  }catch(e){notify(e.message||String(e),"error");}finally{lock(false);}
 };
 $("publish").onclick=async()=>{
  if(!prepared||busy)return;const p=prepared;lock(true);
  try{
-  const fresh=await load();if(fresh.latestImport!==p.latest)throw Error("План изменился после проверки. Выполните сравнение повторно.");
+  const fresh=await load();if(fresh.latestImport!==p.latest||fresh.mappingRevision!==p.mappingRevision)throw Error("План изменился после проверки. Выполните сравнение повторно.");
   notify("Сохранение исходного файла в закрытом архиве…");
   const bucket=client.storage.from(ARCHIVE_BUCKET),{error}=await bucket.upload(p.sha,p.file,{upsert:false,contentType:"application/octet-stream"});
   if(error){const old=await bucket.download(p.sha);if(old.error||!old.data||await fileHash(await old.data.arrayBuffer())!==p.sha)throw Error("Не удалось сохранить исходный файл: "+error.message);}
   notify("Сохранение записей одной транзакцией…");
-  const result=await rpc("tmh_test_center_plan_import",{p_date:p.date,p_name:p.name,p_sha:p.sha,p_size:p.size,p_rows:p.rows,p_expected:p.latest});
+  const result=await rpc("tmh_test_center_plan_import_mapped",{p_date:p.date,p_name:p.name,p_sha:p.sha,p_size:p.size,p_rows:p.rows,p_expected:p.latest,p_mapping_revision:p.mappingRevision});
   resetPreview();await refresh();
   notify(result.duplicate?"Эта загрузка уже была сохранена. Дубликатов нет.":"Сохранено. Локомотивов: "+result.locomotives+"; новых назначений: "+result.newAssignments+"; без изменений: "+result.unchanged+"; отсутствуют: "+result.missing+"; требуют проверки: "+result.review+".","good");
  }catch(e){notify(e.message||String(e),"error");}finally{lock(false);}
