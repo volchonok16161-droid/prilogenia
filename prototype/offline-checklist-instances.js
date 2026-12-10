@@ -70,6 +70,7 @@ export function createOfflineChecklistInstances({
       updatedAt: instance.updatedAt || row.updatedAt,
       state,
       sync: pending ? "pending-sync" : cloudState?.revision ? "synced" : "local-only",
+      mileageConflict:!!cloudId&&operations.some(op=>op.entityId===cloudId&&op.lastError==="MILEAGE_BELOW_MINIMUM"),
       revision: cloudState?.revision || null,
     };
   }

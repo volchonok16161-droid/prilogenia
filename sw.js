@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v252-compact-connection';
+const CACHE_VERSION = 'checklist-cache-v253-fleet-mileage';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -258,7 +258,7 @@ const REQUIRED_APP_SHELL = [...new Set([
   './prototype/developer-tools-runtime.js', './prototype/tayra-notice-template.js',
   './prototype/standalone-patches.js', './prototype/checklist-act-ready.js',
   './prototype/checklist-system-act.js', './prototype/checklist-technical-report.js', './prototype/checklist-photo-archive.js',
-  './prototype/checklist-connection-status.js', './prototype/checklist-risk-core.js',
+  './prototype/checklist-connection-status.js', './prototype/checklist-risk-core.js', './prototype/checklist-fleet-mileage.js',
   './prototype/checklist-risk-assistant.js',
   './prototype/checklist-risk-navigation.js',
   './prototype/checklist-act-in-checklist.js', './prototype/checklist-act-excel-status.js',

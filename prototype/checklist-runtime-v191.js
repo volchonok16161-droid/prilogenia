@@ -10,6 +10,7 @@ import { createChecklistPhotoSync } from "./supabase-cloud-photos.js";
 import { PHOTO_ARCHIVE_RUNTIME } from "./checklist-photo-archive.js";
 import { mountChecklistConnectionStatus, CONNECTION_STYLES } from "./checklist-connection-status.js";
 import { RISK_SELECTION_RUNTIME } from "./checklist-risk-navigation.js";
+import { stampMileageSnapshot } from "./checklist-fleet-mileage.js";
 
 function __tmhFindDocumentHeadClose(source) {
   if (typeof source !== "string") return -1;
@@ -67,6 +68,7 @@ var bridge=`<script>
         failed:typeof __tmhOfflineSaveError!=='undefined'&&!!__tmhOfflineSaveError};
     };
     window.__TMH_GET_CLOUD_BACKUP_CONTEXT=function(){
+      if(typeof __tmhStampMileageSnapshot==='function')__tmhStampMileageSnapshot(STATE);
       return {
         state:STATE,stats:(typeof computeStats==='function'?computeStats():null),workflow:(function(){
           var selected=Array.isArray(STATE.selected)?STATE.selected:[];
@@ -701,6 +703,54 @@ async function main() {
   source=source.slice(0,legacyStart)+source.slice(legacyEnd);
 
   source = risk.applyRegistry(source, mode) || source;
+  // All native modes already validate manual mileage; replace only the minimum source.
+  if((source.match(/function getMileageFromData\s*\(/g)||[]).length!==1)throw Error("Не найден единый контроль пробега");
+  source=source.replace(/function getMileageFromData\s*\(/,"function __tmhExcelMileage(");
+  source=source.replace(/function isValidMileage\s*\(/,"function __tmhOldMileageValidation(");
+  source=source.replace(/function getMileageError\s*\(/,"function __tmhOldMileageError(");
+  const mileageNative=String.raw`
+function getMileageFromData(type,number){
+ const initial=__tmhExcelMileage(type,number);
+ if(window.__TMH_DEVELOPER_PREVIEW__)return initial;
+ return window.TMHAuth?.getFleetMileageMinimum?.(window.__TMH_STORAGE_UID,type,number,initial)??initial;
+}
+function getMileageError(value,type,number){
+ const s=String(value??"").trim();
+ if(!/^\d{1,9}$/.test(s))return "Введите корректный пробег в километрах";
+ const v=Number(s),min=getMileageFromData(type,number);
+ if(min!==null&&min!==undefined&&v<min)return "Пробег не может быть меньше "+Number(min).toLocaleString("ru-RU")+" км";
+ if((min===null||min===undefined)&&v<=0)return "Пробег должен быть больше 0";
+ return null;
+}
+function isValidMileage(value,type,number){return getMileageError(value,type,number)===null;}
+function __tmhMileagePaint(){
+ if(window.__TMH_DEVELOPER_PREVIEW__||typeof STATE==="undefined"||!STATE.general)return;
+ const g=STATE.general,root=document.getElementById("generalGrid");
+ const input=root?.querySelector('input[placeholder^="Введите пробег"]');if(!input)return;
+ const minimum=getMileageFromData(g.type,g.number);
+ let hint=root.querySelector("#tmhMileageMinimumHint");
+ if(!hint){hint=document.createElement("div");hint.id="tmhMileageMinimumHint";hint.style.cssText="font-size:12px;color:var(--ink-dim,#64748b);margin:4px 0";input.after(hint);}
+ hint.textContent=minimum==null?"":"Минимально допустимый пробег: "+Number(minimum).toLocaleString("ru-RU")+" км";
+ hint.hidden=minimum==null;
+ const err=input.value&&g.type&&g.number?getMileageError(input.value,g.type,g.number):null;
+ input.classList.toggle("error",!!err);input.dataset.mileInvalid=err?"1":"";
+ const field=input.parentElement?.querySelector(".error-hint");
+ if(field){field.textContent=err||"";field.style.display=err?"block":"none";}
+}
+function __tmhStampMileageSnapshot(snapshot){
+ if(!window.__TMH_DEVELOPER_PREVIEW__&&typeof window.__TMH_STAMP_MILEAGE__==="function"){
+   try{window.__TMH_STAMP_MILEAGE__(snapshot,computeStats());}catch(e){console.warn("Mileage completion not recorded",e);}
+ }
+ return snapshot;
+}
+`;
+  source=source.replace("function __tmhExcelMileage(",mileageNative+"\nfunction __tmhExcelMileage(");
+  // Paint minimum after each native general-data render; never modify the employee's entered value.
+  const renderPattern=/function renderGeneral\s*\(/;
+  if(renderPattern.test(source)){
+    source=source.replace(renderPattern,"function __tmhRenderGeneralMileage(");
+    source=source.replace("function __tmhRenderGeneralMileage(","function renderGeneral(){var result=__tmhRenderGeneralMileage.apply(this,arguments);__tmhMileagePaint();return result;}\nfunction __tmhRenderGeneralMileage(");
+  }
 
   // Risk-zone handoff occurs AFTER signed-in draft restoration in startApp.
   {
@@ -820,7 +870,7 @@ async function main() {
   // boundary. It applies to built-in and future constructor-created modes,
   // cannot be removed by equipment selection, and participates in the
   // completion percentage and Excel export validation.
-  source=source.replaceAll("var snapshot = structuredClone(STATE);","var savedForm=STATE; var snapshot = structuredClone(STATE);")
+  source=source.replaceAll("var snapshot = structuredClone(STATE);","var savedForm=STATE; var snapshot = __tmhStampMileageSnapshot(structuredClone(STATE));")
     .replaceAll("return api.saveOfflineChecklist(LS_KEY, snapshot);",
       "return api.saveOfflineChecklist(LS_KEY,snapshot).then(function(result){window.__TMH_NOTE_FORM_SAVE?.(savedForm,snapshot,result);return result;});");
   source=installSystemAct(source);
@@ -1036,6 +1086,7 @@ async function main() {
   // document.open/write replacement. Progress reports must use the same
   // employee session as the currently displayed checklist.
   const employeeAuthBridge = window.TMHAuth || null;
+  window.__TMH_STAMP_MILEAGE__=stampMileageSnapshot;
   document.open();
   document.write(source);
   document.close();
@@ -1043,6 +1094,15 @@ async function main() {
     window.TMHAuth = employeeAuthBridge;
     window.TMHAuthReady = Promise.resolve(employeeAuthBridge);
   }
+  window.__TMH_STAMP_MILEAGE__=stampMileageSnapshot;
+  const refreshMileage=()=>{if(!document.hidden&&navigator.onLine!==false)void window.TMHAuth?.refreshFleetMileage?.();};
+  window.addEventListener("online",refreshMileage);
+  document.addEventListener("visibilitychange",refreshMileage);
+  window.addEventListener("tmh-mileage-updated",event=>{
+    if(event.detail?.userId!==window.__TMH_STORAGE_UID)return;
+    try{if(typeof __tmhMileagePaint==="function")__tmhMileagePaint();if(typeof updateStats==="function")updateStats();}catch{}
+  });
+  setInterval(refreshMileage,30000);
   const connectionStyle=document.createElement("style");
   connectionStyle.id="tmhStandaloneConnectionStyle";
   connectionStyle.textContent=CONNECTION_STYLES;

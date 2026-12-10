@@ -2,6 +2,7 @@
 // This file is loaded by the parent page and same-origin srcdoc checklists.
 // Only the publishable key belongs here; never add a service_role/secret key.
 import { createOfflineVault } from "./offline-vault.js";
+import { createFleetMileage } from "./checklist-fleet-mileage.js";
 import { createOfflineChecklistStore } from "./offline-checklist-store.js";
 import { createOfflineSyncRunner } from "./offline-sync-runner.js";
 import { mapOfflineChecklistOperation, createOfflineChecklistOperationMapper } from "./offline-cloud-mapper.js";
@@ -20,6 +21,15 @@ const OFFLINE_OWNER_KEY = "tmh-offline-verified-owner-v1";
 // The parent page owns one shared offline vault factory; embedded checklist
 // runtimes access it through parent.TMHAuth without opening separate databases.
 const offlineVault = createOfflineVault();
+const fleetMileage=createFleetMileage({
+ storage:globalThis.localStorage,getClient:()=>getSupabaseClient(),
+ onChange(uid){try{window.dispatchEvent(new CustomEvent("tmh-mileage-updated",{detail:{userId:uid}}));}catch{}}
+});
+async function refreshFleetMileage(identity,force=false){
+ const uid=identity?.user?.id;
+ if(!uid||identity?.error||identity?.offline||!identity?.profile||globalThis.navigator?.onLine===false)return false;
+ return fleetMileage.refresh(uid,{force,getDelivery:(u,c,o)=>offlineVault.database.getSaveDelivery(u,c,o)});
+}
 let activeOfflineIdentity = null;
 // A deliberate offline logout must not be undone by the cached-device fallback.
 let offlineLogoutRequested = false;
@@ -141,6 +151,7 @@ function ensureOfflineSync() {
       onStatus(status) {
         if (activeOfflineUserId !== syncOwner || activeOfflineVault !== syncVault) return;
         offlineSyncStatus = Object.freeze({ ...status });
+        if(status.synced>0||status.mileageRejected>0)void api.refreshFleetMileage(true);
         try {
           window.dispatchEvent(new CustomEvent("tmh-offline-sync-status", { detail: offlineSyncStatus }));
         } catch {}
@@ -560,6 +571,7 @@ async function saveOfflineChecklistForActiveInstance(id, snapshot) {
     await offlineVault.database.setMeta(key, instanceId);
   }
   assertActiveOfflineContext(userId, vault);
+  fleetMileage.remember(userId,snapshot,{...result,instanceId});
   requestOfflineSyncAfterInstanceSave(result, userId, vault);
   return { ...result, id, instanceId, userId };
 }
@@ -789,8 +801,9 @@ async function getCabinetIdentity() {
 async function getChecklistIdentity() {
   if (globalThis.navigator?.onLine === false) return getCabinetIdentity();
   const active = await getOfflineIdentity();
-  if (active?.user && active?.profile) return active;
-  return getCabinetIdentity();
+  const identity=active?.user&&active?.profile?active:await getCabinetIdentity();
+  await refreshFleetMileage(identity);
+  return identity;
 }
 
 async function getLastOfflineUserId() {
@@ -833,6 +846,17 @@ const api = Object.freeze({
   offlineVault,
 
   getOfflineIdentity,
+  getFleetMileageMinimum(ownerId,series,number,baseline){return fleetMileage.minimum(ownerId,series,number,baseline);},
+  async refreshFleetMileage(force=false){
+    if(globalThis.navigator?.onLine===false)return false;
+    try{return await refreshFleetMileage(await getCurrentIdentity(),force);}catch{return false;}
+  },
+  async correctFleetMileage(series,number,value,reason){
+    const identity=await getCurrentIdentity();
+    if(identity?.error||identity?.profile?.role!=="developer"||!identity?.user?.id)throw Error("Корректировка доступна только разработчику");
+    const result=await fleetMileage.correct(identity.user.id,series,number,value,reason);
+    await refreshFleetMileage(identity,true);return result;
+  },
   getCabinetIdentity,
   getChecklistIdentity,
   activateDeviceVault,

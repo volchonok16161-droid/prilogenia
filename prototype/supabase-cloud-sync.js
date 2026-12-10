@@ -68,6 +68,8 @@ function inspectPayload(value) {
 
 function unwrap(result, operation) {
   if (result?.error) {
+    const mileage=/TMH_MILEAGE_BELOW_MINIMUM:(\d+)/.exec(String(result.error.message||""));
+    if(mileage)fail("MILEAGE_BELOW_MINIMUM","Пробег не может быть меньше "+Number(mileage[1]).toLocaleString("ru-RU")+" км. Исправьте пробег в сохранённом чек-листе.",result.error);
     fail("CLOUD_REQUEST_FAILED", `Ошибка Supabase при операции: ${operation}`, result.error);
   }
   return result?.data;

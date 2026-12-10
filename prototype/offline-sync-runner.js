@@ -119,6 +119,7 @@ export function createOfflineSyncRunner({
     assertVerifiedIdentity(await authApi.getCurrentIdentity(), uid);
     const pending = (await database.listPending(uid, now())).slice(0, limit);
     let synced = 0;
+    let mileageRejected=0;
     let conflicts = 0;
     let failed = 0;
 
@@ -275,7 +276,7 @@ export function createOfflineSyncRunner({
             if (!confirmed) {
               // Only a definitive revision rejection permits rollback; an
               // uncertain network error could have committed on the server.
-              if (cloudError?.code === "REVISION_CONFLICT" && typeof request.rollback === "function") {
+              if (["REVISION_CONFLICT","MILEAGE_BELOW_MINIMUM"].includes(cloudError?.code) && typeof request.rollback === "function") {
                 try { await request.rollback(); }
                 catch (cleanupError) { cloudError.cleanupError = cleanupError; }
               }
@@ -325,6 +326,7 @@ export function createOfflineSyncRunner({
         }
       } catch (error) {
         failed += 1;
+        if(error?.code==="MILEAGE_BELOW_MINIMUM")mileageRejected++;
         // Release only a lease this runner actually acquired. The encrypted
         // payload remains intact and can be retried by this or another tab.
         if (claimed) {
@@ -424,7 +426,7 @@ export function createOfflineSyncRunner({
       ...(conflictInspection ? { conflictInspection } : {}),
       status: conflicts || queuedConflict ? "conflict" : failed ? "error" : remaining ? "pending-sync" : "synced",
       processed: synced + conflicts + failed,
-      synced, conflicts, failed, remaining, cleanupProcessed, cleanupFailed, cleanupRemaining,
+      synced, conflicts, failed, remaining, mileageRejected, cleanupProcessed, cleanupFailed, cleanupRemaining,
     });
   }
 

@@ -528,7 +528,9 @@ async function renderLocalOfflineChecklists(api, requestId) {
       meta.textContent = (labels[entry.mode] || entry.mode) + (equipment ? " · " + equipment : "") + " · Изменён " + formatDate(entry.updatedAt);
       const status = document.createElement("span");
       status.className = "status-pill " + (entry.sync === "synced" ? "done" : "progress");
-      status.textContent = entry.sync === "synced" ? "✓ В облаке" : entry.sync === "pending-sync" ? "Ожидает синхронизации" : "Только на устройстве";
+      status.textContent = entry.mileageConflict ? "Проверьте пробег" : entry.sync === "synced" ? "✓ В облаке" : entry.sync === "pending-sync" ? "Ожидает синхронизации" : "Только на устройстве";
+      if(entry.mileageConflict){status.style.color="#b42318";status.title="В другом ГЦ уже подтверждён больший пробег. Откройте осмотр и проверьте фактическое значение.";}
+
       info.append(title, meta, status);
       const stats = entry.state?.stats || entry.state?.general?.stats || null;
       const percent = stats && Number.isFinite(Number(stats.completionPercent))
