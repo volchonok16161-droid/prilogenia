@@ -501,6 +501,7 @@ async function renderLocalOfflineChecklists(api, requestId) {
       return;
     }
     const labels = { complex: "Комплексный чек-лист", housings: "КМБ", tt: "ТТ", bi: "БИ", hydro: "Гидродемпферы" };
+    try{for(const mode of JSON.parse(localStorage.getItem("custom_modes_v1")||"[]"))if(/^k_/.test(mode.id))labels[mode.id]=mode.title;}catch{}
     const filteredEntries = entries.filter((entry) => activeChecklistFilter === "all" ||
       (activeChecklistFilter === "completed" ? isChecklistComplete(entry.state?.stats || entry.state?.general?.stats) :
         !isChecklistComplete(entry.state?.stats || entry.state?.general?.stats)));
@@ -521,7 +522,7 @@ async function renderLocalOfflineChecklists(api, requestId) {
       const info = document.createElement("div");
       info.className = "item-info";
       const title = document.createElement("strong");
-      title.textContent = entry.title || labels[entry.mode] || "Локальный чек-лист";
+      title.textContent = (entry.mode?.startsWith("k_")&&labels[entry.mode]) || entry.title || labels[entry.mode] || "Локальный чек-лист";
       const meta = document.createElement("small");
       const equipment = [entry.state?.general?.type, entry.state?.general?.number ? "№ " + entry.state.general.number : ""].filter(Boolean).join(" ");
       meta.textContent = (labels[entry.mode] || entry.mode) + (equipment ? " · " + equipment : "") + " · Изменён " + formatDate(entry.updatedAt);
@@ -558,7 +559,11 @@ async function renderLocalOfflineChecklists(api, requestId) {
       open.textContent = "Продолжить заполнение";
       open.href = "./prototype/checklist/?mode=" + encodeURIComponent(entry.mode) + "&openLocalChecklist=" + encodeURIComponent(entry.instanceId);
       open.setAttribute("aria-label", "Открыть " + (entry.title || "локальный чек-лист"));
-      actions.append(open);
+      const details=document.createElement("a");
+      details.className="btn secondary";details.textContent="Сведения";
+      details.href="./prototype/checklist-details.html?localId="+encodeURIComponent(entry.instanceId);
+      actions.style.flexWrap="wrap";
+      actions.append(open,details);
       item.append(icon, info, actions);
       host.append(item);
     }

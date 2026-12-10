@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v250-published-offline-data';
+const CACHE_VERSION = 'checklist-cache-v251-complete-worker-offline';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -263,6 +263,9 @@ const REQUIRED_APP_SHELL = [...new Set([
   './prototype/checklist-risk-navigation.js',
   './prototype/checklist-act-in-checklist.js', './prototype/checklist-act-excel-status.js',
   EXCEL_LIB, './prototype/vendor/jszip.min.js', './prototype/notification-runtime.js',
+  './prototype/checklist-risk-viewer.js', './prototype/checklist-detail-timeline.js',
+  './prototype/checklist-document-export.js', './instruction.html', './manifest.json',
+  './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png',
   ...CABINET_OFFLINE_FILES, ...RISK_OFFLINE_FILES
 ])];
 // Остальные ресурсы загружаются независимо: один отсутствующий файл не отменяет
@@ -270,6 +273,7 @@ const REQUIRED_APP_SHELL = [...new Set([
 // Every required file must also be eligible for offline fetch interception.
 REQUIRED_APP_SHELL.forEach((path) => APP_SHELL_PATHS.add(new URL(path, self.location.href).pathname));
 const OPTIONAL_APP_SHELL = APP_SHELL.filter((path) => !REQUIRED_APP_SHELL.includes(path));
+const REQUIRED_PATHS = new Set(REQUIRED_APP_SHELL.map(path => new URL(path, self.location.href).pathname));
 
 // Refuse incomplete offline installs. Only inspect trusted, same-origin
 // static code already on the required allow-list; never cache API responses.
@@ -347,7 +351,9 @@ async function fetchPublished(path) {
     if (!response.ok) throw new Error(path + ': HTTP ' + response.status);
     // Materialize the body while the deadline is active.
     const body = await response.arrayBuffer();
-    return new Response(body, { status: response.status, headers: response.headers });
+    const headers = new Headers(response.headers);
+    headers.set('x-tmh-cached-at', new Date().toISOString());
+    return new Response(body, { status: response.status, headers });
   } finally { clearTimeout(timer); }
 }
 async function ensureReferenceImages(cache, index) {
@@ -407,10 +413,8 @@ self.addEventListener('install', (event) => {
           if (!response.ok) throw new Error(path + ': HTTP ' + response.status);
           await cache.put(path, response);
         } catch (error) {
-          // A working previous offline copy is better than a partial update.
-          const previous = await caches.match(path);
-          if (!previous || !previous.ok) throw error;
-          await cache.put(path, previous);
+          // Keep the previous active build intact instead of mixing executable versions.
+          throw error;
         }
         return path;
       })
@@ -530,65 +534,25 @@ self.addEventListener('fetch', (event) => {
       ? new Request(url.origin + url.pathname)
       : req;
 
-  // Navigation documents must prefer the deployed version when online.
-  // Cache-first here leaves an old constructor preview running after deployment.
-  // Offline users still receive the previously cached shell.
-  if (isSameOrigin && req.mode === 'navigate') {
-    event.waitUntil(warmPublished().catch(() => {}));
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(req, { cache: 'no-store' });
-        if (response && response.ok) {
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE_VERSION).then((cache) => cache.put(cacheRequest, copy)).catch(() => {}));
-          return response;
-        }
-        const cached = await caches.match(cacheRequest);
-        return cached || response;
-      } catch (error) {
-        const cached = await caches.match(cacheRequest) ||
-          (isChecklistRoute ? await caches.match('./prototype/checklist/index.html') : null) ||
-          await caches.match('./index.html');
-        if (cached) return cached;
-        return new Response('Offline', { status: 503 });
-      }
-    })());
-    return;
-  }
-
-  // Executable scripts need the latest deployed version on a connected device.
-  // Cache-first for JS kept a broken Tayra notification module in old sessions,
-  // even after a fix had been deployed. Fall back to the saved JS when offline.
-  if (isSameOrigin && /\.(?:js|mjs)$/.test(url.pathname)) {
+  // A complete versioned shell stays coherent until the next worker installs.
+  // Developer-published data is refreshed separately, even on an offline-first build.
+  if (isSameOrigin && (req.mode === 'navigate' || REQUIRED_PATHS.has(url.pathname)) && !PUBLISHED_FILES.includes(url.pathname)) {
+    if (req.mode === 'navigate') event.waitUntil(warmPublished().catch(() => {}));
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_VERSION);
-      const cached = await caches.match(cacheRequest);
-      const network = fetch(req, { cache: 'no-store' }).then(async (response) => {
-        if (!response || !response.ok) throw new Error('JavaScript update unavailable');
-        const copy = response.clone();
-        event.waitUntil(cache.put(cacheRequest, copy).catch(() => {}));
-        return response;
-      });
-      // For active connections, avoid serving a cached broken module.
-      // Offline fallback is retained, and the timeout is bounded.
+      const cached = await cache.match(cacheRequest);
+      if (cached) return cached;
       try {
-        return await Promise.race([
-          network,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('Script update timeout')), cached ? 4000 : 8000))
-        ]);
+        const response = await fetch(req, { cache: 'no-store' });
+        if (response.ok) await cache.put(cacheRequest, response.clone());
+        return response;
       } catch {
-        if (cached) return cached;
-        return new Response('JavaScript temporarily unavailable', {
-          status: 504, statusText: 'Offline'
-        });
+        return new Response(req.mode === 'navigate' ? '<!doctype html><meta charset="utf-8"><h1>Страница не загружена на устройство</h1><p>Откройте её при наличии интернета.</p><a href="/">В приложение</a>' : 'Offline resource unavailable', {status:503,headers:{'Content-Type':req.mode === 'navigate'?'text/html; charset=utf-8':'text/plain'}});
       }
     })());
     return;
   }
 
-  // Справочники должны быстро открываться из локальной копии даже при
-  // медленном интернете. Сеть проверяем ограниченное время, а обновление кэша
-  // продолжается в фоне. Если сеть недоступна, используем последнюю копию.
   if (isSameOrigin && PUBLISHED_FILES.includes(url.pathname)) {
     const network = caches.open(CACHE_VERSION).then(cache => refreshPublished(url.pathname, cache));
     event.waitUntil(network.catch(() => {}));
@@ -596,10 +560,14 @@ self.addEventListener('fetch', (event) => {
       const cache = await caches.open(CACHE_VERSION);
       const cached = await cache.match(url.pathname) || await caches.match(url.pathname);
       if (cached) {
-        // Fast offline startup: do not wait indefinitely for a weak connection.
+        function cachedResponse(){
+          const headers = new Headers(cached.headers);
+          headers.set('x-tmh-data-source','cache');
+          return new Response(cached.clone().body,{status:cached.status,headers});
+        }
         try {
-          return await Promise.race([network, new Promise(resolve => setTimeout(() => resolve(cached), 1200))]);
-        } catch { return cached; }
+          return await Promise.race([network, new Promise(resolve => setTimeout(() => resolve(cachedResponse()), 1200))]);
+        } catch { return cachedResponse(); }
       }
       try { return await network; }
       catch { return new Response('Offline resource not available', { status: 504 }); }

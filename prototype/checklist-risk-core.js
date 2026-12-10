@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  var FILE='zona_riska.xlsx';
+  var FILE='/zona_riska.xlsx';
   var SHEET_BY_MODE={complex:'Комплексный',housings:'КМБ',tt:'ТТ',bi:'БИ',hydro:'Гидродемпферы'};
   var TITLE_BY_MODE={complex:'Комплексный чек-лист',housings:'КМБ',tt:'ТТ (тяговый трансформатор)',bi:'БИ (МСУД-015)',hydro:'Гидродемпферы'};
   var INSTR_SHEET='Инструкция',PLACES_SHEET='Места осмотра',NODES_SHEET='Узлы',MILEAGE_SHEET='Пробег';
@@ -339,17 +339,22 @@
     if(store.loading)return store.loading;
     if(store.data&&!force)return Promise.resolve(store.data);
     store.lastTry=Date.now();
-    store.loading=fetch(FILE+'?v='+Date.now(),{cache:'no-store'}).then(function(resp){
+    var controller=new AbortController(),timer=setTimeout(function(){controller.abort();},8000);
+    store.loading=fetch(FILE+'?v='+Date.now(),{cache:'no-store',signal:controller.signal}).then(function(resp){
       if(!resp.ok)throw new Error('Файл '+FILE+' не найден на сервере (код '+resp.status+'). Положите его рядом с index.html.');
-      store.stamp=fmtStamp(resp.headers.get('last-modified'));
+      store.nextStamp=fmtStamp(resp.headers.get('last-modified'));
+      store.nextCachedAt=fmtStamp(resp.headers.get('x-tmh-cached-at'));
+      store.nextSource=resp.headers.get('x-tmh-data-source')==='cache'?'cache':'network';
       return resp.arrayBuffer();
     }).then(function(buf){store.newSig=sigOf(buf);return parseXlsx(buf);}).then(function(sheets){
-      store.sig=store.newSig;store.data=sheets;store.cache={};store.places=null;store.milCache=null;store.error=null;return sheets;
+      if(!Object.keys(sheets).length)throw new Error('В Excel не найдены листы');
+      store.sig=store.newSig;store.data=sheets;store.cache={};store.places=null;store.milCache=null;store.error=null;
+      store.stamp=store.nextStamp;store.cachedAt=store.nextCachedAt;store.dataSource=store.nextSource;return sheets;
     }).catch(function(e){
       store.error=(e&&e.message)||String(e);
       if(location.protocol==='file:')store.error='Файл нельзя прочитать при открытии с диска (file://). Откройте приложение с сайта или установите его на телефон.';
       throw e;
-    }).then(function(x){store.loading=null;return x;},function(e){store.loading=null;throw e;});
+    }).then(function(x){clearTimeout(timer);store.loading=null;return x;},function(e){clearTimeout(timer);store.loading=null;throw e;});
     return store.loading;
   }
 
@@ -746,7 +751,8 @@
   // перечитать файл перед запуском чек-листа (не дольше ms миллисекунд — иначе используем то, что есть)
   function ready(ms){
     var custom=loadCustom();
-    var risk=Promise.race([load(true).catch(function(){}),new Promise(function(r){setTimeout(r,ms||2500);})]);
+    // Wait for the cached Excel to be parsed before constructing the checklist.
+    var risk=load(true).catch(function(){});
     return Promise.all([risk,custom]);
   }
   // долго открытая вкладка (компьютер): при возврате на неё проверяем, не изменился ли файл

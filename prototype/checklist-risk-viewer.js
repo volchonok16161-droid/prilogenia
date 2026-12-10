@@ -95,7 +95,12 @@
     if(!ui)return;
     populateSeries();
     renderSuggestions();
-    ui.stamp.textContent=store.stamp?'Данные обновлены: '+store.stamp:'';
+    ui.stamp.textContent=store.data?([store.stamp?'Версия Excel: '+store.stamp:'Справочник загружен',store.cachedAt?'Сохранён: '+store.cachedAt:''].filter(Boolean).join(' · ')):'';
+    if(store.data&&(!navigator.onLine||store.dataSource==='cache'||store.error)){
+      ui.status.textContent='Используется сохранённый справочник';
+      ui.status.style.color='#167448';
+    }else if(store.data){ui.status.textContent='Справочник загружен';ui.status.style.color='#167448';}
+    else{ui.status.textContent='Справочник ещё не загружен на устройство';ui.status.style.color='#a33';}
     ui.issues.replaceChildren();
     var mode=selectedMode(),issues=(store.issues[mode]||[]).concat(store.nodeIssues[mode]||[]);
     if(issues.length){
@@ -108,7 +113,7 @@
   function fetchData(force){
     if(!ui)return;
     var generation=++request;
-    ui.status.textContent='Проверяем справочник…';
+    ui.status.textContent='Проверяем справочник…';ui.status.style.color='';
     return C.load(force).then(function(){
       if(!ui||generation!==request)return;
       ui.status.textContent='';
@@ -156,7 +161,7 @@
     if(!selectedMode())return;
     build();overlay.classList.add('open');
     if(!store.data)void fetchData(false);
-    else {render();void fetchData(true);}
+    else {render();if(navigator.onLine!==false)void fetchData(true);}
   }
   function close(){
     request++;overlay.classList.remove('open');ui=null;

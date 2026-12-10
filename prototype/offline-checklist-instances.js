@@ -1,6 +1,6 @@
 // Owner-scoped offline checklist instances. Each explicitly created form gets
 // its own local record id and cloud entity id; autosaves only update that instance.
-import { buildOfflineCloudEnvelope, OFFLINE_CHECKLIST_MODES } from "./offline-checklist-schema.js";
+import { buildOfflineCloudEnvelope, OFFLINE_CHECKLIST_MODES, isSupportedChecklistMode } from "./offline-checklist-schema.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const PREFIX = "checklist-instance:";
@@ -10,7 +10,7 @@ function assertUserId(value) {
   return value.toLowerCase();
 }
 function assertMode(mode) {
-  if (!Object.hasOwn(OFFLINE_CHECKLIST_MODES, mode)) {
+  if (!isSupportedChecklistMode(mode)) {
     const error = new TypeError("Unsupported checklist mode");
     error.code = "UNSUPPORTED_CHECKLIST_MODE";
     throw error;
@@ -51,7 +51,7 @@ export function createOfflineChecklistInstances({
     const instance = value?.instance;
     const state = value?.cloud?.payload?.state || value?.state;
     if (!instance || !UUID_RE.test(instance.instanceId || "") ||
-        !Object.hasOwn(OFFLINE_CHECKLIST_MODES, instance.mode) ||
+        !isSupportedChecklistMode(instance.mode) ||
         !state || typeof state !== "object") return null;
     const cloudId = value?.cloud?.id || null;
     const cloudState = cloudId ? await database.getCloudState(uid, cloudId) : null;
@@ -74,7 +74,7 @@ export function createOfflineChecklistInstances({
     };
   }
 
-  async function persist(instanceId, mode, state, { create = false } = {}) {
+  async function persist(instanceId, mode, state, { create = false, localOnly = false } = {}) {
     const key = storageId(instanceId);
     const normalizedMode = assertMode(mode);
     assertState(state);
@@ -121,7 +121,7 @@ export function createOfflineChecklistInstances({
     });
 
     const cloudEnabled = await database.getMeta("offline:cloud-sync-enabled:" + uid);
-    if (cloudEnabled !== true) {
+    if (localOnly || cloudEnabled !== true) {
       return { saved: true, encrypted: true, queued: false, status: "local-only", cloudId, ...instance };
     }
     try {

@@ -8,6 +8,9 @@ export async function inspectActForExcel({getContext,getApi,storage}={}){
  if(typeof getContext!=="function"||typeof getApi!=="function"||!storage)return unavailable;
  try{
   const context=getContext(),state=context?.state;
+  const evidence=state?.values?.__tmh_locomotive_act?.act_photo;
+  const localAct=typeof evidence==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/i.test(evidence);
+  if(globalThis.navigator?.onLine===false)return{...unavailable,status:localAct?'Фото акта сохранено на устройстве (отправка не проверена)':'Нет локального фото акта'};
   const localId=state?.__cloudChecklistId,storageKey=context?.storageKey;
   if(!UUID.test(localId||"")||typeof storageKey!=="string")return{...unavailable,status:"Нет облачной копии"};
   const api=await getApi(),identity=await api?.getCurrentIdentity();

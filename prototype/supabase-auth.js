@@ -476,7 +476,7 @@ async function saveOfflineChecklist(id, snapshot) {
   if (!activeOfflineVault || !activeOfflineUserId) throw new Error("Офлайн-хранилище не разблокировано");
   if (typeof id !== "string" || !id) throw new TypeError("Checklist storage id is required");
   const baseId = String(id).split("::user:")[0];
-  if (["checklist_2es5k_v1", "checklist_housings_v4", "checklist_tt_v1", "checklist_msud_v1", "checklist_hydro_v1"].includes(baseId)) {
+  if (isCustomChecklistStorageId(id) || ["checklist_2es5k_v1", "checklist_housings_v4", "checklist_tt_v1", "checklist_msud_v1", "checklist_hydro_v1"].includes(baseId)) {
     return saveOfflineChecklistForActiveInstance(id, snapshot);
   }
   const userId = activeOfflineUserId;
@@ -485,11 +485,6 @@ async function saveOfflineChecklist(id, snapshot) {
   assertActiveOfflineContext(userId, vault);
   await offlineVault.database.putRecord({ id, userId, kind: "checklist-snapshot", encrypted: localEncrypted });
   assertActiveOfflineContext(userId, vault);
-  // Custom checklist modes have no validated cloud envelope yet. Their encrypted
-  // owner-scoped snapshot is still a successful local save, even with cloud sync enabled.
-  if (isCustomChecklistStorageId(id)) {
-    return { saved: true, encrypted: true, queued: false, status: "local-only", userId, id };
-  }
   const cloudEnabled = await offlineVault.database.getMeta("offline:cloud-sync-enabled:" + userId);
   assertActiveOfflineContext(userId, vault);
   if (cloudEnabled !== true) {
@@ -524,10 +519,33 @@ async function saveOfflineChecklist(id, snapshot) {
   }
 }
 
+// Migrate old constructor drafts locally, without creating an unsolicited cloud copy.
+async function migrateCustomSnapshot(storageId) {
+  if (!isCustomChecklistStorageId(storageId)) return;
+  const userId=activeOfflineUserId,vault=activeOfflineVault;
+  if (!userId||!vault||!storageId.endsWith("::user:"+userId)) return;
+  const marker="offline:custom-instance-migration:"+userId+":"+storageId;
+  if (await offlineVault.database.getMeta(marker)) return;
+  const snapshot=await readCustomChecklistSnapshot(storageId);
+  if (!snapshot) return;
+  assertActiveOfflineContext(userId,vault);
+  const instanceId=await offlineVault.database.putMetaIfAbsent(marker+":id",crypto.randomUUID());
+  const instances=await getOfflineChecklistInstances();
+  if (!await instances.load(instanceId)) {
+    try { await instances.save(instanceId,getChecklistMode(storageId),snapshot,{create:true,localOnly:true}); }
+    catch(error) { if (!await instances.load(instanceId)) throw error; }
+  }
+  assertActiveOfflineContext(userId,vault);
+  await offlineVault.database.putMetaIfAbsent(activeInstanceMetaKey(storageId,userId),instanceId);
+  await offlineVault.database.setMeta(marker,true);
+}
+
 async function saveOfflineChecklistForActiveInstance(id, snapshot) {
   if (!activeOfflineVault || !activeOfflineUserId) throw new Error("Офлайн-хранилище не разблокировано");
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   const mode = getChecklistMode(id);
+  await migrateCustomSnapshot(id);
+  assertActiveOfflineContext(userId,vault);
   const key = activeInstanceMetaKey(id, userId);
   const instances = await getOfflineChecklistInstances();
   assertActiveOfflineContext(userId, vault);
@@ -566,6 +584,8 @@ async function beginNewOfflineChecklistInstance(storageId) {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   if (!vault || !userId) throw new Error("Офлайн-хранилище не разблокировано");
   const mode = getChecklistMode(storageId);
+  await migrateCustomSnapshot(storageId);
+  assertActiveOfflineContext(userId,vault);
   const key = activeInstanceMetaKey(storageId, userId);
   await offlineVault.database.setMeta(key, null);
   assertActiveOfflineContext(userId, vault);
@@ -629,6 +649,11 @@ async function loadOfflineChecklistInstance(instanceId) {
 async function listOfflineChecklistInstances() {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   if (!userId || !vault) throw new Error("Офлайн-хранилище не разблокировано");
+  const legacy=await offlineVault.database.listRecords(userId,"checklist-snapshot");
+  for(const row of legacy) if(isCustomChecklistStorageId(row.id)){
+    try{await migrateCustomSnapshot(row.id);}catch(error){console.warn("Local constructor draft migration deferred",error);}
+  }
+  assertActiveOfflineContext(userId,vault);
   const instances = await getOfflineChecklistInstances();
   assertActiveOfflineContext(userId, vault);
   const result = await instances.list();
@@ -683,7 +708,7 @@ async function enableOfflineCloudSync() {
 async function loadOfflineChecklist(id) {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   if (!vault || !userId) return null;
-  if (isCustomChecklistStorageId(id)) return readCustomChecklistSnapshot(id);
+  await migrateCustomSnapshot(id);
   const instanceId = await offlineVault.database.getMeta(activeInstanceMetaKey(id, userId));
   assertActiveOfflineContext(userId, vault);
   if (!instanceId) return null;
@@ -695,7 +720,7 @@ async function loadOfflineChecklist(id) {
 async function hasOfflineChecklist(id) {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   if (!vault || !userId) return false;
-  if (isCustomChecklistStorageId(id)) return (await readCustomChecklistSnapshot(id)) !== null;
+  await migrateCustomSnapshot(id);
   const instanceId = await offlineVault.database.getMeta(activeInstanceMetaKey(id, userId));
   assertActiveOfflineContext(userId, vault);
   if (!instanceId) return false;
