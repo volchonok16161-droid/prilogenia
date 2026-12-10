@@ -102,6 +102,7 @@ html.tmh-account-embedded main{padding-top:0}
  #centerPlanPanel h2{font-size:17px}
  .tmh-profile-details{padding:14px}
 }
+#employeeCredentialsDialog{width:min(480px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px}#employeeCredentialsDialog::backdrop{background:#0007}#employeeCredentialsDialog input:not([type=checkbox]){width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:16px;background:var(--card);color:var(--ink)}#employeeCredentialsDialog label{display:grid;gap:4px;margin:12px 0}#employeeCredentialsDialog .credentials-toggle{display:flex;align-items:center;gap:8px}#employeeCredentialsDialog h2{margin:0 0 8px;font-size:19px}#employeeCredentialsDialog .actions{margin-top:14px}#employeeCredentialsDialog .btn{flex:1;min-height:44px}
 </style>
 </head>
 <body>
@@ -180,6 +181,17 @@ html.tmh-account-embedded main{padding-top:0}
  <div id="error" class="panel error hidden" role="alert"></div>
 </main>
 </div>
+<dialog id="employeeCredentialsDialog" aria-labelledby="credentialsTitle">
+<h2 id="credentialsTitle">Логин и пароль</h2><p id="credentialsEmployee" class="muted"></p>
+<form id="credentialsForm" autocomplete="off">
+<label>Текущий логин<input id="credentialsCurrent" type="text" readonly autocomplete="off"></label>
+<label>Новый логин (необязательно)<input id="credentialsLogin" type="text" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<label>Новый пароль (необязательно)<input id="credentialsPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password"></label>
+<label class="credentials-toggle"><input id="credentialsShow" type="checkbox"> Показать новый пароль</label>
+<p class="muted">Действующий пароль восстановить нельзя. Пустое поле оставляет данные без изменений. Название ГЦ и чек-листы сохраняются. Перед изменением сотруднику необходимо синхронизировать локальные черновики; после изменения потребуется новый онлайн-вход.</p>
+<p id="credentialsStatus" role="status" aria-live="polite"></p>
+<div class="actions"><button id="credentialsCancel" type="button" class="btn secondary">Закрыть</button><button id="credentialsSave" type="submit" class="btn" disabled>Сохранить</button></div>
+</form></dialog>
 <script type="module" src="./prototype/supabase-auth.js"></script>
 <script type="module">
 import { isChecklistComplete, summarizeChecklistStatuses } from "./prototype/checklist-status.js";
@@ -295,6 +307,7 @@ let activeChecklistFilter = "all";
 let cabinetLoadSequence = 0;
 let activeCabinetUserId = null;
 function clearCabinet() {
+  closeCredentials();
   cabinetLoadSequence += 1;
   activeCabinetUserId = null;
   $("content").classList.add("hidden");
@@ -328,6 +341,70 @@ async function callAdmin(api, body) {
   if (data?.error) throw new Error(data.error);
   return data;
 }
+
+let credentialContext=null,credentialBusy=false,credentialGeneration=0;
+function resetCredentialFields(){
+  $("credentialsLogin").value="";$("credentialsPassword").value="";$("credentialsShow").checked=false;
+  $("credentialsPassword").type="password";$("credentialsCurrent").value="";
+}
+function closeCredentials(){
+  credentialGeneration++;credentialContext=null;resetCredentialFields();
+  if($("employeeCredentialsDialog").open)$("employeeCredentialsDialog").close();
+}
+$("credentialsCancel").onclick=()=>{if(!credentialBusy)closeCredentials();};
+$("employeeCredentialsDialog").addEventListener("cancel",e=>{e.preventDefault();if(!credentialBusy)closeCredentials();});
+$("credentialsShow").onchange=()=>{$("credentialsPassword").type=$("credentialsShow").checked?"text":"password";};
+async function callCredentials(api,body){
+  const {data,error}=await api.client.functions.invoke("account-credentials-test",{body});
+  if(error){
+    let message="Не удалось выполнить операцию. Проверьте связь и права.";
+    try{const response=await error.context?.json();if(response?.error)message=response.error;}catch{}
+    throw new Error(message);
+  }
+  if(data?.error)throw new Error(data.error);
+  return data;
+}
+async function openCredentials(api,employee,identity){
+  if(credentialBusy)return;
+  closeCredentials();const generation=credentialGeneration;
+  $("credentialsEmployee").textContent=employee.display_name||"Сотрудник";
+  $("credentialsStatus").textContent="Загрузка…";$("credentialsStatus").className="muted";
+  $("credentialsSave").disabled=true;$("credentialsLogin").disabled=true;$("credentialsPassword").disabled=true;
+  $("employeeCredentialsDialog").showModal();
+  try{
+    const data=await callCredentials(api,{action:"get_credentials",user_id:employee.id});
+    if(generation!==credentialGeneration)return;
+    credentialContext={api,employee,actorId:identity.user.id,revision:data.revision};
+    $("credentialsCurrent").value=data.login||"Не определён";
+    $("credentialsLogin").disabled=!data.can_change_login;
+    $("credentialsPassword").disabled=false;$("credentialsSave").disabled=false;
+    $("credentialsStatus").textContent=data.can_change_login?"":"Для аккаунта с электронной почтой доступна смена пароля.";
+  }catch(error){if(generation===credentialGeneration){$("credentialsStatus").textContent=error.message;$("credentialsStatus").className="error";}}
+}
+$("credentialsForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(credentialBusy||!credentialContext)return;
+  const context=credentialContext,gen=credentialGeneration;
+  const login=$("credentialsLogin").disabled?"":$("credentialsLogin").value.trim(),password=$("credentialsPassword").value,status=$("credentialsStatus");
+  if(!login&&!password){status.textContent="Введите новый логин или пароль.";status.className="error";return;}
+  if(login&&(/[\s@\x00-\x1f\x7f]/.test(login)||login.length>64)){status.textContent="Логин — до 64 символов без пробелов и @.";status.className="error";return;}
+  if(password&&(password.length<8||password.length>128)){status.textContent="Пароль должен содержать от 8 до 128 символов.";status.className="error";return;}
+  if(!confirm("Изменить данные входа сотрудника «"+context.employee.display_name+"»? Сначала убедитесь, что его чек-листы синхронизированы."))return;
+  credentialBusy=true;$("credentialsSave").disabled=true;$("credentialsCancel").disabled=true;
+  status.textContent="Сохранение…";status.className="muted";
+  try{
+    const latest=await window.TMHAuth.getCurrentIdentity();
+    if(latest?.error||latest?.user?.id!==context.actorId||latest?.profile?.role!=="developer")throw Error("Права или сессия изменились. Выполните вход заново.");
+    const result=await callCredentials(context.api,{action:"update_credentials",user_id:context.employee.id,revision:context.revision,login,password});
+    if(result?.success!==true)throw Error("Сервер не подтвердил изменение.");
+    if(gen!==credentialGeneration)return;
+    resetCredentialFields();$("credentialsCurrent").value=result.login||"Не определён";
+    credentialContext=null;$("credentialsLogin").disabled=true;$("credentialsPassword").disabled=true;
+    status.textContent=result.sessions_revoked?"Данные входа изменены. Старые серверные сессии отозваны.":"Данные входа изменены, но отзыв всех сессий не подтверждён. Проверьте доступ сотрудника.";
+    status.className=result.sessions_revoked?"muted":"error";
+  }catch(error){if(gen===credentialGeneration){$("credentialsPassword").value="";status.textContent=error.message||"Не удалось сохранить.";status.className="error";}}
+  finally{credentialBusy=false;$("credentialsCancel").disabled=false;$("credentialsSave").disabled=!credentialContext;}
+});
+
 async function loadEmployees(api, requestId = cabinetLoadSequence) {
   const host = $("employeeList");
   const status = $("adminStatus");
@@ -392,6 +469,7 @@ async function loadEmployees(api, requestId = cabinetLoadSequence) {
             }
           });
           row.append(roleButton);
+          const credentialsButton=document.createElement("button");credentialsButton.type="button";credentialsButton.className="btn secondary";credentialsButton.textContent="Логин и пароль";credentialsButton.addEventListener("click",()=>void openCredentials(api,employee,identity));row.append(credentialsButton);
       }
       if (identity?.profile?.role === "developer" && ["employee", "assistant"].includes(employee.role)) {
         const deleteButton = document.createElement("button");
