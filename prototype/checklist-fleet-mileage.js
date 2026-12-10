@@ -47,6 +47,14 @@ export function createFleetMileage({storage,getClient,onChange=()=>{},isOnline=(
    for(const p of Object.values(state.pending))if(p.key)keys.add(p.key);
    return [...keys].map(key=>{const [series,number]=key.split("|");return{series,number,minimum:minimum(uid,series,number)};}).filter(r=>r.minimum!==null);
  }
+ function confirmedSnapshot(uid){
+   const state=read(uid);
+   const rows=Object.entries(state.cloud).map(([key,value])=>{
+     const [series,number]=key.split("|");
+     return {series,number,minimum:parseMileage(value)};
+   }).filter(r=>r.minimum!==null&&mileageKey(r.series,r.number));
+   return {rows,refreshedAt:state.refreshedAt,pendingCount:Object.keys(state.pending).length};
+ }
  function remember(uid,snapshot,result){
    if(!uid||!result?.saved||!result?.instanceId)return;
    const state=read(uid),g=snapshot?.general||{},key=mileageKey(g.type,g.number),km=parseMileage(g.mileage);
@@ -106,5 +114,5 @@ export function createFleetMileage({storage,getClient,onChange=()=>{},isOnline=(
    write(uid,{...state,cloud:{...state.cloud,[key]:km},pending,refreshedAt:0});onChange(uid);
    return km;
  }
- return Object.freeze({minimum,list,remember,refresh,correct});
+ return Object.freeze({minimum,list,confirmedSnapshot,remember,refresh,correct});
 }

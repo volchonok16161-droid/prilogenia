@@ -191,6 +191,7 @@
     function sty(map,L){return map[L]?' s="'+map[L]+'"':'';}
     function cell(L,rn,v,map){
       if(v===undefined||v===null||v==='')return map[L]?'<c r="'+L+rn+'"'+sty(map,L)+'/>':'';
+      if(typeof v==='number'&&Number.isFinite(v))return '<c r="'+L+rn+'"'+sty(map,L)+'><v>'+v+'</v></c>';
       return '<c r="'+L+rn+'"'+sty(map,L)+' t="inlineStr"><is><t xml:space="preserve">'+xe(String(v))+'</t></is></c>';
     }
     var hdr='';for(var i=0;i<cols;i++)hdr+=cell(colLetter(i),1,sp.header[i],st.hdr);
@@ -208,6 +209,17 @@
       dv='<dataValidations count="1"><dataValidation type="list" allowBlank="1" sqref="'+L0+'2:'+L0+(Math.max(last,1)+400)+'"><formula1>"'+xe(sp.seriesList.join(','))+'"</formula1></dataValidation></dataValidations>';
     }
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:'+lastCol+Math.max(last,1)+'"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>'+colsXml+'<sheetData>'+out.join('')+'</sheetData><autoFilter ref="A1:'+lastCol+Math.max(last,1)+'"/>'+dv+'</worksheet>';
+  }
+  function createWorkbook(spec){
+    var enc=new TextEncoder(),name=xe(spec.name).replace(/"/g,'&quot;'),head='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    var entries={
+      '[Content_Types].xml':head+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+      '_rels/.rels':head+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+      'xl/workbook.xml':head+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets><sheet name="'+name+'" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      'xl/_rels/workbook.xml.rels':head+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>',
+      'xl/worksheets/sheet1.xml':sheetXmlNew(spec,{hdr:{},col:{}})
+    };
+    return buildZip(Object.keys(entries).map(function(n){return {name:n,data:enc.encode(entries[n])};}));
   }
   function addSheets(buf,specs){
     return xlsxIndex(buf).then(function(ix){
@@ -783,5 +795,5 @@
   document.addEventListener('DOMContentLoaded',function(){renderModeButtons();loadCustom().catch(function(){});});
   window.__RISK_CORE__={store:store,load:load,ready:ready,applyRegistry:applyRegistry,entriesFor:entriesFor,findSheet:findSheet,
     norm:norm,sheetKey:sheetKey,numberMatches:numberMatches,searchMatches:searchMatches,placesMap:placesMap,parseXlsx:parseXlsx,fetchReference:fetchReference,
-    FILE:FILE,SHEET_BY_MODE:SHEET_BY_MODE,TITLE_BY_MODE:TITLE_BY_MODE,INSTR_SHEET:INSTR_SHEET,nodeRulesText:nodeRulesText,reportNodeIssues:reportNodeIssues,NODES_SHEET:NODES_SHEET,loadCustom:loadCustom,applyModes:applyModes,renderModeButtons:renderModeButtons,cleanChecklists:cleanChecklists,BUILTIN_EQ:BUILTIN_EQ,devChecklists:null,mileageFor:mileageFor,xlsx:{index:xlsxIndex,build:buildXlsx,addSheets:addSheets,sigOf:sigOf,entryBytes:entryBytes},normSeries:normSeries,builtinSeries:builtinSeries,flat:flat,MILEAGE_SHEET:MILEAGE_SHEET,cleanCustom:cleanCustom,cleanBuiltinOverrides:cleanBuiltinOverrides,applyBuiltinOverrides:applyBuiltinOverrides,CUSTOM_FILE:CUSTOM_FILE,devOverride:null};
+    FILE:FILE,SHEET_BY_MODE:SHEET_BY_MODE,TITLE_BY_MODE:TITLE_BY_MODE,INSTR_SHEET:INSTR_SHEET,nodeRulesText:nodeRulesText,reportNodeIssues:reportNodeIssues,NODES_SHEET:NODES_SHEET,loadCustom:loadCustom,applyModes:applyModes,renderModeButtons:renderModeButtons,cleanChecklists:cleanChecklists,BUILTIN_EQ:BUILTIN_EQ,devChecklists:null,mileageFor:mileageFor,xlsx:{index:xlsxIndex,build:buildXlsx,addSheets:addSheets,createWorkbook:createWorkbook,sigOf:sigOf,entryBytes:entryBytes},normSeries:normSeries,builtinSeries:builtinSeries,flat:flat,MILEAGE_SHEET:MILEAGE_SHEET,cleanCustom:cleanCustom,cleanBuiltinOverrides:cleanBuiltinOverrides,applyBuiltinOverrides:applyBuiltinOverrides,CUSTOM_FILE:CUSTOM_FILE,devOverride:null};
 })();

@@ -853,6 +853,17 @@ const api = Object.freeze({
     if(globalThis.navigator?.onLine===false)return false;
     try{return await refreshFleetMileage(await getCurrentIdentity(),force);}catch{return false;}
   },
+  async getDeveloperMileageSnapshot(force=true){
+    // Use the verified identity from the same auth bridge that actually queries Supabase,
+    // not the storage UID of the native form (it can be unset in developer panels).
+    const identity=await getCabinetIdentity();
+    const uid=identity?.user?.id;
+    if(identity?.error||!uid||identity?.profile?.id!==uid||identity.profile.role!=="developer")
+      throw Error("Войдите под учётной записью разработчика для получения актуального пробега");
+    const fresh=!identity.offline&&globalThis.navigator?.onLine!==false
+      ? await refreshFleetMileage(identity,force) : false;
+    return {userId:uid,fresh, ...fleetMileage.confirmedSnapshot(uid)};
+  },
   async getFleetMileageHistory(series,number){
     const identity=await getCurrentIdentity();
     if(identity?.error||identity?.profile?.role!=="developer"||!identity?.user?.id)throw Error("История доступна только разработчику после онлайн-входа");
