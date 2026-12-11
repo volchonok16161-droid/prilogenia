@@ -233,7 +233,7 @@ window.addEventListener("offline",()=>{
 });
 const centerPlanStyle=document.createElement("style");centerPlanStyle.textContent=CENTER_PLAN_STYLES;document.head.append(centerPlanStyle);
 
-let dailyPlanContext=null,dailyPlanRequest=0,dailyPlanOwner=null;
+let dailyPlanContext=null,dailyPlanRequest=0,dailyPlanOwner=null,dailyPlanOpening=false;
 function resetDailyCenterPlan(){
  dailyPlanRequest++;dailyPlanContext=null;dailyPlanOwner=null;
  document.getElementById("dailyCenterPlanPanel").classList.add("hidden");
@@ -269,15 +269,15 @@ function renderDailyCenterPlan(plan){
    if(t.mode&&status!=="review"){
     const b=dailyTag("button","btn secondary",status==="todo"?"Начать осмотр":"Открыть чек-лист");b.type="button";b.style.fontSize="12px";
     b.onclick=async()=>{
-      if(b.disabled)return;const ctx=dailyPlanContext;if(!ctx)return;
+      if(b.disabled||dailyPlanOpening)return;const ctx=dailyPlanContext;if(!ctx)return;
       if(status==="todo"&&!confirm("Начать отдельный осмотр "+r.series+" № "+r.number+" · "+t.title+"?"))return;
-      b.disabled=true;b.textContent="Открываем…";
+      b.disabled=true;dailyPlanOpening=true;b.textContent="Открываем…";
       try{
        const next=await ctx.api.openPlannedChecklist(Number(t.id));
        if(dailyPlanOwner!==ctx.identity.user.id)throw Error("Аккаунт изменился");
        const url=new URL("./prototype/checklist/",location.href);url.searchParams.set("mode",next.mode);url.searchParams.set("openLocalChecklist",next.instanceId);url.searchParams.set("assignmentOpen","1");
        if(window.top!==window&&window.top.location.origin===location.origin)window.top.location.assign(url.href);else location.assign(url.href);
-      }catch(e){b.disabled=false;b.textContent=status==="todo"?"Начать осмотр":"Открыть чек-лист";document.getElementById("dailyCenterPlanMessage").textContent=e.message||"Не удалось открыть осмотр";}
+      }catch(e){b.disabled=false;b.textContent=status==="todo"?"Начать осмотр":"Открыть чек-лист";document.getElementById("dailyCenterPlanMessage").textContent=e.message||"Не удалось открыть осмотр";}finally{dailyPlanOpening=false;}
     };task.append(b);
    }else task.append(dailyTag("small","tmh-center-unmapped",t.mode?"Ожидает проверки":"Нет связанной формы"));
    list.append(task);
@@ -296,7 +296,7 @@ async function showDailyCenterPlan(api,identity){
   items.replaceChildren();message.textContent="Офлайн · актуальный план доступен после подключения. Ранее сохранённые чек-листы доступны в личном кабинете.";
   button.disabled=false;return;
  }
- message.textContent="Проверяем актуальный план…";
+ if(!items.childElementCount)message.textContent="Проверяем актуальный план…";
  try{
   const client=api.client||await api.getClient();
   if(!client)throw Error("Нет подключения");
@@ -312,11 +312,16 @@ async function showDailyCenterPlan(api,identity){
  finally{if(request===dailyPlanRequest)button.disabled=false;}
 }
 document.getElementById("dailyCenterPlanRefresh").addEventListener("click",()=>{if(dailyPlanContext){const {api,identity}=dailyPlanContext;void showDailyCenterPlan(api,identity);}});
+setInterval(()=>{
+ if(!dailyPlanContext||dailyPlanOpening||document.hidden||!navigator.onLine||document.getElementById("dailyCenterPlanRefresh").disabled)return;
+ try{if(window.parent!==window&&window.parent.document.getElementById("tmhCabinetWorkspace")?.style.display==="none")return;}catch{return;}
+ const {api,identity}=dailyPlanContext;void showDailyCenterPlan(api,identity);
+},30000);
 let centerPlanContext=null;
 let centerPlanBusy=false;
-async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
+async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[],skipDaily=false){
  const sequence=cabinetLoadSequence;
- await showDailyCenterPlan(api,identity);
+ if(!skipDaily)await showDailyCenterPlan(api,identity);
  if(sequence!==cabinetLoadSequence)return;
  const panel=document.getElementById("centerPlanPanel");
  const message=document.getElementById("centerPlanMessage");
@@ -381,7 +386,7 @@ setInterval(()=>{
   }
  }catch{return;}
  const {api,identity,localEntries,cloudEntries}=centerPlanContext;
- void showCenterPlan(api,identity,localEntries,cloudEntries);
+ void showCenterPlan(api,identity,localEntries,cloudEntries,true);
 },30000);
 import { deleteCloudChecklist } from "./prototype/supabase-cloud-delete.js";
 const $ = (id) => document.getElementById(id);

@@ -84,6 +84,11 @@ export function createOfflineChecklistInstances({
     if (create && previousRow) throw new Error("Checklist instance already exists");
     const previous = previousRow ? await decode(previousRow) : null;
     if (previous && previous.mode !== normalizedMode) throw new Error("Checklist mode cannot be changed for an existing instance");
+    const planned=state.__tmhPlanAssignment, previousPlan=previous?.state?.__tmhPlanAssignment;
+    if(planned && (planned.checklistId!==instanceId || (create && reservedCloudId!==instanceId)))
+      throw new Error("Назначенный чек-лист нельзя сохранить как другое задание");
+    if(previous && (planned||previousPlan) && (!planned||!previousPlan||planned.id!==previousPlan.id||planned.checklistId!==previousPlan.checklistId))
+      throw new Error("Нельзя перезаписать назначенный чек-лист другим осмотром");
 
     const stamp = now();
     const createdAt = previous?.createdAt || stamp;

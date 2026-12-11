@@ -563,6 +563,14 @@ async function saveOfflineChecklistForActiveInstance(id, snapshot) {
   assertActiveOfflineContext(userId, vault);
   let instanceId = await offlineVault.database.getMeta(key);
   assertActiveOfflineContext(userId, vault);
+  // A planned form always saves into its own instance, even when another tab
+  // has changed the active instance of the same equipment mode.
+  if(snapshot?.__tmhPlanAssignment){
+    const planned=snapshot.__tmhPlanAssignment;
+    instanceId=planned.checklistId;
+    if(typeof instanceId!=="string"||!await instances.load(instanceId))throw Error("Не найден отдельный черновик назначения");
+    assertActiveOfflineContext(userId,vault);
+  }
   let result;
   if (instanceId) result = await instances.save(instanceId, mode, snapshot);
   else {
@@ -660,7 +668,7 @@ async function openPlannedChecklist(assignmentId){
    return {instanceId:existing.instanceId,mode:existing.mode};
   }
   if(data.cloudExists)throw Error("Облачная копия уже существует, но локальная отсутствует. Восстановление на другом устройстве пока не подключено; обратитесь к разработчику.");
-  const snapshot={general:{type:data.series,number:String(data.number),date:"",depot:data.depot||"",place:data.location,repair:data.repair,mileage:"",selectedSections:[],selectedTelezhki:[],selectedTypes:[],notice:""},values:{},selected:[],selectedSections:[],changeLog:[],__tmhPlanAssignment:{id:Number(assignmentId),repair:data.repair}};
+  const snapshot={general:{type:data.series,number:String(data.number),date:"",depot:data.depot||"",place:data.location,repair:data.repair,mileage:"",selectedSections:[],selectedTelezhki:[],selectedTypes:[],notice:""},values:{},selected:[],selectedSections:[],changeLog:[],__tmhPlanAssignment:{id:Number(assignmentId),checklistId:data.checklistId,series:data.series,number:String(data.number),location:data.location,repair:data.repair}};
   const result=await instances.createReserved(data.checklistId,data.mode,snapshot);
   assertActiveOfflineContext(uid,vault);
   if(!result.saved)throw Error("Не удалось сохранить отдельный черновик");

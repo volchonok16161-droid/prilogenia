@@ -703,6 +703,21 @@ async function main() {
   source=source.slice(0,legacyStart)+source.slice(legacyEnd);
 
   source = risk.applyRegistry(source, mode) || source;
+  // Daily plan confirms the actual repair location for a known locomotive.
+  // Keep the existing equipment registry and operations, but make that
+  // assigned place selectable for this specific draft.
+  if(source.includes("function kzcRecord(")){
+    source=source.replace("function kzcRecord(","function __tmhOriginalKzcRecord(");
+    source=source.replace("function __tmhOriginalKzcRecord(",String.raw`
+function kzcRecord(type,number){
+ const rec=__tmhOriginalKzcRecord(type,number);
+ const p=typeof STATE!=="undefined"?STATE.__tmhPlanAssignment:null;
+ const cleanNumber=v=>String(v||"").replace(/^0+(?=\d)/,"");
+ if(!rec||!p||p.series!==type||cleanNumber(p.number)!==cleanNumber(number)||!p.location)return rec;
+ return {...rec,places:[...new Set([...(rec.places||[]),p.location])]};
+}
+function __tmhOriginalKzcRecord(`);
+  }
   // All native modes already validate manual mileage; replace only the minimum source.
   if((source.match(/function getMileageFromData\s*\(/g)||[]).length!==1)throw Error("Не найден единый контроль пробега");
   source=source.replace(/function getMileageFromData\s*\(/,"function __tmhExcelMileage(");
@@ -750,6 +765,18 @@ function __tmhMileagePaint(){
  const field=input.parentElement?.querySelector(".error-hint");
  if(field){field.textContent=err||"";field.style.display=err?"block":"none";}
 }
+function __tmhPlanPaint(){
+ if(window.__TMH_DEVELOPER_PREVIEW__||typeof STATE==="undefined"||!STATE.__tmhPlanAssignment)return;
+ const root=document.getElementById("generalGrid"),p=STATE.__tmhPlanAssignment,g=STATE.general||{};
+ if(!root)return;
+ let note=root.querySelector("#tmhPlanAssignmentNote");
+ if(!note){note=document.createElement("div");note.id="tmhPlanAssignmentNote";note.style.cssText="grid-column:1/-1;padding:10px;border:1px solid var(--line,#cfe0f0);border-radius:8px;font-size:13px";root.prepend(note);}
+ const matches=String(g.type||"")===p.series&&String(g.number||"").replace(/^0+(?=\d)/,"")===String(p.number).replace(/^0+(?=\d)/,"")&&String(g.place||"").toUpperCase()===p.location;
+ const known=typeof kzcRecord==="function"&&!!kzcRecord(p.series,p.number);
+ note.textContent="Назначение № "+p.id+" · "+p.series+" № "+p.number+" · "+p.location+" · "+p.repair+
+ (!known?" · Локомотив отсутствует в справочнике формы. Сообщите разработчику.":!matches?" · Данные изменены: этот осмотр не будет засчитан до восстановления назначенных данных.":"");
+ note.style.color=matches&&known?"var(--ink,#18324a)":"#a72424";
+}
 function __tmhStampMileageSnapshot(snapshot){
  if(!window.__TMH_DEVELOPER_PREVIEW__&&typeof window.__TMH_STAMP_MILEAGE__==="function"){
    try{
@@ -766,7 +793,7 @@ function __tmhStampMileageSnapshot(snapshot){
   const renderPattern=/function renderGeneral\s*\(/;
   if(renderPattern.test(source)){
     source=source.replace(renderPattern,"function __tmhRenderGeneralMileage(");
-    source=source.replace("function __tmhRenderGeneralMileage(","function renderGeneral(){var result=__tmhRenderGeneralMileage.apply(this,arguments);__tmhMileagePaint();return result;}\nfunction __tmhRenderGeneralMileage(");
+    source=source.replace("function __tmhRenderGeneralMileage(","function renderGeneral(){var result=__tmhRenderGeneralMileage.apply(this,arguments);__tmhMileagePaint();__tmhPlanPaint();return result;}\nfunction __tmhRenderGeneralMileage(");
   }
 
   // Risk-zone handoff occurs AFTER signed-in draft restoration in startApp.
