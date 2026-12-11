@@ -45,6 +45,15 @@ function rowCard(row){
  const chips=el("div",null,"chips");
  (row.eligible||[]).forEach(code=>{const linked=dashboard.rules.find(x=>x.code===code)?.mode;chips.append(el("span",title(code)+(linked?"":" · нет формы"),"chip"+(linked?"":" warn")));});
  if(!chips.children.length)chips.append(el("span","Нет применимых назначений","chip"));d.append(chips);
+ if(Array.isArray(row.execution)&&row.execution.length){
+  const progress=el("div",null,"sub");progress.append(el("strong","Выполнение текущих назначений"));
+  for(const a of row.execution){
+   const state=a.state||{},labels={todo:"Не выполнено",started:"Начат · ожидает синхронизации",working:"В работе · "+(state.percent||0)+"%",paperwork:"Ожидает оформления",done:"Выполнено",review:"Требует проверки"};
+   const line=el("div",null,"line");line.append(el("strong",a.title+" · "+(labels[state.status]||"Требует проверки"),state.status==="done"?"good":state.status==="todo"?"error":"warning"));
+   if(state.updatedAt)line.append(el("div","Синхронизировано: "+new Date(state.updatedAt).toLocaleString("ru-RU"),"muted"));
+   progress.append(line);
+  }d.append(progress);
+ }
  const raw=el("div",null,"sub");raw.append(el("strong","Исходные назначения ("+(row.tasks||[]).length+")"));(row.tasks||[]).forEach(t=>raw.append(el("div",t,classifyTitle(t)?"":"warning")));d.append(raw);return d;
 }
 function renderCurrent(data){
@@ -54,7 +63,7 @@ function renderCurrent(data){
  host.append(el("p",(selected?.source_date||"Загрузка № "+data.selectedImport)+(data.historical?" · Архивный срез (на момент загрузки)":" · Текущая дислокация"),"muted"));
  if(data.historical){const back=el("button","К текущему состоянию","secondary");back.onclick=()=>renderCurrent(dashboard);host.append(back);}
  const present=data.rows.filter(r=>r.present),absent=data.rows.filter(r=>!r.present);
- stats(host,[["В выгрузке",present.length],["Подходящих осмотров",present.reduce((n,r)=>n+r.eligible.length,0)],["Без ГЦ",present.filter(r=>!r.center).length,"warning"],["Не в последней выгрузке",absent.length,"warning"]]);
+ stats(host,[["В выгрузке",present.length],["Подходящих осмотров",present.reduce((n,r)=>n+r.eligible.length,0)],["Без ГЦ",present.filter(r=>!r.center).length,"warning"],...(!data.historical?[["Выполнено",present.reduce((n,r)=>n+(r.execution||[]).filter(a=>a.state?.status==="done").length,0),"good"]]:[]),["Не в последней выгрузке",absent.length,"warning"]]);
  const filter=el("input");filter.type="search";filter.placeholder="Серия, номер, дислокация, ГЦ";host.append(filter);const list=el("div");host.append(list);
  function draw(){list.replaceChildren();const q=filter.value.trim().toLowerCase();data.rows.filter(r=>[r.series,r.number,r.location,r.center,r.repair].join(" ").toLowerCase().includes(q)).forEach(r=>list.append(rowCard(r)));}
  filter.oninput=draw;
