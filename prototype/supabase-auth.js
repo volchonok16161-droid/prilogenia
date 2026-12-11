@@ -722,6 +722,25 @@ async function loadOfflineChecklistInstance(instanceId) {
   assertActiveOfflineContext(userId, vault);
   return result;
 }
+// Local-only cleanup: never remove a pending or active inspection.
+async function removeLocalChecklistInstance(instanceId, {olderThan30Days=false}={}) {
+  const uid=activeOfflineUserId,vault=activeOfflineVault;
+  if(!uid||!vault)throw Error("Локальное хранилище не разблокировано");
+  const instance=await loadOfflineChecklistInstance(instanceId);
+  assertActiveOfflineContext(uid,vault);
+  if(!instance||instance.sync!=="synced"||instance.state?.__tmhPlanAssignment)return false;
+  const stats=instance.state?.stats||instance.state?.general?.stats;
+  const total=Number(stats?.totalFields??stats?.total),filled=Number(stats?.filledTotal??stats?.answered);
+  if(Number(stats?.completionPercent)!==100||!Number.isSafeInteger(total)||total<=0||filled!==total)return false;
+  return offlineVault.database.removeSyncedInstance({userId:uid,id:"checklist-instance:"+instanceId,entityId:instance.cloudId,updatedAt:instance.updatedAt,mode:instance.mode,cutoff:olderThan30Days?new Date(Date.now()-30*86400000).toISOString():null});
+}
+async function cleanupLocalChecklistInstances({olderThan30Days=true}={}){
+  const instances=await getOfflineChecklistInstances();
+  let removed=0;
+  for(const entry of await instances.list())if(await removeLocalChecklistInstance(entry.instanceId,{olderThan30Days}))removed++;
+  return removed;
+}
+
 async function listOfflineChecklistInstances() {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   if (!userId || !vault) throw new Error("Офлайн-хранилище не разблокировано");
@@ -954,6 +973,8 @@ const api = Object.freeze({
   saveOfflineChecklistInstance,
   loadOfflineChecklistInstance,
   listOfflineChecklistInstances,
+  removeLocalChecklistInstance,
+  cleanupLocalChecklistInstances,
   migrateLegacyChecklist,
   enableOfflineCloudSync,
   isOfflineVaultUnlocked() { return Boolean(activeOfflineVault && activeOfflineUserId); },
