@@ -128,7 +128,17 @@ html.tmh-account-embedded main{padding-top:0}
 @media(min-width:761px){#cloudPanel .item,#localPanel .item{grid-template-columns:36px minmax(0,1fr) minmax(200px,260px)}#cloudPanel .item>div:last-child,#localPanel .item>div:last-child{grid-column:3;grid-row:1/span 2;align-self:center}#cloudPanel .item>.revision{grid-column:2}}
 @media(max-width:620px){.app{padding:9px 8px calc(70px + env(safe-area-inset-bottom,0px))}.panel{margin-bottom:9px;padding:12px;border-radius:13px}.panel h2{font-size:16px;margin-bottom:8px}.cabinet-nav{gap:5px;padding:6px;margin-bottom:9px}.cabinet-nav a{flex-basis:40%;font-size:12px;padding:10px 5px}.empty{padding:12px 0;font-size:13px}.welcome{padding:11px 12px}.stat{padding:9px 10px}.stat-value{font-size:21px}.stat-label{font-size:11px}.notice{font-size:12px}.tmh-monitor-heading{flex-wrap:wrap}.profile{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-</head>
+<style id="tmhCabinetTabsV3">
+#content>[data-cabinet-section].cabinet-tab-off{display:none!important}
+.cabinet-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;position:sticky;top:0;z-index:5}
+.cabinet-nav button{min-width:0;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 4px;background:var(--soft);color:var(--ink);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.cabinet-nav button[aria-pressed="true"]{background:var(--blue);color:white;border-color:var(--blue)}
+.cabinet-nav button[hidden]{display:none!important}
+#employeeList .admin-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0}
+#employeeList .admin-info{grid-column:1/-1;grid-row:1}
+#employeeList .admin-row .btn{min-height:44px;font-size:12px;padding:8px;white-space:normal}
+@media(min-width:761px){.cabinet-nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style></head>
 <body>
 <div class="app">
 <header class="top">
@@ -140,24 +150,24 @@ html.tmh-account-embedded main{padding-top:0}
    
  <div id="loading" class="panel loading">Проверяем сессию и загружаем ваши данные…</div>
  <div id="content" class="hidden">
-  <nav class="cabinet-nav" aria-label="Разделы личного кабинета"><a href="#cloudPanel">Облачные</a><a href="#localPanel">На устройстве</a><a href="#cabinetProfile">Профиль</a><a href="#cabinetStats">Статистика</a></nav>
-  <section id="cabinetStats" class="stats cabinet-section" aria-label="Статистика чек-листов">
+  <nav class="cabinet-nav" aria-label="Разделы личного кабинета"><button type="button" data-cabinet-tab="overview">Обзор</button><button type="button" data-cabinet-tab="centers" hidden>Контроль ГЦ</button><button type="button" data-cabinet-tab="cloud">Чек-листы</button><button type="button" data-cabinet-tab="local">На устройстве</button><button type="button" data-cabinet-tab="employees" hidden>Сотрудники</button><button type="button" data-cabinet-tab="profile">Настройки</button></nav>
+  <section id="cabinetStats" data-cabinet-section="overview" class="stats cabinet-section" aria-label="Статистика чек-листов">
    <div class="stat stat-filter" data-filter="all" role="button" tabindex="0" aria-pressed="true"><div class="stat-label">Всего чек-листов</div><div class="stat-value" id="checklistCount">—</div></div>
    <div class="stat stat-filter" data-filter="completed" role="button" tabindex="0" aria-pressed="false"><div class="stat-label">Выполнено</div><div class="stat-value" id="completedCount">—</div></div>
    <div class="stat stat-filter" data-filter="inProgress" role="button" tabindex="0" aria-pressed="false"><div class="stat-label">В работе</div><div class="stat-value" id="inProgressCount">—</div></div>
    <div class="stat"><div class="stat-label">Последнее сохранение</div><div class="stat-value" id="lastSaved" style="font-size:17px">—</div></div>
   </section>
-  <section class="panel hidden" id="developerMonitorPanel" aria-labelledby="developerMonitorHeading">
+  <section class="panel hidden" id="developerMonitorPanel" data-cabinet-section="centers" aria-labelledby="developerMonitorHeading">
    <div class="tmh-monitor-heading"><h2 id="developerMonitorHeading">Контроль центров · парк локомотивов</h2><button class="btn secondary" type="button" id="developerMonitorRefresh">Обновить статус</button></div>
    <div id="developerMonitorRealtime" role="status" aria-live="polite" class="tmh-monitor-connection">Проценты сотрудников передаются автоматически. Нажмите «Обновить статус» для проверки.</div>
    <div id="developerMonitorBody">Загрузка сведений центров…</div>
   </section>
-  <section class="panel hidden" id="dailyCenterPlanPanel">
+  <section class="panel hidden" id="dailyCenterPlanPanel" data-cabinet-section="centers">
    <div class="tmh-monitor-heading"><h2>Актуальный план осмотров</h2><button class="btn secondary" type="button" id="dailyCenterPlanRefresh">Обновить</button></div>
    <p class="muted" id="dailyCenterPlanMessage" role="status">Загрузка заданий…</p>
    <div id="dailyCenterPlanItems"></div>
   </section>
-  <section class="panel hidden" id="centerPlanPanel">
+  <section class="panel hidden" id="centerPlanPanel" data-cabinet-section="centers">
    <div class="tmh-monitor-heading">
     <h2>Архивный план</h2>
     <button class="btn secondary" type="button" id="centerPlanRefresh">Обновить статус</button>
@@ -165,7 +175,7 @@ html.tmh-account-embedded main{padding-top:0}
    <p class="muted" id="centerPlanMessage">Загрузка заданий…</p>
    <div id="centerPlanItems"></div>
   </section>
-  <details id="cabinetProfile" class="panel tmh-profile-details cabinet-section"><summary>Профиль и настройки аккаунта</summary><div class="profile">
+  <details id="cabinetProfile" data-cabinet-section="profile" class="panel tmh-profile-details cabinet-section"><summary>Профиль и настройки аккаунта</summary><div class="profile">
    <div class="field"><span>Email</span><strong id="email">—</strong></div>
    <div class="field"><span>Идентификатор аккаунта</span><strong id="userId">—</strong></div>
    <div class="field"><span>Роль</span><strong id="roleProfileValue">—</strong></div>
@@ -188,10 +198,10 @@ html.tmh-account-embedded main{padding-top:0}
    <p id="passwordStatus" class="muted" role="status" aria-live="polite" style="margin:10px 0 0"></p>
   </div>
   </details>
-  <section class="panel cabinet-section" id="cloudPanel"><h2>Мои облачные чек-листы</h2><div id="checklists"><div class="empty">Загрузка списка…</div></div></section>
-  <section class="panel cabinet-section" id="localPanel"><h2>Локальные чек-листы</h2><div id="localOfflineChecklists"><div class="empty">Проверяем локальное хранилище…</div></div><p class="muted" style="font-size:12px;margin:10px 0 0">Локальные копии зашифрованы на устройстве. Для отправки в облако требуется действующая онлайн-сессия того же сотрудника.</p></section>
+  <section class="panel cabinet-section" id="cloudPanel" data-cabinet-section="cloud"><h2>Мои облачные чек-листы</h2><div id="checklists"><div class="empty">Загрузка списка…</div></div></section>
+  <section class="panel cabinet-section" id="localPanel" data-cabinet-section="local"><h2>Локальные чек-листы</h2><div id="localOfflineChecklists"><div class="empty">Проверяем локальное хранилище…</div></div><p class="muted" style="font-size:12px;margin:10px 0 0">Локальные копии зашифрованы на устройстве. Для отправки в облако требуется действующая онлайн-сессия того же сотрудника.</p></section>
 
-  <section class="panel hidden" id="adminPanel" aria-labelledby="adminHeading">
+  <section class="panel hidden" id="adminPanel" data-cabinet-section="employees" aria-labelledby="adminHeading">
    <details><summary id="adminHeading">Управление сотрудниками</summary>
    <p class="muted" style="margin:0 0 12px">Доступно администраторам и разработчикам. Создавайте аккаунты с любыми логинами и управляйте доступом сотрудников прямо из личного кабинета.</p>
    <form id="createEmployeeForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;padding:14px;background:#f8faff;border:1px solid var(--line);border-radius:12px;margin-bottom:14px">
@@ -207,7 +217,7 @@ html.tmh-account-embedded main{padding-top:0}
    <div id="employeeList" style="margin-top:12px"><div class="empty">Загрузка списка сотрудников…</div></div>
    </details>
   </section>
-  <div class="notice">Здесь отображаются облачные копии текущего аккаунта. Удаление убирает только выбранную облачную запись; локальные данные и фотографии на устройстве не изменяются.</div>
+  <div class="notice" data-cabinet-section="cloud">Здесь отображаются облачные копии текущего аккаунта. Удаление убирает только выбранную облачную запись; локальные данные и фотографии на устройстве не изменяются.</div>
  </div>
  <div id="error" class="panel error hidden" role="alert"></div>
 </main>
@@ -231,6 +241,31 @@ import { renderDeveloperCenterMonitor, DEVELOPER_MONITOR_CSS } from "./prototype
 const developerStyles=document.createElement("style");developerStyles.textContent=DEVELOPER_MONITOR_CSS+
   ".tmh-monitor-heading{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:8px}.tmh-monitor-heading h2{margin:0}"+
   "#developerMonitorPanel{border-color:var(--blue)}.tmh-monitor-connection{font-size:12px;color:var(--muted);margin:4px 0 11px}.tmh-monitor-connection.connected{color:#17643b}";document.head.append(developerStyles);
+const cabinetTabs=document.querySelector(".cabinet-nav");
+let cabinetTab=location.hash==="#developerMonitor"?"centers":"overview";
+const cabinetPanels=Array.from(document.querySelectorAll("#content>[data-cabinet-section]"));
+function updateCabinetTabs(){
+ const buttons=Array.from(cabinetTabs.querySelectorAll("button[data-cabinet-tab]"));
+ for(const button of buttons){
+  const key=button.dataset.cabinetTab;
+  button.hidden=!cabinetPanels.some(panel=>panel.dataset.cabinetSection===key&&!panel.classList.contains("hidden"));
+ }
+ if(!buttons.some(button=>button.dataset.cabinetTab===cabinetTab&&!button.hidden))cabinetTab="overview";
+ for(const button of buttons)button.setAttribute("aria-pressed",String(button.dataset.cabinetTab===cabinetTab));
+ for(const panel of cabinetPanels)panel.classList.toggle("cabinet-tab-off",panel.dataset.cabinetSection!==cabinetTab);
+ if(cabinetTab==="profile")document.getElementById("cabinetProfile").open=true;
+ if(cabinetTab==="employees")document.querySelector("#adminPanel>details").open=true;
+}
+cabinetTabs.addEventListener("click",event=>{
+ const button=event.target.closest("button[data-cabinet-tab]");if(!button||button.hidden)return;
+ cabinetTab=button.dataset.cabinetTab;updateCabinetTabs();window.scrollTo({top:0,behavior:"auto"});
+});
+const cabinetObserver=new MutationObserver(records=>{
+ if(records.some(record=>String(record.oldValue||"").split(/\s+/).includes("hidden")!==record.target.classList.contains("hidden")))updateCabinetTabs();
+});
+for(const panel of cabinetPanels)cabinetObserver.observe(panel,{attributes:true,attributeFilter:["class"],attributeOldValue:true});
+updateCabinetTabs();
+
 let developerMonitorApi=null;
 let developerMonitorBusy=false;
 async function refreshDeveloperMonitor(){if(!developerMonitorApi||developerMonitorBusy)return;
@@ -523,7 +558,7 @@ async function loadEmployees(api, requestId = cabinetLoadSequence) {
       name.textContent = employee.display_name || "Без имени";
       const meta = document.createElement("div");
       meta.className = "admin-meta";
-      meta.textContent = employee.id;
+      meta.textContent = employee.id; meta.style.fontSize="10px";meta.style.overflowWrap="anywhere";
       const pill = document.createElement("span");
       pill.className = "admin-pill" + (employee.suspended ? " off" : "");
       pill.textContent = employee.suspended ? "Доступ заблокирован" : "Доступ активен";
@@ -629,7 +664,7 @@ async function loadEmployees(api, requestId = cabinetLoadSequence) {
           button.disabled = false;
         }
       });
-      row.append(info, button);
+      row.prepend(info);row.append(button);
       host.append(row);
     }
   } catch (error) {
@@ -1063,6 +1098,7 @@ async function loadCabinet() {
 document.querySelectorAll(".stat-filter").forEach((card) => {
   const activate = () => {
     activeChecklistFilter = card.dataset.filter || "all";
+    cabinetTab="cloud";updateCabinetTabs();
     loadCabinet().catch((error) => showError(error?.message || "Не удалось обновить список чек-листов."));
   };
   card.addEventListener("click", activate);
