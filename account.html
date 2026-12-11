@@ -199,7 +199,7 @@ html.tmh-account-embedded main{padding-top:0}
   </div>
   </details>
   <section class="panel cabinet-section" id="cloudPanel" data-cabinet-section="cloud"><h2>Мои облачные чек-листы</h2><div id="checklists"><div class="empty">Загрузка списка…</div></div></section>
-  <section class="panel cabinet-section" id="localPanel" data-cabinet-section="local"><h2>Локальные чек-листы</h2><div id="localOfflineChecklists"><div class="empty">Проверяем локальное хранилище…</div></div><p class="muted" style="font-size:12px;margin:10px 0 0">Локальные копии зашифрованы на устройстве. Для отправки в облако требуется действующая онлайн-сессия того же сотрудника.</p></section>
+  <section class="panel cabinet-section" id="localPanel" data-cabinet-section="local"><h2>Локальные чек-листы</h2><div id="localOfflineChecklists"><div class="empty">Проверяем локальное хранилище…</div></div><p class="muted" style="font-size:12px;margin:10px 0 0">Завершённые подтверждённые копии очищаются через 30 дней при открытии кабинета. Активные осмотры, назначения и несинхронизированные данные защищены.</p></section>
 
   <section class="panel hidden" id="adminPanel" data-cabinet-section="employees" aria-labelledby="adminHeading">
    <details><summary id="adminHeading">Управление сотрудниками</summary>
@@ -690,6 +690,7 @@ async function renderLocalOfflineChecklists(api, requestId) {
     return [];
   }
   try {
+    if(typeof api.cleanupLocalChecklistInstances==="function")await api.cleanupLocalChecklistInstances({olderThan30Days:true});
     const entries = await api.listOfflineChecklistInstances();
     if (requestId !== cabinetLoadSequence) return;
     if (!entries.length) {
@@ -698,6 +699,11 @@ async function renderLocalOfflineChecklists(api, requestId) {
       empty.textContent = "На этом устройстве пока нет локальных чек-листов.";
       host.append(empty);
       return;
+    }
+    if(typeof api.cleanupLocalChecklistInstances==="function"){
+      const clean=document.createElement("button");clean.type="button";clean.className="btn secondary";clean.textContent="Очистить завершённые копии";
+      clean.onclick=async()=>{if(!confirm("Удалить только завершённые, подтверждённо синхронизированные неактивные локальные копии? Облако не изменится."))return;clean.disabled=true;try{const n=await api.cleanupLocalChecklistInstances({olderThan30Days:false});alert("Удалено копий: "+n);await loadCabinet();}catch(e){alert(e.message);clean.disabled=false;}};
+      host.append(clean);
     }
     const labels = { complex: "Комплексный чек-лист", housings: "КМБ", tt: "ТТ", bi: "БИ", hydro: "Гидродемпферы" };
     try{for(const mode of JSON.parse(localStorage.getItem("custom_modes_v1")||"[]"))if(/^k_/.test(mode.id))labels[mode.id]=mode.title;}catch{}
@@ -765,6 +771,13 @@ async function renderLocalOfflineChecklists(api, requestId) {
       details.href="./prototype/checklist-details.html?localId="+encodeURIComponent(entry.instanceId);
       actions.style.flexWrap="wrap";
       actions.append(open,details);
+      if(typeof api.removeLocalChecklistInstance==="function"){
+        const remove=document.createElement("button");remove.type="button";remove.className="btn secondary";remove.textContent="Удалить локальную копию";remove.style.gridColumn="1/-1";remove.style.color="var(--red)";
+        remove.disabled=entry.sync!=="synced"||!isChecklistComplete(stats)||!!entry.state?.__tmhPlanAssignment;
+        if(remove.disabled)remove.title="Доступно только для завершённых синхронизированных копий вне назначений";
+        remove.onclick=async()=>{if(!confirm("Удалить копию только с устройства?"))return;remove.disabled=true;try{if(!await api.removeLocalChecklistInstance(entry.instanceId))alert("Копия защищена: активный осмотр, неподтверждённое сохранение или очередь синхронизации.");await loadCabinet();}catch(e){alert(e.message);remove.disabled=false;}};
+        actions.append(remove);
+      }
       item.append(icon, info, actions);
       host.append(item);
     }
