@@ -585,6 +585,10 @@ async function saveOfflineChecklistForActiveInstance(id, snapshot) {
     assertActiveOfflineContext(userId,vault);
   }
   let result;
+  // Initial render and mode selection must not create an empty inspection.
+  if (!instanceId && !snapshot?.__tmhPlanAssignment && (!String(snapshot?.general?.type || "").trim() || !String(snapshot?.general?.number || "").trim())) {
+    return { saved: false, queued: false, status: "not-started", id, userId };
+  }
   if (instanceId) result = await instances.save(instanceId, mode, snapshot);
   else {
     result = await instances.create(mode, snapshot);
