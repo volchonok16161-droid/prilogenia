@@ -125,6 +125,10 @@ export function createCloudSync(authApi) {
 
   async function create(input = {}) {
     const ownerId = await getOwnerId();
+    const general=input.payload?.state?.general;
+    if(general && (!String(general.type||"").trim()||!String(general.number||"").trim())){
+      fail("CHECKLIST_NOT_STARTED","Укажите серию и номер локомотива перед созданием облачного чек-листа");
+    }
     const row = {
       ...(input.id ? { id: validateUuid(input.id, "id") } : {}),
       owner_id: ownerId,
