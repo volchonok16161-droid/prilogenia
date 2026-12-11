@@ -300,7 +300,9 @@ document.getElementById("dailyCenterPlanRefresh").addEventListener("click",()=>{
 let centerPlanContext=null;
 let centerPlanBusy=false;
 async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
+ const sequence=cabinetLoadSequence;
  await showDailyCenterPlan(api,identity);
+ if(sequence!==cabinetLoadSequence)return;
  const panel=document.getElementById("centerPlanPanel");
  const message=document.getElementById("centerPlanMessage");
  const center=centerFromIdentity(identity);
@@ -334,7 +336,7 @@ async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
       warning="Не удалось обновить статусы: "+(error?.message||"ошибка подключения");
     }
   }
-  if(centerPlanContext?.identity?.user?.id!==identity.user.id)return;
+  if(sequence!==cabinetLoadSequence||centerPlanContext?.identity?.user?.id!==identity.user.id)return;
   renderCenterAssignments(document.getElementById("centerPlanItems"),plan,identity,{
     localEntries,cloudEntries,liveProgress
   });
@@ -381,6 +383,7 @@ function clearCabinet() {
   resetDailyCenterPlan();
   centerPlanContext=null;
   $("centerPlanItems").replaceChildren();
+  $("centerPlanPanel").classList.add("hidden");
   closeCredentials();
   cabinetLoadSequence += 1;
   activeCabinetUserId = null;
