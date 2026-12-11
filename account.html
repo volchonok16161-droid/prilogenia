@@ -127,9 +127,14 @@ html.tmh-account-embedded main{padding-top:0}
    <div id="developerMonitorRealtime" role="status" aria-live="polite" class="tmh-monitor-connection">Проценты сотрудников передаются автоматически. Нажмите «Обновить статус» для проверки.</div>
    <div id="developerMonitorBody">Загрузка сведений центров…</div>
   </section>
+  <section class="panel hidden" id="dailyCenterPlanPanel">
+   <div class="tmh-monitor-heading"><h2>Актуальный план осмотров</h2><button class="btn secondary" type="button" id="dailyCenterPlanRefresh">Обновить</button></div>
+   <p class="muted" id="dailyCenterPlanMessage" role="status">Загрузка заданий…</p>
+   <div id="dailyCenterPlanItems"></div>
+  </section>
   <section class="panel" id="centerPlanPanel">
    <div class="tmh-monitor-heading">
-    <h2>Задания и выполнение центра</h2>
+    <h2>Прежний план и контроль выполнения</h2>
     <button class="btn secondary" type="button" id="centerPlanRefresh">Обновить статус</button>
    </div>
    <p class="muted" id="centerPlanMessage">Загрузка заданий…</p>
@@ -227,9 +232,75 @@ window.addEventListener("offline",()=>{
  if(label)label.textContent="Офлайн · для обновления данных нужен интернет";
 });
 const centerPlanStyle=document.createElement("style");centerPlanStyle.textContent=CENTER_PLAN_STYLES;document.head.append(centerPlanStyle);
+
+let dailyPlanContext=null,dailyPlanRequest=0,dailyPlanOwner=null;
+function resetDailyCenterPlan(){
+ dailyPlanRequest++;dailyPlanContext=null;dailyPlanOwner=null;
+ document.getElementById("dailyCenterPlanPanel").classList.add("hidden");
+ document.getElementById("dailyCenterPlanItems").replaceChildren();
+ document.getElementById("dailyCenterPlanMessage").textContent="";
+}
+function dailyTag(tag,cls,value){
+ const node=document.createElement(tag);if(cls)node.className=cls;if(value!==undefined)node.textContent=String(value);return node;
+}
+function renderDailyCenterPlan(plan){
+ const host=document.getElementById("dailyCenterPlanItems");
+ const expanded=new Set([...host.querySelectorAll("details[open]")].map(x=>x.dataset.caseId));
+ const first=host.childElementCount===0;
+ const rows=Array.isArray(plan.rows)?plan.rows:[],active=rows.filter(r=>r.present&&!r.needsReview),review=rows.filter(r=>!r.present||r.needsReview);
+ const count=active.reduce((n,r)=>n+(r.tasks||[]).length,0);
+ host.replaceChildren();
+ const kpis=dailyTag("div","tmh-center-overview");
+ for(const [label,value] of [["Локомотивы",active.length],["Назначено",count],["Требуют проверки",review.length]]){
+  const kpi=dailyTag("div","tmh-center-kpi");kpi.append(dailyTag("strong","",value),dailyTag("small","",label));kpis.append(kpi);
+ }
+ host.append(kpis,dailyTag("p","muted","Тестовый план из ежедневной выгрузки. Связь выполнения с конкретным назначением подключается отдельно; прежние осмотры автоматически не засчитываются."));
+ if(!rows.length){host.append(dailyTag("p","empty","В актуальной выгрузке нет заданий вашего центра."));return;}
+ for(const r of [...active,...review]){
+  const item=dailyTag("details","tmh-center-loco");item.dataset.caseId=String(r.caseId);item.open=expanded.has(item.dataset.caseId)||(first&&rows.length===1);
+  const summary=dailyTag("summary","tmh-center-summary");summary.append(dailyTag("span","tmh-center-loco-name",r.series+" № "+r.number),dailyTag("small","tmh-center-loco-place",r.location+" · "+r.repair),dailyTag("span","tmh-center-count",(r.tasks||[]).length+" осм."));item.append(summary);
+  if(r.mileage!=null)item.append(dailyTag("div","tmh-center-meta","Пробег по Excel: "+Number(r.mileage).toLocaleString("ru-RU")+" км"));
+  if(!r.present||r.needsReview)item.append(dailyTag("div","tmh-center-meta",!r.present?"Нет в последней выгрузке · требуется проверка убытия":"Изменение случая ремонта · требуется проверка"));
+  const list=dailyTag("div","tmh-center-tasks");
+  for(const t of r.tasks||[]){
+   const task=dailyTag("div","tmh-center-task");task.append(dailyTag("span","tmh-center-task-name",t.title),dailyTag("span","tmh-center-status",r.needsReview||!r.present?"Требует проверки":t.linked?"Связан · статус проверяется":"Назначено"));
+   task.append(dailyTag("small","tmh-center-unmapped",t.mode?"Выполнение пока не связано":"Нет связанной формы"));
+   list.append(task);
+  }
+  if(!(r.tasks||[]).length)list.append(dailyTag("p","muted","Нет применимых назначений по условиям ремонта."));
+  item.append(list);host.append(item);
+ }
+}
+async function showDailyCenterPlan(api,identity){
+ const panel=document.getElementById("dailyCenterPlanPanel"),message=document.getElementById("dailyCenterPlanMessage"),items=document.getElementById("dailyCenterPlanItems"),button=document.getElementById("dailyCenterPlanRefresh");
+ if(!identity?.user?.id||!["employee","assistant"].includes(identity?.profile?.role)){resetDailyCenterPlan();return;}
+ const owner=identity.user.id;if(dailyPlanOwner!==owner){items.replaceChildren();dailyPlanOwner=owner;}
+ const request=++dailyPlanRequest;dailyPlanContext={api,identity};
+ panel.classList.remove("hidden");button.disabled=true;
+ if(identity.offline||!navigator.onLine){
+  items.replaceChildren();message.textContent="Офлайн · актуальный план доступен после подключения. Ранее сохранённые чек-листы доступны в личном кабинете.";
+  button.disabled=false;return;
+ }
+ message.textContent="Проверяем актуальный план…";
+ try{
+  const client=api.client||await api.getClient();
+  if(!client)throw Error("Нет подключения");
+  const {data,error}=await client.rpc("tmh_test_center_plan_my_plan");
+  if(request!==dailyPlanRequest||dailyPlanOwner!==owner)return;
+  if(error)throw error;
+  if(!data?.linked){items.replaceChildren();message.textContent="Аккаунт пока не закреплён за ГЦ. Обратитесь к разработчику.";return;}
+  if(!data.enabled){items.replaceChildren();message.textContent="ГЦ "+data.center+" · подключение актуального плана после проверки пилотных центров.";return;}
+  renderDailyCenterPlan(data);
+  const date=data.sourceDate?String(data.sourceDate).split("-").reverse().join("."):"нет загрузок";
+  message.textContent="ГЦ "+data.center+" · выгрузка "+date+" · тестовый режим";
+ }catch(e){if(request===dailyPlanRequest&&dailyPlanOwner===owner){items.replaceChildren();message.textContent="Не удалось получить актуальный план. "+(e?.message||"Проверьте интернет и повторите.");}}
+ finally{if(request===dailyPlanRequest)button.disabled=false;}
+}
+document.getElementById("dailyCenterPlanRefresh").addEventListener("click",()=>{if(dailyPlanContext){const {api,identity}=dailyPlanContext;void showDailyCenterPlan(api,identity);}});
 let centerPlanContext=null;
 let centerPlanBusy=false;
 async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
+ await showDailyCenterPlan(api,identity);
  const panel=document.getElementById("centerPlanPanel");
  const message=document.getElementById("centerPlanMessage");
  const center=centerFromIdentity(identity);
@@ -268,7 +339,7 @@ async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
     localEntries,cloudEntries,liveProgress
   });
   const now=new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
-  message.textContent="Центр: "+center+" · "+
+  message.textContent="Прежний план (справочно): "+center+" · "+
     (warning||"Актуально на "+now+" · статусы по текущим проверкам");
   message.style.color=warning?"#95640c":"";
  }catch(error){
@@ -307,6 +378,9 @@ let activeChecklistFilter = "all";
 let cabinetLoadSequence = 0;
 let activeCabinetUserId = null;
 function clearCabinet() {
+  resetDailyCenterPlan();
+  centerPlanContext=null;
+  $("centerPlanItems").replaceChildren();
   closeCredentials();
   cabinetLoadSequence += 1;
   activeCabinetUserId = null;
@@ -704,6 +778,7 @@ async function renderOfflineCabinet(api, identity, requestId) {
 }
 async function loadCabinet() {
   const requestId = ++cabinetLoadSequence;
+  resetDailyCenterPlan();
   $("loading").classList.remove("hidden");
   $("error").classList.add("hidden");
   $("content").classList.add("hidden");
