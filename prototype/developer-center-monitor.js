@@ -1,5 +1,4 @@
 // Developer dashboard: reads server-approved employee snapshots. Never writes them.
-import {readCenterPlan} from "./center-plan.js";
 import {buildChecklistEquipmentDetails} from "./checklist-equipment-details.js";
 import {makeNativeChecklistReview} from "./developer-native-review.js";
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n};
@@ -8,9 +7,9 @@ const num=x=>String(x??"").trim().replace(/^0+(?=\d)/,"");
 const fmt=x=>{if(!x)return "—";const d=new Date(x);return Number.isFinite(d.getTime())?d.toLocaleString("ru-RU",{dateStyle:"short",timeStyle:"short"}):"—"};
 const duration=s=>s===null||s===undefined?"Нет замера":s<60?Math.round(s)+" сек":Math.floor(s/3600)?Math.floor(s/3600)+" ч "+Math.floor(s%3600/60)+" мин":Math.floor(s/60)+" мин";
 const modeName={complex:"Комплексный",housings:"КМБ",hydro:"Гидродемпферы",bi:"БИ",tt:"ТТ",k_mw4vcb4e:"БЦВ"};
-const status=rec=>!rec?"Не выполнен":rec.complete?"Выполнен · Excel":rec.percent===100?"Заполнен · нужен Excel":rec.percent>0?"В работе · "+rec.percent+"%":rec.exportedAt?"Отметка Excel · заполнение не подтверждено":"Не выполнен";
+const status=rec=>!rec?"Не выполнено":rec.assignmentStatus==="review"?"Требует проверки":rec.complete?"Выполнено":rec.assignmentStatus==="started"?"Начат · ожидает синхронизации":rec.assignmentStatus==="paperwork"?"Ожидает оформления":rec.percent>0?"В работе · "+rec.percent+"%":rec.exportedAt?"Excel · заполнение не подтверждено":rec.assignmentStatus==="working"?"В работе · 0%":"Не выполнено";
 const lastLive=rec=>rec?.liveUpdatedAt|| (rec?.live?rec?.updatedAt:null);
-const recentlyActive=rec=>!rec?.complete&&rec?.percent>0&&lastLive(rec)&&
+const recentlyActive=rec=>!rec?.complete&&rec?.live===true&&lastLive(rec)&&
   Date.now()-Date.parse(lastLive(rec))>=0&&Date.now()-Date.parse(lastLive(rec))<35000;
 const call=async(api,body)=>{
  const client=api.client||await api.getClient();
@@ -20,29 +19,14 @@ const call=async(api,body)=>{
  if(data?.error)throw Error(data.error);
  return data;
 };
-function best(records,task,loco){
- const values=records.filter(r=>r.center===loco.center&&norm(r.series)===norm(loco.series)&&num(r.number)===num(loco.number)&&r.mode===task.mode);
- // The employee's live status and uploaded cloud snapshots are different
- // sources. A newer cloud row with no percent must never hide the live row.
- const live=values.filter(r=>r.live&&r.percent!==null&&r.percent!==undefined)
-   .sort((a,b)=>Date.parse(b.liveUpdatedAt||b.updatedAt||0)-Date.parse(a.liveUpdatedAt||a.updatedAt||0))[0];
- const latest=values.filter(r=>r.id).sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0))[0];
- if(live){
-   return {...(latest||live),...live,
-      id:latest?.id||live.id||null,
-      exportedAt:latest?.exportedAt||live.exportedAt||null,
-      percent:Number(live.percent),
-      durationSeconds:live.durationSeconds??latest?.durationSeconds??null,
-      complete:Number(live.percent)===100&&!!(latest?.exportedAt||live.exportedAt),
-      live:true,liveUpdatedAt:live.liveUpdatedAt||live.updatedAt};
- }
- values.sort((a,b)=>Date.parse(b.updatedAt||0)-Date.parse(a.updatedAt||0)||
-    Number(b.percent??-1)-Number(a.percent??-1));
- return values[0]||null;
+export function exactAssignmentRecord(records,task,loco){
+ const state=task.state||{},saved=state.cloudSaved&&state.checklistId?records.find(r=>r.id===state.checklistId):null;
+ if(state.status==="todo")return null;
+ return {...(saved||{}),...state,id:state.cloudSaved?state.checklistId:null,ownerName:saved?.ownerName||loco.center,center:loco.center,complete:state.status==="done",assignmentStatus:state.status,percent:state.percent??null,updatedAt:state.updatedAt||state.liveUpdatedAt||null};
 }
 function pill(label,tone){const p=el("span","tmh-monitor-pill "+(tone||""),label);return p}
 function metric(label,value){const x=el("div","tmh-monitor-metric");x.append(el("strong","",value),el("small","",label));return x}
-function showDetail(host,api,id){
+function showDetail(host,api,id,context=null){
  const overlay=el("div","tmh-monitor-overlay");overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
  const pane=el("div","tmh-monitor-detail"),bar=el("div","tmh-monitor-detailbar");
  bar.append(el("strong","","Сведения о чек-листе"));
@@ -53,7 +37,7 @@ function showDetail(host,api,id){
  const escape=ev=>{if(ev.key==="Escape"){overlay.remove();document.removeEventListener("keydown",escape)}};document.addEventListener("keydown",escape);
  (async()=>{
   try{
-   const {record,payload,photos}=await call(api,{action:"detail",id});
+   const {record,payload,photos}=await call(api,{action:"detail",id});if(context){record.center=context.center||record.center;}
    if(!overlay.isConnected)return;
    body.replaceChildren();
    const h=el("h3","",record.series+" № "+record.number+" · "+(modeName[record.mode]||record.mode||record.title));
@@ -150,48 +134,26 @@ export async function renderDeveloperCenterMonitor(host,api){
   .map(node=>node.getAttribute("data-loco-key")).filter(Boolean));
  host.replaceChildren(el("p","tmh-monitor-small","Получаем сведения от центров…"));
  try{
-  const [data,plan]=await Promise.all([call(api,{action:"overview"}),readCenterPlan()]);
-  // Read live status directly from the protected Supabase table on every
-  // developer refresh. This is intentionally independent of cloud backups
-  // and the Edge Function's snapshot merge/caching.
   const client=api.client||await api.getClient();
-  const liveQuery=await client.from("center_checklist_progress")
-    .select("owner_id,mode,series,loco_number,percent,active_seconds,updated_at")
-    .order("updated_at",{ascending:false}).limit(1500);
-  if(liveQuery.error)throw Error("Не удалось получить текущий статус: "+liveQuery.error.message);
-  const centersById=new Map((Array.isArray(data.centers)?data.centers:[])
-    .map(x=>[x.id,x.name||""]));
-  const live=(liveQuery.data||[]).map(r=>{
-    const ownerName=centersById.get(r.owner_id)||"Сотрудник";
-    return {ownerId:r.owner_id,ownerName,
-      center:/карасук/i.test(ownerName)?"Карасук":/тимашев/i.test(ownerName)?"Тимашевск":"Не определён",
-      mode:r.mode,series:r.series,number:r.loco_number,percent:Number(r.percent),
-      durationSeconds:r.active_seconds,updatedAt:r.updated_at};
-  });
+  if(!client)throw Error("Требуется онлайн-авторизация");
+  const [history,latest]=await Promise.all([client.rpc("tmh_test_center_plan_monitor_history"),client.rpc("tmh_test_center_plan_dashboard",{p_import:null,p_before:null})]);
+  if(history.error)throw history.error;if(latest.error)throw latest.error;
+  const data=history.data||{},snapshot=latest.data||{};
+  const plan={locomotives:(snapshot.rows||[]).map(r=>({...r,center:r.center||"Без ГЦ",tasks:(r.execution||[]).map(t=>({...t,mode:(snapshot.rules||[]).find(rule=>rule.code===t.code)?.mode}))}))};
+  const records=(data.records||[]).map(r=>({...r,complete:r.percent===100&&!!r.exportedAt}));
+  const legacyLive=(data.live||[]).map(r=>({...r,id:null,complete:false}));
+  const currentIds=new Set(plan.locomotives.flatMap(l=>l.tasks.map(t=>t.state?.checklistId).filter(Boolean)));
   host.replaceChildren();
-  const records=Array.isArray(data.records)?data.records:[];
-
-  // Keep the live record independent from snapshots. It is the authoritative
-  // source of the current percentage, never dependent on a cloud-backup date.
-  const liveRows=live;
-  for(const progress of liveRows){
-    const same=records.find(r=>r.ownerId===progress.ownerId&&r.mode===progress.mode&&
-      norm(r.series)===norm(progress.series)&&num(r.number)===num(progress.number)&&r.id);
-    records.push({...progress,id:same?.id||null,exportedAt:same?.exportedAt||null,
-      complete:Number(progress.percent)===100&&!!same?.exportedAt,
-      live:true,liveUpdatedAt:progress.updatedAt,
-      title:modeName[progress.mode]||progress.mode});
-  }
   let selectedCenter=previousCenter,query=norm(previousSearch),only=previousFilter;
   const controls=el("div","tmh-monitor-controls");
   const center=el("select","tmh-monitor-select");center.setAttribute("aria-label","Центр");
-  for(const [value,title] of [["all","Все центры"],["Карасук","Карасук"],["Тимашевск","Тимашевск"]]){
+  for(const [value,title] of [["all","Все центры"],...(snapshot.centers||[]).map(c=>[c.name,c.name]),["Без ГЦ","Без ГЦ"],["Не определён","Не определён"]]){
    const option=el("option","",title);option.value=value;center.append(option);
   }
   const search=el("input","tmh-monitor-search");search.placeholder="Номер локомотива или сотрудник";search.type="search";
   search.setAttribute("aria-label","Поиск по локомотиву или сотруднику");
   const filter=el("select","tmh-monitor-select");filter.setAttribute("aria-label","Фильтр выполнения");
-  for(const [value,title] of [["all","Все статусы"],["todo","Не выполнено"],["inprogress","В работе"],["done","Выполнено"]]){
+  for(const [value,title] of [["all","Все статусы"],["todo","Не выполнено"],["inprogress","В работе"],["done","Выполнено"],["review","Требует проверки"]]){
    const option=el("option","",title);option.value=value;filter.append(option);
   }
   center.value=selectedCenter;filter.value=only;search.value=previousSearch;
@@ -201,12 +163,12 @@ export async function renderDeveloperCenterMonitor(host,api){
   function paint(){
     dashboard.replaceChildren();
     const locos=plan.locomotives.filter(l=>selectedCenter==="all"||l.center===selectedCenter);
-    const assignments=locos.flatMap(l=>l.tasks.map(task=>({loco:l,task,record:best(records,task,l)})));
+    const assignments=locos.flatMap(l=>l.tasks.map(task=>({loco:l,task,record:exactAssignmentRecord(records,task,l)})));
     const done=assignments.filter(x=>x.record?.complete).length;
-    const ongoing=assignments.filter(x=>x.record?.percent>0&&!x.record?.complete).length;
+    const ongoing=assignments.filter(x=>x.record&&!x.record.complete&&x.record.assignmentStatus!=="review").length;
     const header=el("div","tmh-monitor-metrics");
     header.append(metric("Заданий",assignments.length),metric("Выполнено",done),
-      metric("В работе",ongoing),metric("Результатов / прогресс",records.filter(r=>selectedCenter==="all"||r.center===selectedCenter).length));
+      metric("В работе",ongoing),metric("Требует проверки",assignments.filter(x=>x.record?.assignmentStatus==="review").length));
     dashboard.append(header);
     if(data.truncated)dashboard.append(el("p","tmh-monitor-warning","Показана только первая тысяча облачных копий."));
     dashboard.append(el("p","tmh-monitor-small","Проценты текущего заполнения обновляются автоматически при наличии связи. Полные ответы и фото доступны после сохранения в облако; офлайн-работы появляются после синхронизации."));
@@ -216,11 +178,11 @@ export async function renderDeveloperCenterMonitor(host,api){
       if(query&&!norm(loco.series+" "+loco.number+" "+loco.location).includes(query)&&
           !records.some(r=>r.center===loco.center&&norm(r.ownerName).includes(query)&&norm(r.series)===norm(loco.series)&&num(r.number)===num(loco.number)))continue;
       const assigned=assignments.filter(x=>x.loco===loco),matched=assigned.filter(x=>
-          only==="all"||(only==="done"&&x.record?.complete)||(only==="todo"&&(!x.record||x.record.percent===0))||(only==="inprogress"&&x.record&&x.record.percent>0&&!x.record.complete));
+          only==="all"||(only==="done"&&x.record?.complete)||(only==="todo"&&!x.record)||(only==="review"&&x.record?.assignmentStatus==="review")||(only==="inprogress"&&x.record&&!x.record.complete&&x.record.assignmentStatus!=="review"));
       if(!matched.length)continue;
       shown++;
       const details=el("details","tmh-monitor-loco");
-      const locoKey=loco.center+"/"+loco.series+"/"+loco.number;
+      const locoKey=loco.center+"/"+loco.caseId;
       details.setAttribute("data-loco-key",locoKey);
       if(expanded.has(locoKey))details.open=true;
       const summary=el("summary","",loco.center+" · "+loco.series+" № "+loco.number);
@@ -233,14 +195,18 @@ export async function renderDeveloperCenterMonitor(host,api){
     if(x.record?.live){
       meta.textContent+=" · Прогресс передан: "+fmt(x.record.liveUpdatedAt||x.record.updatedAt);
     }
-        const value=pill(status(x.record),x.record?.complete?"done":x.record?.percent>0?"working":"");
+        const value=pill(status(x.record),x.record?.complete?"done":!x.record?"todo":x.record.assignmentStatus==="review"?"neutral":"working");
         const time=el("span","tmh-monitor-time","Активное время: "+duration(x.record?.durationSeconds));
         row.append(title,meta,value,time);
+        if(x.record?.cloudSaved){
+         const ev=el("div","tmh-monitor-small","Excel: "+(x.record.exportedAt?"Да":"Нет")+" · Акт: "+(x.record.actPreparedAt?"Сформирован":"Нет")+" · "+({none:"Без несоответствий",nevs:"Подписан НЭВЗ",both:"Подписан обеими сторонами"}[x.record.actStatus]||"Статус акта не указан")+" · Фото акта: "+(x.record.actPhoto?"Да":"Нет"));row.append(ev);
+         if(x.record.totalFields!=null)row.append(el("span","tmh-monitor-small","Операции / поля: "+(x.record.filledTotal??"—")+" / "+x.record.totalFields));
+        }
         if(recentlyActive(x.record))row.append(pill("● Сейчас в работе","active"));
         else if(lastLive(x.record))row.append(el("span","tmh-monitor-small","Последняя активность: "+fmt(lastLive(x.record))));
         if(x.record?.id){
           const btn=el("button","btn secondary tmh-monitor-inspect","Открыть форму");
-          btn.type="button";btn.onclick=()=>showDetail(host,api,x.record.id);row.append(btn);
+          btn.type="button";btn.onclick=()=>showDetail(host,api,x.record.id,x.record);row.append(btn);
         }
         details.append(row);
       }
@@ -248,22 +214,17 @@ export async function renderDeveloperCenterMonitor(host,api){
     }
     if(!shown)list.append(el("p","tmh-monitor-small","По выбранным условиям локомотивы не найдены."));
     dashboard.append(list);
-    const unassigned=records.filter(r=>(selectedCenter==="all"||r.center===selectedCenter)&&
-      !assignments.some(x=>x.loco.center===r.center&&x.task.mode===r.mode&&
-        norm(x.loco.series)===norm(r.series)&&num(x.loco.number)===num(r.number))&&
+    const unassigned=[...records.filter(r=>!currentIds.has(r.id)),...legacyLive].filter(r=>(selectedCenter==="all"||r.center===selectedCenter)&&
       (!query||norm(r.series+" "+r.number+" "+r.ownerName).includes(query))&&
-      (only==="all"||(only==="done"&&r.complete)||
-       (only==="inprogress"&&r.percent>0&&!r.complete)||
-       (only==="todo"&&!r.percent)));
-    const uniqueUnassigned=[...new Map(unassigned
-      .sort((a,b)=>Number(!!a.live)-Number(!!b.live))
-      .map(r=>[[r.ownerId,r.mode,norm(r.series),num(r.number)].join("|"),r])).values()];
+      (only==="all"||(only==="done"&&r.complete)||(only==="inprogress"&&r.percent>0&&!r.complete)||(only==="todo"&&!r.percent)));
+    // Do not collapse saved repairs with identical locomotive/mode.
+    const uniqueUnassigned=unassigned;
     if(uniqueUnassigned.length){
       const extra=el("details","tmh-monitor-loco tmh-monitor-extra");
       extra.setAttribute("data-loco-key","unassigned");
       extra.open=expanded.has("unassigned")||uniqueUnassigned.some(r=>r.percent>0&&!r.complete);
-      extra.append(el("summary","","Вне плана осмотров · фактические работы ("+unassigned.length+")"));
-      extra.append(el("p","tmh-monitor-warning","Эти электровозы или виды проверки отсутствуют в загруженном плане. Результаты сотрудников сохранены и не должны теряться из контроля."));
+      extra.append(el("summary","","История и работы вне текущих назначений ("+unassigned.length+")"));
+      extra.append(el("p","tmh-monitor-warning","Прежние осмотры и работы без назначения не засчитываются в текущий ремонт. Каждая сохранённая форма доступна отдельно."));
       for(const r of uniqueUnassigned){
         const row=el("div","tmh-monitor-row");
         row.append(el("div","tmh-monitor-rowtitle",r.center+" · "+r.ownerName+" · "+(r.series||"Серия не указана")+" № "+(r.number||"—")+" · "+(modeName[r.mode]||r.mode)),
@@ -271,7 +232,7 @@ export async function renderDeveloperCenterMonitor(host,api){
         if(recentlyActive(r))row.append(pill("● Сейчас в работе","active"));
         else if(lastLive(r))row.append(el("span","tmh-monitor-small","Последняя активность: "+fmt(lastLive(r))));
         if(r.id){const btn=el("button","btn secondary tmh-monitor-inspect","Открыть форму");
-          btn.type="button";btn.onclick=()=>showDetail(host,api,r.id);row.append(btn);}
+          btn.type="button";btn.onclick=()=>showDetail(host,api,r.id,r);row.append(btn);}
         else row.append(el("span","tmh-monitor-small","Доступен процент; форма появится после облачного сохранения"));
         extra.append(row);
       }
@@ -304,7 +265,7 @@ export const DEVELOPER_MONITOR_CSS=`
 .tmh-monitor-rowtitle{flex:1 1 100%;font-size:13px;font-weight:650;line-height:1.45}
 .tmh-monitor-row .tmh-monitor-small{flex:1 1 100%;margin:0}
 .tmh-monitor-pill{background:#fff1d9;color:#7a5418;border-radius:20px;padding:5px 8px;font-size:11px;font-weight:650}
-.tmh-monitor-pill.active{background:#dff4e7;color:#10663a}.tmh-monitor-pill.done{background:#e2f5e9;color:#136b43}.tmh-monitor-pill.working{background:#e7f2ff;color:#176097}.tmh-monitor-pill.neutral{background:var(--soft);color:var(--ink)}
+.tmh-monitor-pill.todo{background:#ffe5e1;color:#a52a21}.tmh-monitor-pill.active{background:#dff4e7;color:#10663a}.tmh-monitor-pill.done{background:#e2f5e9;color:#136b43}.tmh-monitor-pill.working{background:#e7f2ff;color:#176097}.tmh-monitor-pill.neutral{background:var(--soft);color:var(--ink)}
 .tmh-monitor-time{color:var(--muted);font-size:11px;flex:1}
 .tmh-monitor-inspect{font-size:12px;padding:7px 10px}
 .tmh-monitor-overlay{position:fixed;inset:0;z-index:5000;background:#0b1c2b9c;display:grid;place-items:center;padding:8px}

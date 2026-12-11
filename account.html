@@ -132,9 +132,9 @@ html.tmh-account-embedded main{padding-top:0}
    <p class="muted" id="dailyCenterPlanMessage" role="status">Загрузка заданий…</p>
    <div id="dailyCenterPlanItems"></div>
   </section>
-  <section class="panel" id="centerPlanPanel">
+  <section class="panel hidden" id="centerPlanPanel">
    <div class="tmh-monitor-heading">
-    <h2>Прежний план и контроль выполнения</h2>
+    <h2>Архивный план</h2>
     <button class="btn secondary" type="button" id="centerPlanRefresh">Обновить статус</button>
    </div>
    <p class="muted" id="centerPlanMessage">Загрузка заданий…</p>
@@ -200,7 +200,7 @@ html.tmh-account-embedded main{padding-top:0}
 <script type="module" src="./prototype/supabase-auth.js"></script>
 <script type="module">
 import { isChecklistComplete, summarizeChecklistStatuses } from "./prototype/checklist-status.js";
-import { readCenterPlan, renderCenterAssignments, centerFromIdentity, CENTER_PLAN_STYLES } from "./prototype/center-plan.js";
+import { CENTER_PLAN_STYLES } from "./prototype/center-plan.js";
 import { renderDeveloperCenterMonitor, DEVELOPER_MONITOR_CSS } from "./prototype/developer-center-monitor.js";
 const developerStyles=document.createElement("style");developerStyles.textContent=DEVELOPER_MONITOR_CSS+
   ".tmh-monitor-heading{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:8px}.tmh-monitor-heading h2{margin:0}"+
@@ -225,13 +225,17 @@ async function refreshDeveloperMonitor(){if(!developerMonitorApi||developerMonit
  finally{button.disabled=false;button.textContent="Обновить статус";developerMonitorBusy=false;}
 }
 document.getElementById("developerMonitorRefresh").addEventListener("click",()=>void refreshDeveloperMonitor());
-// The developer explicitly chooses when to request fresh data. Employee
-// progress is uploaded automatically in the background without any cloud-save.
+// Refresh the existing developer monitor only while its cabinet is visible.
+setInterval(()=>{
+ if(!developerMonitorApi||developerMonitorBusy||document.hidden||!navigator.onLine||document.getElementById("content").classList.contains("hidden")||document.querySelector(".tmh-monitor-overlay"))return;
+ try{if(window.parent!==window&&window.parent.document.getElementById("tmhCabinetWorkspace")?.style.display==="none")return;}catch{return;}
+ void refreshDeveloperMonitor();
+},30000);
 window.addEventListener("offline",()=>{
  const label=document.getElementById("developerMonitorRealtime");
  if(label)label.textContent="Офлайн · для обновления данных нужен интернет";
 });
-const centerPlanStyle=document.createElement("style");centerPlanStyle.textContent=CENTER_PLAN_STYLES;document.head.append(centerPlanStyle);
+const centerPlanStyle=document.createElement("style");centerPlanStyle.textContent=CENTER_PLAN_STYLES+`.tmh-center-status.todo{background:#ffe5e1;color:#a52a21}.tmh-center-evidence{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--muted,#597893);font-size:12px}.tmh-center-evidence .tmh-center-open{font-size:12px}.tmh-center-live{grid-column:1/-1;color:#10663a;font-weight:650}`;document.head.append(centerPlanStyle);
 
 let dailyPlanContext=null,dailyPlanRequest=0,dailyPlanOwner=null,dailyPlanOpening=false;
 function resetDailyCenterPlan(){
@@ -247,6 +251,7 @@ function renderDailyCenterPlan(plan){
  const host=document.getElementById("dailyCenterPlanItems");
  const expanded=new Set([...host.querySelectorAll("details[open]")].map(x=>x.dataset.caseId));
  const first=host.childElementCount===0;
+ const oldSearch=host.querySelector(".tmh-center-search")?.value||"",oldFilter=host.dataset.statusFilter||"all";
  const rows=Array.isArray(plan.rows)?plan.rows:[],active=rows.filter(r=>r.present&&!r.needsReview),review=rows.filter(r=>!r.present||r.needsReview);
  const count=active.reduce((n,r)=>n+(r.tasks||[]).length,0),done=active.reduce((n,r)=>n+(r.tasks||[]).filter(t=>t.execution?.status==="done").length,0);
  host.replaceChildren();
@@ -254,10 +259,25 @@ function renderDailyCenterPlan(plan){
  for(const [label,value] of [["Локомотивы",active.length],["Назначено",count],["Выполнено",done],["Требуют проверки",review.length]]){
   const kpi=dailyTag("div","tmh-center-kpi");kpi.append(dailyTag("strong","",value),dailyTag("small","",label));kpis.append(kpi);
  }
- host.append(kpis,dailyTag("p","muted","Назначенные осмотры открываются отдельными чек-листами. Статус по облачной копии; несинхронизированные изменения остаются на устройстве."));
+ host.append(kpis,dailyTag("p","muted","Актуальные задания по ремонту. LIVE и сохранённые результаты относятся к конкретному назначению; офлайн-данные отображаются после синхронизации."));
+ const search=dailyTag("input","tmh-center-search");search.type="search";search.placeholder="Поиск по серии, номеру, месту";search.value=oldSearch;
+ const controls=dailyTag("div","tmh-center-filters");
+ const variants=[["all","Все"],["todo","Не выполнено"],["working","В работе"],["done","Выполнено"],["review","Проверка"]];
+ for(const [key,label] of variants){const b=dailyTag("button","tmh-center-filter",label);b.type="button";b.dataset.filter=key;b.onclick=()=>{host.dataset.statusFilter=key;applyFilters();};controls.append(b);}
+ host.dataset.statusFilter=oldFilter;host.append(search,controls);
+ function applyFilters(){
+  const q=search.value.toLowerCase().trim(),filter=host.dataset.statusFilter||"all";
+  for(const item of host.querySelectorAll(".tmh-center-loco")){
+   const matches=!q||item.dataset.search.includes(q);let shown=0;
+   for(const task of item.querySelectorAll(".tmh-center-task")){const ok=filter==="all"||task.dataset.status===filter||(filter==="working"&&["started","paperwork"].includes(task.dataset.status));task.hidden=!ok;if(ok)shown++;}
+   item.hidden=!matches||(!shown&&filter!=="all");if(q&&!item.hidden)item.open=true;
+  }
+  for(const b of controls.querySelectorAll("button")){const on=b.dataset.filter===filter;b.classList.toggle("active",on);b.setAttribute("aria-pressed",String(on));}
+ }
+ search.oninput=applyFilters;
  if(!rows.length){host.append(dailyTag("p","empty","В актуальной выгрузке нет заданий вашего центра."));return;}
  for(const r of [...active,...review]){
-  const item=dailyTag("details","tmh-center-loco");item.dataset.caseId=String(r.caseId);item.open=expanded.has(item.dataset.caseId)||(first&&rows.length===1);
+  const item=dailyTag("details","tmh-center-loco");item.dataset.caseId=String(r.caseId);item.dataset.search=[r.series,r.number,r.location,r.repair].join(" ").toLowerCase();item.open=expanded.has(item.dataset.caseId)||(first&&rows.length===1);
   const summary=dailyTag("summary","tmh-center-summary");summary.append(dailyTag("span","tmh-center-loco-name",r.series+" № "+r.number),dailyTag("small","tmh-center-loco-place",r.location+" · "+r.repair),dailyTag("span","tmh-center-count",(r.tasks||[]).length+" осм."));item.append(summary);
   if(r.mileage!=null)item.append(dailyTag("div","tmh-center-meta","Пробег по Excel: "+Number(r.mileage).toLocaleString("ru-RU")+" км"));
   if(!r.present||r.needsReview)item.append(dailyTag("div","tmh-center-meta",!r.present?"Нет в последней выгрузке · требуется проверка убытия":"Изменение случая ремонта · требуется проверка"));
@@ -265,7 +285,8 @@ function renderDailyCenterPlan(plan){
   for(const t of r.tasks||[]){
    const task=dailyTag("div","tmh-center-task"),execution=t.execution||{},status=r.needsReview||!r.present?"review":execution.status||"todo";
    const labels={todo:"Не выполнено",started:"Начат · ожидает синхронизации",working:"В работе · "+(execution.percent||0)+"%",paperwork:"Ожидает оформления",done:"Выполнено",review:"Требует проверки"};
-   task.append(dailyTag("span","tmh-center-task-name",t.title),dailyTag("span","tmh-center-status"+(status==="done"?" completed":status==="working"||status==="started"?" working":""),labels[status]||"Требует проверки"));
+   task.dataset.status=status;
+   task.append(dailyTag("span","tmh-center-task-name",t.title),dailyTag("span","tmh-center-status"+(status==="done"?" completed":status==="working"||status==="started"||status==="paperwork"?" working":status==="todo"?" todo":""),labels[status]||"Требует проверки"));
    if(t.mode&&status!=="review"){
     const b=dailyTag("button","btn secondary",status==="todo"?"Начать осмотр":"Открыть чек-лист");b.type="button";b.style.fontSize="12px";
     b.onclick=async()=>{
@@ -280,11 +301,19 @@ function renderDailyCenterPlan(plan){
       }catch(e){b.disabled=false;b.textContent=status==="todo"?"Начать осмотр":"Открыть чек-лист";document.getElementById("dailyCenterPlanMessage").textContent=e.message||"Не удалось открыть осмотр";}finally{dailyPlanOpening=false;}
     };task.append(b);
    }else task.append(dailyTag("small","tmh-center-unmapped",t.mode?"Ожидает проверки":"Нет связанной формы"));
+   if(execution.live===true)task.append(dailyTag("small","tmh-center-live","● LIVE · "+(execution.percent??0)+"%"));
+   if(execution.cloudSaved||execution.liveUpdatedAt){
+    const evidence=dailyTag("div","tmh-center-evidence");
+    for(const [label,value] of [["Excel",execution.exportedAt?"Да":"Нет"],["Акт",execution.actPreparedAt?"Сформирован":"Нет"],["Подпись",{none:"Без несоответствий",nevs:"НЭВЗ",both:"Обе стороны"}[execution.actStatus]||"—"],["Фото акта",execution.actPhoto?"Да":"Нет"]])evidence.append(dailyTag("small","",label+": "+value));
+    if(execution.cloudSaved&&execution.checklistId){const link=dailyTag("a","tmh-center-open","Сведения");link.href="./prototype/checklist-details.html?id="+encodeURIComponent(execution.checklistId);evidence.append(link);}
+    task.append(evidence);
+   }
    list.append(task);
   }
   if(!(r.tasks||[]).length)list.append(dailyTag("p","muted","Нет применимых назначений по условиям ремонта."));
   item.append(list);host.append(item);
  }
+ applyFilters();
 }
 async function showDailyCenterPlan(api,identity){
  const panel=document.getElementById("dailyCenterPlanPanel"),message=document.getElementById("dailyCenterPlanMessage"),items=document.getElementById("dailyCenterPlanItems"),button=document.getElementById("dailyCenterPlanRefresh");
@@ -317,77 +346,11 @@ setInterval(()=>{
  try{if(window.parent!==window&&window.parent.document.getElementById("tmhCabinetWorkspace")?.style.display==="none")return;}catch{return;}
  const {api,identity}=dailyPlanContext;void showDailyCenterPlan(api,identity);
 },30000);
-let centerPlanContext=null;
-let centerPlanBusy=false;
-async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[],skipDaily=false){
- const sequence=cabinetLoadSequence;
- if(!skipDaily)await showDailyCenterPlan(api,identity);
- if(sequence!==cabinetLoadSequence)return;
- const panel=document.getElementById("centerPlanPanel");
- const message=document.getElementById("centerPlanMessage");
- const center=centerFromIdentity(identity);
- const showEmployeePlan=!!center && center!=="all";
- panel.classList.toggle("hidden",!showEmployeePlan);
- if(!showEmployeePlan){centerPlanContext=null;return;}
- centerPlanContext={api,identity,localEntries,cloudEntries};
- if(centerPlanBusy)return;
- centerPlanBusy=true;
- const refresh=document.getElementById("centerPlanRefresh");
- refresh.disabled=true;
- try{
-  const plan=await readCenterPlan();
-  let liveProgress=[];
-  let warning="";
-  if(identity?.offline || !navigator.onLine){
-    warning="Офлайн · показаны сохранённые на устройстве данные";
-  }else{
-    try{
-      const client=api.client||await api.getClient();
-      if(!client)throw Error("Нет подключения к Supabase");
-      // Employee/center login may read only their own rows by RLS.
-      const {data,error}=await client.from("center_checklist_progress")
-       .select("mode,series,loco_number,percent,updated_at")
-       .eq("owner_id",identity.user.id)
-       .order("updated_at",{ascending:false})
-       .limit(250);
-      if(error)throw error;
-      liveProgress=Array.isArray(data)?data:[];
-    }catch(error){
-      warning="Не удалось обновить статусы: "+(error?.message||"ошибка подключения");
-    }
-  }
-  if(sequence!==cabinetLoadSequence||centerPlanContext?.identity?.user?.id!==identity.user.id)return;
-  renderCenterAssignments(document.getElementById("centerPlanItems"),plan,identity,{
-    localEntries,cloudEntries,liveProgress
-  });
-  const now=new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
-  message.textContent="Прежний план (справочно): "+center+" · "+
-    (warning||"Актуально на "+now+" · статусы по текущим проверкам");
-  message.style.color=warning?"#95640c":"";
- }catch(error){
-  message.textContent="Не удалось загрузить задания: "+(error?.message||"ошибка загрузки");
- }finally{
-  refresh.disabled=false;centerPlanBusy=false;
- }
+
+async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
+ document.getElementById("centerPlanPanel").classList.add("hidden");
+ await showDailyCenterPlan(api,identity);
 }
-document.getElementById("centerPlanRefresh").addEventListener("click",()=>{
- if(!centerPlanContext)return;
- const {api,identity,localEntries,cloudEntries}=centerPlanContext;
- void showCenterPlan(api,identity,localEntries,cloudEntries);
-});
-// While the cabinet is visible, refresh without closing expanded locomotive
-// cards or resetting the search. Manual Refresh always remains available.
-setInterval(()=>{
- if(!centerPlanContext||centerPlanBusy||document.hidden||!navigator.onLine)return;
- try{
-  if(window.parent!==window){
-   const native=window.parent.document.getElementById("tmhCabinetWorkspace");
-   if(native&&native.style.display==="none")return;
-  }
- }catch{return;}
- const {api,identity,localEntries,cloudEntries}=centerPlanContext;
- void showCenterPlan(api,identity,localEntries,cloudEntries,true);
-},30000);
 import { deleteCloudChecklist } from "./prototype/supabase-cloud-delete.js";
 const $ = (id) => document.getElementById(id);
 const roleLabels = { employee: "Сотрудник", assistant: "Помощник", admin: "Администратор", developer: "Разработчик" };
@@ -401,7 +364,6 @@ let cabinetLoadSequence = 0;
 let activeCabinetUserId = null;
 function clearCabinet() {
   resetDailyCenterPlan();
-  centerPlanContext=null;
   $("centerPlanItems").replaceChildren();
   $("centerPlanPanel").classList.add("hidden");
   closeCredentials();

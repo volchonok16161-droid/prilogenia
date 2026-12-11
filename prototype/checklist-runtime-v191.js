@@ -1028,7 +1028,7 @@ function __tmhStampMileageSnapshot(snapshot){
    if(document.hidden||document.body.classList.contains('tmh-app-workspace-open'))return;
    try{
      if(typeof STATE!=='object'||!STATE||!STATE.general)return;
-     var key=String(STATE.general.type||'')+'/'+String(STATE.general.number||'');
+     var key=String(STATE.general.type||'')+'/'+String(STATE.general.number||'')+'/'+String(STATE.__tmhPlanAssignment?.id||'');
      if(!STATE.general.type||!STATE.general.number)return;
      if(activeKey!==key){
        activeKey=key;
@@ -1049,14 +1049,14 @@ function __tmhStampMileageSnapshot(snapshot){
    var stats=computeStats(),pct=Number(stats?.percent);
    if(!Number.isFinite(pct)||pct<0||pct>100)return null;
    track();
-   return {mode:${JSON.stringify(mode)},series:type.slice(0,60),loco_number:number.slice(0,30),
+   return {assignment:STATE.__tmhPlanAssignment?{id:STATE.__tmhPlanAssignment.id,checklistId:STATE.__tmhPlanAssignment.checklistId,repair:STATE.__tmhPlanAssignment.repair,location:String(general.place||'')}:null,mode:${JSON.stringify(mode)},series:type.slice(0,60),loco_number:number.slice(0,30),
      percent:Math.floor(pct),active_seconds:Math.max(0,Math.floor(Math.max(
        Number(STATE.__tmhWorkflow?.timing?.activeSeconds)||0,observedSeconds)))};
   }catch(e){return null}
  }
  async function push(){
   if(busy||!navigator.onLine||document.hidden||window.__TMH_DEVELOPER_PREVIEW__)return;
-  var current=snapshot();if(!current)return;
+  var current=snapshot();if(!current)return;if(current.assignment&&(!lastTouch||Date.now()-lastTouch>35000||document.body.classList.contains('tmh-app-workspace-open')))return;
   var digest=fingerprint(current);
   if(digest===lastSuccess&&!dirty)return;
   if(Date.now()-lastAttempt<6000)return;
@@ -1086,10 +1086,16 @@ function __tmhStampMileageSnapshot(snapshot){
    if(session.error)throw session.error;
    var uid=session?.data?.session?.user?.id;
    if(!uid)throw Error('Нет действующей онлайн-сессии');
-   var result=await client.from('center_checklist_progress').upsert({
-     owner_id:uid, ...current, updated_at:new Date().toISOString()
-   },{onConflict:'owner_id,mode,series,loco_number'});
-   if(result.error)throw result.error;
+   var planned=current.assignment,result;
+   if(planned){
+     result=await client.rpc('tmh_test_center_plan_push_live',{p_assignment:Number(planned.id),p_checklist:planned.checklistId,p_mode:current.mode,p_series:current.series,p_number:current.loco_number,p_location:planned.location,p_repair:planned.repair,p_percent:current.percent,p_seconds:Math.min(31536000,current.active_seconds)});
+     if(result.error)throw result.error;
+     if(result.data!==true)return;
+   }else{
+     var legacy={...current};delete legacy.assignment;
+     result=await client.from('center_checklist_progress').upsert({owner_id:uid,...legacy,updated_at:new Date().toISOString()},{onConflict:'owner_id,mode,series,loco_number'});
+     if(result.error)throw result.error;
+   }
    lastSuccess=digest;dirty=false;
    window.__TMH_LAST_LIVE_PROGRESS__={percent:current.percent,sentAt:Date.now(),mode:current.mode};
   }catch(error){
