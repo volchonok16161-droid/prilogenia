@@ -273,6 +273,30 @@ export function createOfflineVaultDatabase({
     });
   }
 
+  // Remove only a confirmed, unchanged local snapshot, atomically with queue checks.
+  async function removeSyncedInstance({userId,id,entityId,updatedAt,mode,cutoff=null}) {
+    return run([STORES.RECORDS,STORES.QUEUE,STORES.META,STORES.CONFLICTS],"readwrite",async tx=>{
+      const records=tx.objectStore(STORES.RECORDS),meta=tx.objectStore(STORES.META);
+      const row=await requestResult(records.get([userId,id]));
+      if(!row||row.updatedAt!==updatedAt)return false;
+      const cloud=(await requestResult(meta.get(cloudStateKey(userId,entityId))))?.value;
+      if(!cloud?.revision||!cloud.syncedAt||cloud.snapshotUpdatedAt!==row.updatedAt)return false;
+      if(cutoff&&cloud.syncedAt>cutoff)return false;
+      const queue=tx.objectStore(STORES.QUEUE);
+      for(const status of ["pending","processing","conflict"]){
+        const operations=await requestResult(queue.index("byUserStatus").getAll([userId,status]));
+        if(operations.some(op=>op.entityId===entityId))return false;
+      }
+      const conflicts=await requestResult(tx.objectStore(STORES.CONFLICTS).index("byUser").getAll(userId));
+      if(conflicts.some(op=>op.entityId===entityId&&op.status==="unresolved"))return false;
+      const activeKey="offline:active-instance:"+userId+":"+mode;
+      const active=await requestResult(meta.get(activeKey));
+      if(active?.value===id.slice("checklist-instance:".length))return false;
+      await requestResult(records.delete([userId,id]));
+      return true;
+    });
+  }
+
   async function enqueue({ opId, userId, entityId, operation, encrypted, createdAt = new Date().toISOString() }) {
     if (typeof opId !== "string" || !opId || typeof userId !== "string" || !userId ||
         typeof entityId !== "string" || !entityId ||
@@ -384,7 +408,7 @@ export function createOfflineVaultDatabase({
       } else if (cloudState !== undefined) {
         await requestResult(tx.objectStore(STORES.META).put({
           key: cloudStateKey(userId, row.entityId),
-          value: { revision: cloudState.revision, photoManifest: cloudState.photoManifest || [] },
+          value: { revision: cloudState.revision, photoManifest: cloudState.photoManifest || [], syncedAt:new Date().toISOString(), snapshotUpdatedAt:row.updatedAt || row.createdAt },
         }));
       }
       if (cleanupJob) {
@@ -512,7 +536,7 @@ export function createOfflineVaultDatabase({
   }
 
   return Object.freeze({
-    open, close, getMeta, setMeta, getOrCreateMeta, putMetaIfAbsent, getCloudState, putRecord, putRecordIfAbsent, putRecordAndEnqueue, putRecordAndCoalesceQueue, getRecord, listRecords, deleteRecord,
+    open, close, getMeta, setMeta, getOrCreateMeta, putMetaIfAbsent, getCloudState, putRecord, putRecordIfAbsent, putRecordAndEnqueue, putRecordAndCoalesceQueue, getRecord, listRecords, deleteRecord, removeSyncedInstance,
     enqueue, listPending, claimQueueOperation, updateQueueOperation, renewQueueOperation, markSynced, getSaveDelivery, getFirstQueuedConflict, listPhotoCleanups, claimPhotoCleanup, updatePhotoCleanup, renewPhotoCleanup, completePhotoCleanup, saveConflict, listConflicts,
   });
 }
