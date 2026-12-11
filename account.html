@@ -138,7 +138,7 @@ html.tmh-account-embedded main{padding-top:0}
 #employeeList .admin-info{grid-column:1/-1;grid-row:1}
 #employeeList .admin-row .btn{min-height:44px;font-size:12px;padding:8px;white-space:normal}
 @media(min-width:761px){.cabinet-nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
-</style></head>
+</style><style>.employee-locations{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:12px}.employee-locations summary{cursor:pointer;font-weight:650;color:var(--blue)}.employee-locations>div{padding:5px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}#localOfflineChecklists>button{margin:0 6px 6px 0}</style></head>
 <body>
 <div class="app">
 <header class="top">
@@ -549,6 +549,16 @@ async function loadEmployees(api, requestId = cabinetLoadSequence) {
     const identity = await window.TMHAuth.getCurrentIdentity();
     if (requestId !== cabinetLoadSequence) return;
     if (identity?.error) throw identity.error;
+    let locationDirectory=null;
+    if(identity?.profile?.role==="developer"){
+      try{
+        const client=api.client||await api.getClient();
+        const response=await client.rpc("tmh_test_center_plan_dashboard",{p_import:null,p_before:null});
+        if(response.error)throw response.error;
+        locationDirectory=response.data;
+      }catch(error){console.warn("Location directory unavailable",error);}
+    }
+    if(requestId!==cabinetLoadSequence)return;
     for (const employee of employees) {
       const row = document.createElement("article");
       row.className = "admin-row";
@@ -567,6 +577,17 @@ async function loadEmployees(api, requestId = cabinetLoadSequence) {
       roleLabel.className = "admin-meta";
       roleLabel.textContent = "Роль: " + (roleLabels[employee.role] || employee.role || "Сотрудник");
       info.append(roleLabel);
+      if(identity?.profile?.role==="developer"){
+        const locations=document.createElement("details");locations.className="employee-locations";
+        const heading=document.createElement("summary");
+        const center=(locationDirectory?.centers||[]).find(c=>c.name===employee.display_name);
+        const places=center?(locationDirectory.locations||[]).filter(l=>l.center_id===center.id):[];
+        heading.textContent=locationDirectory?(center?"Места осмотра: "+places.length:"ГЦ не определён по названию"):"Справочник мест недоступен";
+        locations.append(heading);
+        for(const place of places){const line=document.createElement("div");line.textContent=place.name;locations.append(line);}
+        if(center&&!places.length){const line=document.createElement("div");line.textContent="Нет закреплённых мест";locations.append(line);}
+        info.append(locations);
+      }
       if (identity?.profile?.role === "developer") {
           const roleButton = document.createElement("button");
           roleButton.type = "button";
@@ -704,6 +725,13 @@ async function renderLocalOfflineChecklists(api, requestId) {
       const clean=document.createElement("button");clean.type="button";clean.className="btn secondary";clean.textContent="Очистить завершённые копии";
       clean.onclick=async()=>{if(!confirm("Удалить только завершённые, подтверждённо синхронизированные неактивные локальные копии? Облако не изменится."))return;clean.disabled=true;try{const n=await api.cleanupLocalChecklistInstances({olderThan30Days:false});alert("Удалено копий: "+n);await loadCabinet();}catch(e){alert(e.message);clean.disabled=false;}};
       host.append(clean);
+    }
+    if(typeof api.syncOfflineNow==="function"){
+      const sync=document.createElement("button");sync.type="button";sync.className="btn secondary";sync.textContent="Синхронизировать";
+      sync.disabled=!navigator.onLine;
+      const feedback=document.createElement("p");feedback.className="muted";feedback.setAttribute("role","status");
+      sync.onclick=async()=>{sync.disabled=true;feedback.textContent="Проверяем очередь…";try{const result=await api.syncOfflineNow();const status=api.getOfflineSyncStatus?.();feedback.textContent="Результат: "+(result?.status||status?.status||"проверено");await renderLocalOfflineChecklists(api,requestId);}catch(e){feedback.textContent=e.message||"Не удалось синхронизировать";}finally{sync.disabled=!navigator.onLine;}};
+      host.append(sync,feedback);
     }
     const labels = { complex: "Комплексный чек-лист", housings: "КМБ", tt: "ТТ", bi: "БИ", hydro: "Гидродемпферы" };
     try{for(const mode of JSON.parse(localStorage.getItem("custom_modes_v1")||"[]"))if(/^k_/.test(mode.id))labels[mode.id]=mode.title;}catch{}
