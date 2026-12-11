@@ -289,7 +289,7 @@ async function showDailyCenterPlan(api,identity){
   if(request!==dailyPlanRequest||dailyPlanOwner!==owner)return;
   if(error)throw error;
   if(!data?.linked){items.replaceChildren();message.textContent="Аккаунт пока не закреплён за ГЦ. Обратитесь к разработчику.";return;}
-  if(!data.enabled){items.replaceChildren();message.textContent="ГЦ "+data.center+" · подключение актуального плана после проверки пилотных центров.";return;}
+  if(!data.enabled){items.replaceChildren();message.textContent="ГЦ "+data.center+" · актуальный план пока не подключён.";return;}
   renderDailyCenterPlan(data);
   const date=data.sourceDate?String(data.sourceDate).split("-").reverse().join("."):"нет загрузок";
   message.textContent="ГЦ "+data.center+" · выгрузка "+date+" · тестовый режим";
