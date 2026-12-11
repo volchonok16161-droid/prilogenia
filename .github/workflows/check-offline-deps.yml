@@ -1,0 +1,15 @@
+name: Offline checklist dependencies
+on:
+  push:
+    branches:
+      - feat/cloud-checklist-progress
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate required offline modules and missing-file handling
+        run: node scripts/check-offline-deps.mjs

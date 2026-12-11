@@ -1,0 +1,32 @@
+name: Stage 1 checklist acceptance (test branch)
+on:
+  push:
+    branches:
+      - feat/cloud-checklist-progress
+  workflow_dispatch:
+jobs:
+  photo-excel-save-restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Photo, completion, offline and cloud regression tests
+        run: |
+          node --test \
+            tests/checklist-connection-status.test.mjs \
+            tests/checklist-risk-assistant.test.mjs \
+            tests/checklist-risk-navigation.test.mjs \
+            tests/photo-excel-export-integrity.test.mjs \
+            tests/phase1-export-completion-acceptance.test.mjs \
+            tests/pilot-15-centers-notices-paused.test.mjs \
+            tests/checklist-status.test.mjs \
+            tests/checklist-act-excel-status.test.mjs \
+            tests/supabase-cloud-photos.test.mjs \
+            tests/supabase-cloud-backup.test.mjs \
+            tests/supabase-cloud-restore.test.mjs \
+            tests/offline-photo-sync-integration.test.mjs \
+            tests/offline-save-chain.test.mjs \
+            tests/offline-five-mode-restart-acceptance.test.mjs
