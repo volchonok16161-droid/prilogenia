@@ -75,7 +75,7 @@ export function createOfflineChecklistInstances({
     };
   }
 
-  async function persist(instanceId, mode, state, { create = false, localOnly = false } = {}) {
+  async function persist(instanceId, mode, state, { create = false, localOnly = false, reservedCloudId = null } = {}) {
     const key = storageId(instanceId);
     const normalizedMode = assertMode(mode);
     assertState(state);
@@ -90,7 +90,7 @@ export function createOfflineChecklistInstances({
     const mappingKey = "offline:cloud-id:" + uid + ":instance:" + instanceId;
     let cloudId = await database.getMeta(mappingKey);
     if (!cloudId) {
-      const candidate = cloudIdFactory();
+      const candidate = reservedCloudId || cloudIdFactory();
       if (typeof candidate !== "string" || !UUID_RE.test(candidate)) throw new TypeError("Cloud checklist id factory must return a UUID");
       // Another tab may have allocated an id after getMeta. Preserve the
       // first durable mapping instead of overwriting it with a second cloud id.
@@ -99,7 +99,9 @@ export function createOfflineChecklistInstances({
     if (typeof cloudId !== "string" || !UUID_RE.test(cloudId)) {
       throw new Error("Stored cloud checklist identity is invalid");
     }
+    if(reservedCloudId && cloudId!==reservedCloudId)throw new Error("Идентификатор задания не совпадает с локальным черновиком");
     const cloudState = await database.getCloudState(uid, cloudId);
+    if(reservedCloudId && cloudState?.revision)throw new Error("Облачная копия уже существует; создание отменено");
     const envelope = buildOfflineCloudEnvelope({
       mode: normalizedMode,
       state,
@@ -166,6 +168,11 @@ export function createOfflineChecklistInstances({
     return { instanceId, ...result };
   }
 
+  // Assignment reservation has its own durable instance and cloud UUID.
+  async function createReserved(id,mode,state){
+    return save(id,mode,state,{create:true,reservedCloudId:id});
+  }
+
   async function load(instanceId) {
     const row = await database.getRecord(storageId(instanceId), uid);
     return decode(row);
@@ -185,5 +192,5 @@ export function createOfflineChecklistInstances({
     return result.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
   }
 
-  return Object.freeze({ create, save, load, list });
+  return Object.freeze({ create, createReserved, save, load, list });
 }

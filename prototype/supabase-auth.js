@@ -632,6 +632,44 @@ function requestOfflineSyncAfterInstanceSave(result, expectedUserId = activeOffl
   return result;
 }
 
+
+const plannedStartLocks=new Map();
+async function openPlannedChecklist(assignmentId){
+ if(!Number.isSafeInteger(Number(assignmentId))||Number(assignmentId)<1)throw Error("Некорректное назначение");
+ const uid=activeOfflineUserId,vault=activeOfflineVault;
+ if(!uid||!vault)throw Error("Войдите онлайн и разблокируйте локальное хранилище");
+ const key=uid+":"+assignmentId;
+ if(plannedStartLocks.has(key))return plannedStartLocks.get(key);
+ const promise=(async()=>{
+  const identity=await getCurrentIdentity();
+  if(identity?.error||identity?.user?.id!==uid||!["employee","assistant"].includes(identity?.profile?.role))throw Error("Требуется действующий аккаунт сотрудника");
+  assertActiveOfflineContext(uid,vault);
+  const deviceKey="offline:plan-device:"+uid;
+  let device=await offlineVault.database.getMeta(deviceKey);
+  if(!device)device=await offlineVault.database.putMetaIfAbsent(deviceKey,globalThis.crypto.randomUUID());
+  const client=await getSupabaseClient();
+  const {data,error}=await client.rpc("tmh_test_center_plan_start_assignment",{p_assignment:Number(assignmentId),p_device:device});
+  if(error)throw Error(error.message);
+  assertActiveOfflineContext(uid,vault);
+  if(!data?.checklistId||Number(data.assignmentId)!==Number(assignmentId))throw Error("Сервер не подтвердил назначение");
+  const instances=await getOfflineChecklistInstances();
+  const existing=await instances.load(data.checklistId);
+  assertActiveOfflineContext(uid,vault);
+  if(existing){
+   if(existing.cloudId!==data.checklistId||existing.mode!==data.mode||Number(existing.state?.__tmhPlanAssignment?.id)!==Number(assignmentId))throw Error("Локальная копия не соответствует назначению");
+   return {instanceId:existing.instanceId,mode:existing.mode};
+  }
+  if(data.cloudExists)throw Error("Облачная копия уже существует, но локальная отсутствует. Восстановление на другом устройстве пока не подключено; обратитесь к разработчику.");
+  const snapshot={general:{type:data.series,number:String(data.number),date:"",depot:data.depot||"",place:data.location,repair:data.repair,mileage:"",selectedSections:[],selectedTelezhki:[],selectedTypes:[],notice:""},values:{},selected:[],selectedSections:[],changeLog:[],__tmhPlanAssignment:{id:Number(assignmentId),repair:data.repair}};
+  const result=await instances.createReserved(data.checklistId,data.mode,snapshot);
+  assertActiveOfflineContext(uid,vault);
+  if(!result.saved)throw Error("Не удалось сохранить отдельный черновик");
+  requestOfflineSyncAfterInstanceSave(result,uid,vault);
+  return {instanceId:result.instanceId,mode:data.mode};
+ })();
+ plannedStartLocks.set(key,promise);
+ try{return await promise;}finally{if(plannedStartLocks.get(key)===promise)plannedStartLocks.delete(key);}
+}
 async function createOfflineChecklistInstance(mode, snapshot) {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   if (!userId || !vault) throw new Error("Офлайн-хранилище не разблокировано");
@@ -887,6 +925,7 @@ const api = Object.freeze({
   beginNewOfflineChecklistInstance,
   activateOfflineChecklistInstance,
   createOfflineChecklistInstance,
+  openPlannedChecklist,
   saveOfflineChecklistInstance,
   loadOfflineChecklistInstance,
   listOfflineChecklistInstances,

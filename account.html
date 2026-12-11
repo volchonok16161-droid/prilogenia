@@ -248,13 +248,13 @@ function renderDailyCenterPlan(plan){
  const expanded=new Set([...host.querySelectorAll("details[open]")].map(x=>x.dataset.caseId));
  const first=host.childElementCount===0;
  const rows=Array.isArray(plan.rows)?plan.rows:[],active=rows.filter(r=>r.present&&!r.needsReview),review=rows.filter(r=>!r.present||r.needsReview);
- const count=active.reduce((n,r)=>n+(r.tasks||[]).length,0);
+ const count=active.reduce((n,r)=>n+(r.tasks||[]).length,0),done=active.reduce((n,r)=>n+(r.tasks||[]).filter(t=>t.execution?.status==="done").length,0);
  host.replaceChildren();
  const kpis=dailyTag("div","tmh-center-overview");
- for(const [label,value] of [["Локомотивы",active.length],["Назначено",count],["Требуют проверки",review.length]]){
+ for(const [label,value] of [["Локомотивы",active.length],["Назначено",count],["Выполнено",done],["Требуют проверки",review.length]]){
   const kpi=dailyTag("div","tmh-center-kpi");kpi.append(dailyTag("strong","",value),dailyTag("small","",label));kpis.append(kpi);
  }
- host.append(kpis,dailyTag("p","muted","Тестовый план из ежедневной выгрузки. Связь выполнения с конкретным назначением подключается отдельно; прежние осмотры автоматически не засчитываются."));
+ host.append(kpis,dailyTag("p","muted","Назначенные осмотры открываются отдельными чек-листами. Статус по облачной копии; несинхронизированные изменения остаются на устройстве."));
  if(!rows.length){host.append(dailyTag("p","empty","В актуальной выгрузке нет заданий вашего центра."));return;}
  for(const r of [...active,...review]){
   const item=dailyTag("details","tmh-center-loco");item.dataset.caseId=String(r.caseId);item.open=expanded.has(item.dataset.caseId)||(first&&rows.length===1);
@@ -263,8 +263,23 @@ function renderDailyCenterPlan(plan){
   if(!r.present||r.needsReview)item.append(dailyTag("div","tmh-center-meta",!r.present?"Нет в последней выгрузке · требуется проверка убытия":"Изменение случая ремонта · требуется проверка"));
   const list=dailyTag("div","tmh-center-tasks");
   for(const t of r.tasks||[]){
-   const task=dailyTag("div","tmh-center-task");task.append(dailyTag("span","tmh-center-task-name",t.title),dailyTag("span","tmh-center-status",r.needsReview||!r.present?"Требует проверки":t.linked?"Связан · статус проверяется":"Назначено"));
-   task.append(dailyTag("small","tmh-center-unmapped",t.mode?"Выполнение пока не связано":"Нет связанной формы"));
+   const task=dailyTag("div","tmh-center-task"),execution=t.execution||{},status=r.needsReview||!r.present?"review":execution.status||"todo";
+   const labels={todo:"Не выполнено",started:"Начат · ожидает синхронизации",working:"В работе · "+(execution.percent||0)+"%",paperwork:"Ожидает оформления",done:"Выполнено",review:"Требует проверки"};
+   task.append(dailyTag("span","tmh-center-task-name",t.title),dailyTag("span","tmh-center-status"+(status==="done"?" completed":status==="working"||status==="started"?" working":""),labels[status]||"Требует проверки"));
+   if(t.mode&&status!=="review"){
+    const b=dailyTag("button","btn secondary",status==="todo"?"Начать осмотр":"Открыть чек-лист");b.type="button";b.style.fontSize="12px";
+    b.onclick=async()=>{
+      if(b.disabled)return;const ctx=dailyPlanContext;if(!ctx)return;
+      if(status==="todo"&&!confirm("Начать отдельный осмотр "+r.series+" № "+r.number+" · "+t.title+"?"))return;
+      b.disabled=true;b.textContent="Открываем…";
+      try{
+       const next=await ctx.api.openPlannedChecklist(Number(t.id));
+       if(dailyPlanOwner!==ctx.identity.user.id)throw Error("Аккаунт изменился");
+       const url=new URL("./prototype/checklist/",location.href);url.searchParams.set("mode",next.mode);url.searchParams.set("openLocalChecklist",next.instanceId);url.searchParams.set("assignmentOpen","1");
+       if(window.top!==window&&window.top.location.origin===location.origin)window.top.location.assign(url.href);else location.assign(url.href);
+      }catch(e){b.disabled=false;b.textContent=status==="todo"?"Начать осмотр":"Открыть чек-лист";document.getElementById("dailyCenterPlanMessage").textContent=e.message||"Не удалось открыть осмотр";}
+    };task.append(b);
+   }else task.append(dailyTag("small","tmh-center-unmapped",t.mode?"Ожидает проверки":"Нет связанной формы"));
    list.append(task);
   }
   if(!(r.tasks||[]).length)list.append(dailyTag("p","muted","Нет применимых назначений по условиям ремонта."));
