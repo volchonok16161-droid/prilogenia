@@ -104,6 +104,30 @@ html.tmh-account-embedded main{padding-top:0}
 }
 #employeeCredentialsDialog{width:min(480px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px}#employeeCredentialsDialog::backdrop{background:#0007}#employeeCredentialsDialog input:not([type=checkbox]){width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:16px;background:var(--card);color:var(--ink)}#employeeCredentialsDialog label{display:grid;gap:4px;margin:12px 0}#employeeCredentialsDialog .credentials-toggle{display:flex;align-items:center;gap:8px}#employeeCredentialsDialog h2{margin:0 0 8px;font-size:19px}#employeeCredentialsDialog .actions{margin-top:14px}#employeeCredentialsDialog .btn{flex:1;min-height:44px}
 </style>
+<style id="tmhCompactCabinetV2">
+.cabinet-nav{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 14px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.cabinet-nav a{flex:1 1 125px;text-align:center;text-decoration:none;color:var(--ink);background:var(--soft);border-radius:8px;padding:10px 7px;font-size:13px;font-weight:650}
+.cabinet-nav a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.cabinet-section{scroll-margin-top:12px}
+#cloudPanel .item,#localPanel .item{display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px 10px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
+#cloudPanel .item-info,#localPanel .item-info{grid-column:2;min-width:0}
+#cloudPanel .item-icon,#localPanel .item-icon{grid-column:1;grid-row:1;width:32px;height:32px}
+#cloudPanel .item>.revision,#localPanel .item>.revision{grid-column:2;margin:0}
+#cloudPanel .item>div:last-child,#localPanel .item>div:last-child{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important;margin:0;width:100%;min-width:0}
+#cloudPanel .item>div:last-child .btn,#localPanel .item>div:last-child .btn{font-size:13px;min-height:44px;padding:8px!important;white-space:normal;text-align:center}
+#cloudPanel .item>div:last-child .btn:nth-child(3){grid-column:1/-1;color:var(--red)}
+#localPanel .item-info small{display:block;font-size:12px;line-height:1.4}
+#localPanel .status-pill{margin-top:5px}
+#localPanel .item-info strong{font-size:15px;line-height:1.35}
+#localPanel .progress-track{max-width:none}
+#adminPanel>details>summary{cursor:pointer;font-weight:750;list-style:none;padding:2px 0}
+#adminPanel>details>summary:after{content:"▾";float:right;color:var(--blue)}
+#adminPanel>details[open]>summary:after{content:"▴"}
+#adminPanel>details>summary::-webkit-details-marker{display:none}
+#adminPanel>details>summary+ p{margin-top:12px!important}
+@media(min-width:761px){#cloudPanel .item,#localPanel .item{grid-template-columns:36px minmax(0,1fr) minmax(200px,260px)}#cloudPanel .item>div:last-child,#localPanel .item>div:last-child{grid-column:3;grid-row:1/span 2;align-self:center}#cloudPanel .item>.revision{grid-column:2}}
+@media(max-width:620px){.app{padding:9px 8px calc(70px + env(safe-area-inset-bottom,0px))}.panel{margin-bottom:9px;padding:12px;border-radius:13px}.panel h2{font-size:16px;margin-bottom:8px}.cabinet-nav{gap:5px;padding:6px;margin-bottom:9px}.cabinet-nav a{flex-basis:40%;font-size:12px;padding:10px 5px}.empty{padding:12px 0;font-size:13px}.welcome{padding:11px 12px}.stat{padding:9px 10px}.stat-value{font-size:21px}.stat-label{font-size:11px}.notice{font-size:12px}.tmh-monitor-heading{flex-wrap:wrap}.profile{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <div class="app">
@@ -116,7 +140,8 @@ html.tmh-account-embedded main{padding-top:0}
    
  <div id="loading" class="panel loading">Проверяем сессию и загружаем ваши данные…</div>
  <div id="content" class="hidden">
-  <section class="stats" aria-label="Статистика чек-листов">
+  <nav class="cabinet-nav" aria-label="Разделы личного кабинета"><a href="#cloudPanel">Облачные</a><a href="#localPanel">На устройстве</a><a href="#cabinetProfile">Профиль</a><a href="#cabinetStats">Статистика</a></nav>
+  <section id="cabinetStats" class="stats cabinet-section" aria-label="Статистика чек-листов">
    <div class="stat stat-filter" data-filter="all" role="button" tabindex="0" aria-pressed="true"><div class="stat-label">Всего чек-листов</div><div class="stat-value" id="checklistCount">—</div></div>
    <div class="stat stat-filter" data-filter="completed" role="button" tabindex="0" aria-pressed="false"><div class="stat-label">Выполнено</div><div class="stat-value" id="completedCount">—</div></div>
    <div class="stat stat-filter" data-filter="inProgress" role="button" tabindex="0" aria-pressed="false"><div class="stat-label">В работе</div><div class="stat-value" id="inProgressCount">—</div></div>
@@ -140,7 +165,7 @@ html.tmh-account-embedded main{padding-top:0}
    <p class="muted" id="centerPlanMessage">Загрузка заданий…</p>
    <div id="centerPlanItems"></div>
   </section>
-  <details class="panel tmh-profile-details"><summary>Профиль и настройки аккаунта</summary><div class="profile">
+  <details id="cabinetProfile" class="panel tmh-profile-details cabinet-section"><summary>Профиль и настройки аккаунта</summary><div class="profile">
    <div class="field"><span>Email</span><strong id="email">—</strong></div>
    <div class="field"><span>Идентификатор аккаунта</span><strong id="userId">—</strong></div>
    <div class="field"><span>Роль</span><strong id="roleProfileValue">—</strong></div>
@@ -163,11 +188,11 @@ html.tmh-account-embedded main{padding-top:0}
    <p id="passwordStatus" class="muted" role="status" aria-live="polite" style="margin:10px 0 0"></p>
   </div>
   </details>
-  <section class="panel" id="cloudPanel"><h2>Мои облачные чек-листы</h2><div id="checklists"><div class="empty">Загрузка списка…</div></div></section>
-  <section class="panel"><h2>Локальные чек-листы на этом устройстве</h2><div id="localOfflineChecklists"><div class="empty">Проверяем локальное хранилище…</div></div><p class="muted" style="font-size:12px;margin:10px 0 0">Локальные копии зашифрованы на устройстве. Для отправки в облако требуется действующая онлайн-сессия того же сотрудника.</p></section>
+  <section class="panel cabinet-section" id="cloudPanel"><h2>Мои облачные чек-листы</h2><div id="checklists"><div class="empty">Загрузка списка…</div></div></section>
+  <section class="panel cabinet-section" id="localPanel"><h2>Локальные чек-листы</h2><div id="localOfflineChecklists"><div class="empty">Проверяем локальное хранилище…</div></div><p class="muted" style="font-size:12px;margin:10px 0 0">Локальные копии зашифрованы на устройстве. Для отправки в облако требуется действующая онлайн-сессия того же сотрудника.</p></section>
 
   <section class="panel hidden" id="adminPanel" aria-labelledby="adminHeading">
-   <h2 id="adminHeading">Управление сотрудниками</h2>
+   <details><summary id="adminHeading">Управление сотрудниками</summary>
    <p class="muted" style="margin:0 0 12px">Доступно администраторам и разработчикам. Создавайте аккаунты с любыми логинами и управляйте доступом сотрудников прямо из личного кабинета.</p>
    <form id="createEmployeeForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;padding:14px;background:#f8faff;border:1px solid var(--line);border-radius:12px;margin-bottom:14px">
     <label style="display:grid;gap:6px"><span class="muted">Логин сотрудника</span><input id="employeeUsername" type="text" minlength="1" maxlength="64" autocomplete="off" required placeholder="Например, ЦГиСПЛ-Карасук" style="width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;color:var(--ink);background:#fff"></label>
@@ -180,6 +205,7 @@ html.tmh-account-embedded main{padding-top:0}
     <span id="adminStatus" class="muted" role="status" aria-live="polite"></span>
    </div>
    <div id="employeeList" style="margin-top:12px"><div class="empty">Загрузка списка сотрудников…</div></div>
+   </details>
   </section>
   <div class="notice">Здесь отображаются облачные копии текущего аккаунта. Удаление убирает только выбранную облачную запись; локальные данные и фотографии на устройстве не изменяются.</div>
  </div>
@@ -663,7 +689,7 @@ async function renderLocalOfflineChecklists(api, requestId) {
       title.textContent = (entry.mode?.startsWith("k_")&&labels[entry.mode]) || entry.title || labels[entry.mode] || "Локальный чек-лист";
       const meta = document.createElement("small");
       const equipment = [entry.state?.general?.type, entry.state?.general?.number ? "№ " + entry.state.general.number : ""].filter(Boolean).join(" ");
-      meta.textContent = (labels[entry.mode] || entry.mode) + (equipment ? " · " + equipment : "") + " · Изменён " + formatDate(entry.updatedAt);
+      meta.textContent = "Изменён " + formatDate(entry.updatedAt);
       const status = document.createElement("span");
       status.className = "status-pill " + (entry.sync === "synced" ? "done" : "progress");
       status.textContent = entry.mileageConflict ? "Проверьте пробег" : entry.sync === "synced" ? "✓ В облаке" : entry.sync === "pending-sync" ? "Ожидает синхронизации" : "Только на устройстве";
@@ -696,7 +722,7 @@ async function renderLocalOfflineChecklists(api, requestId) {
       actions.style.gap = "8px";
       const open = document.createElement("a");
       open.className = "btn secondary";
-      open.textContent = "Продолжить заполнение";
+      open.textContent = "Продолжить";
       open.href = "./prototype/checklist/?mode=" + encodeURIComponent(entry.mode) + "&openLocalChecklist=" + encodeURIComponent(entry.instanceId);
       open.setAttribute("aria-label", "Открыть " + (entry.title || "локальный чек-лист"));
       const details=document.createElement("a");
