@@ -1,5 +1,5 @@
 // Test fleet mileage: employee input stays manual; only fully completed inspections raise the floor.
-const KEY="tmh_test_fleet_mileage_v1:";
+const KEY="tmh_test_fleet_mileage_reset_20261211:";
 const SERIES=new Set(["2ЭС5К","3ЭС5К","4ЭС5К"]);
 const TRANS={A:"А",B:"В",C:"С",E:"Е",H:"Н",K:"К",M:"М",O:"О",P:"Р",T:"Т",X:"Х",Y:"У",Ё:"Е"};
 export function mileageKey(series,number){

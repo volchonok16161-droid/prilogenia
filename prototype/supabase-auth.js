@@ -13,14 +13,27 @@ import { createOfflineChecklistInstances } from "./offline-checklist-instances.j
 
 const SUPABASE_URL = "https://fecigiwjtbtabnsfsdym.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_j-bQu5o4dgj13X-8_7maOA_7KvkLuqH";
-const STORAGE_KEY = "tmh-supabase-auth-v1";
+const STORAGE_KEY = "tmh-supabase-auth-reset-20261211";
 // A device-local owner pointer survives transient Supabase session cache loss.
 // This is an owner selector, never a proof of server authentication.
-const OFFLINE_OWNER_KEY = "tmh-offline-verified-owner-v1";
+const OFFLINE_OWNER_KEY = "tmh-offline-verified-owner-reset-20261211";
 
 // The parent page owns one shared offline vault factory; embedded checklist
 // runtimes access it through parent.TMHAuth without opening separate databases.
-const offlineVault = createOfflineVault();
+// Start a clean device vault after the explicitly requested reset.
+const offlineVault = createOfflineVault({database:{dbName:"tmh-offline-vault-reset-20261211"}});
+try {
+ const resetKey="tmh-reset-cleaned-20261211";
+ if(globalThis.localStorage?.getItem(resetKey)!=="true"){
+  const oldKeys=[];
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(/^(?:checklist_(?:2es5k_v1|housings_v4|hydro_v1|tt_v1|msud_v1|custom_k_[a-z0-9_-]+_v1))(?:::user:.*)?$/i.test(k)||k.startsWith("tmh_test_fleet_mileage_v1:")||["tmh-supabase-auth-v1","tmh-offline-verified-owner-v1","tmh-offline-logout-requested"].includes(k)))oldKeys.push(k);}
+  oldKeys.forEach(k=>localStorage.removeItem(k));
+  localStorage.setItem(resetKey,"true");
+  // Old tabs may hold the old DB open; the new namespace is independent.
+  const removal=globalThis.indexedDB?.deleteDatabase("tmh-offline-vault");
+  if(removal)removal.onblocked=()=>console.warn("Закройте старые вкладки для физической очистки прежней локальной базы");
+ }
+}catch(e){console.warn("Очистка старого локального хранилища",e);}
 const fleetMileage=createFleetMileage({
  storage:globalThis.localStorage,getClient:()=>getSupabaseClient(),
  onChange(uid){try{window.dispatchEvent(new CustomEvent("tmh-mileage-updated",{detail:{userId:uid}}));}catch{}}
@@ -187,7 +200,7 @@ async function getSupabaseClient() {
     clientPromise = import("https://esm.sh/@supabase/supabase-js@2.118.0")
       .then(({ createClient }) => {
         client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-          global:{headers:{'X-Client-Info':'tmh-test-mileage-v1'}},
+          global:{headers:{'X-Client-Info':'tmh-test-mileage-v1 tmh-reset-20261211'}},
           auth: {
             persistSession: true,
             autoRefreshToken: true,
