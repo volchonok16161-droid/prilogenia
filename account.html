@@ -580,9 +580,10 @@ async function loadEmployees(api, requestId = cabinetLoadSequence) {
       if(identity?.profile?.role==="developer"){
         const locations=document.createElement("details");locations.className="employee-locations";
         const heading=document.createElement("summary");
-        const center=(locationDirectory?.centers||[]).find(c=>c.name===employee.display_name);
-        const places=center?(locationDirectory.locations||[]).filter(l=>l.center_id===center.id):[];
-        heading.textContent=locationDirectory?(center?"Места осмотра: "+places.length:"ГЦ не определён по названию"):"Справочник мест недоступен";
+        const membership=(locationDirectory?.centerAccounts||[]).find(item=>item.user_id===employee.id);
+        const center=membership?(locationDirectory?.centers||[]).find(c=>Number(c.id)===Number(membership.center_id)):null;
+        const places=center?(locationDirectory.locations||[]).filter(l=>Number(l.center_id)===Number(center.id)):[];
+        heading.textContent=locationDirectory?(center?"ГЦ: "+center.name+" · места осмотра: "+places.length:"ГЦ не закреплён за аккаунтом"):"Справочник мест недоступен";
         locations.append(heading);
         for(const place of places){const line=document.createElement("div");line.textContent=place.name;locations.append(line);}
         if(center&&!places.length){const line=document.createElement("div");line.textContent="Нет закреплённых мест";locations.append(line);}
