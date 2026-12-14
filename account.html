@@ -864,6 +864,19 @@ async function renderOfflineCabinet(api, identity, requestId) {
   $("content").classList.remove("hidden");
   $("loading").classList.add("hidden");
 }
+function cabinetStageTimeout(promise, ms, label) {
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const error = new Error(label + " не завершилась за " + Math.round(ms / 1000) + " сек.");
+        error.code = "CABINET_STAGE_TIMEOUT";
+        reject(error);
+      }, ms);
+    })
+  ]).finally(() => clearTimeout(timer));
+}
 async function loadCabinet() {
   const requestId = ++cabinetLoadSequence;
   resetDailyCenterPlan();
@@ -941,10 +954,23 @@ async function loadCabinet() {
     console.warn("Expired complex restore safety-copy cleanup was deferred", cleanupError);
   }
   if (typeof api.activateDeviceVault === "function") {
-    try { await api.activateDeviceVault(identity); }
-    catch (error) { console.warn("Device-local checklist storage is unavailable", error); }
+    try {
+      await cabinetStageTimeout(api.activateDeviceVault(identity), 12000, "Подготовка защищённого хранилища устройства");
+    } catch (error) {
+      // A new/unsupported device must not be locked out of its cloud cabinet
+      // because IndexedDB/WebCrypto initialization is delayed or unavailable.
+      console.warn("Device-local checklist storage is unavailable; continuing with cloud cabinet", error);
+    }
   }
-  const localCenterEntries = await renderLocalOfflineChecklists(api, requestId);
+  let localCenterEntries = [];
+  try {
+    localCenterEntries = await cabinetStageTimeout(
+      renderLocalOfflineChecklists(api, requestId), 10000, "Загрузка локальных чек-листов"
+    );
+  } catch (error) {
+    // Keep cloud checklists accessible. Local data is not deleted or modified here.
+    console.warn("Local checklist view was deferred; cloud cabinet remains available", error);
+  }
   if (requestId !== cabinetLoadSequence) return;
   activeCabinetUserId = user.id;
   const rows = [];
