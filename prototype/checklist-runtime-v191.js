@@ -175,7 +175,7 @@ if(restoreButton){
       const context=getContext();
       const photoSync=createChecklistPhotoSync({authApi:api});
       const backup=createChecklistCloudBackup({authApi:api,storage:window.localStorage,photoSync,getState:function(){return context.state;},getMode:function(){return context.mode;},getStorageKey:function(){return context.storageKey;},persistState:function(){return context.persistState();},getChecklistDefinitions:function(){return context.definitions;},getChecklistType:function(){return context.checklistType;},getChecklistWorkflow:function(){return context.workflow;}});
-      const restore=createChecklistCloudRestore({authApi:api,getMode:function(){return context.mode;},getCurrentState:function(){return context.state;},beforeApply:async function(){await backup.createSnapshot({label:'Автокопия перед восстановлением'});},hydrateState:async function(state,metadata,manifest){return (await photoSync.restoreState({state,checklistId:metadata.id,manifest})).state;},applyState:context.applyState});
+      const restore=createChecklistCloudRestore({authApi:api,getMode:function(){return context.mode;},getCurrentState:function(){return context.state;},beforeApply:async function(){var s=context.state||{},g=s.general||{},hasIdentity=!!(String(g.type||'').trim()&&String(g.number||'').trim()),hasAnswers=!!(s.values&&Object.keys(s.values).some(function(k){var v=s.values[k];return v&&typeof v==='object'&&Object.keys(v).some(function(x){return v[x]!==''&&v[x]!==null&&v[x]!==undefined;});}));if(hasIdentity&&hasAnswers)await backup.createSnapshot({label:'Автокопия перед восстановлением'});},hydrateState:async function(state,metadata,manifest){return (await photoSync.restoreState({state,checklistId:metadata.id,manifest})).state;},applyState:context.applyState});
       const __openId=(function(){try{return new URLSearchParams(window.location.search).get('openChecklist');}catch(e){return null;}})();
       if(__openId){
         await restore.restore(__openId);
@@ -201,6 +201,7 @@ if(restoreButton){
   const __parentOwnsCloudRestore=false;
   /* Auto-open is coordinated by the runtime after local state hydration. */
 }
+window.__TMH_CLOUD_RESTORE_READY=Promise.resolve(Boolean(restoreButton));
 const actCopyButton=document.getElementById('tmhActCopyUploadBtn');
 const actCopyFile=document.getElementById('tmhActCopyFile');
 if(actCopyButton&&actCopyFile){
@@ -642,7 +643,7 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
     'if(params.get("openChecklist")&&!window.__TMH_ROUTE_CLOUD_RESTORE_TRIGGERED){window.__TMH_ROUTE_CLOUD_RESTORE_TRIGGERED=true;try{if(typeof startApp!=="function")throw new Error("Не удалось загрузить состояние чек-листа");await startApp(false);',
     'if(typeof __PS!=="undefined"&&__PS.chain)await __PS.chain;if(typeof __tmhOfflineSaveChain!=="undefined"&&__tmhOfflineSaveChain)await __tmhOfflineSaveChain;if(typeof __tmhOfflineSaveError!=="undefined"&&__tmhOfflineSaveError)throw new Error("Не удалось завершить локальное сохранение перед восстановлением");',
     'var context=typeof window.__TMH_GET_CLOUD_BACKUP_CONTEXT==="function"?window.__TMH_GET_CLOUD_BACKUP_CONTEXT():null;if(!context||!context.state||!context.state.general||!context.state.values)throw new Error("Локальное состояние не загружено полностью; облачное восстановление отменено");',
-    'var restoreButton=document.getElementById("tmhCloudRestoreBtn");if(!restoreButton)throw new Error("Кнопка восстановления облачной копии недоступна");restoreButton.click();',
+    'var restoreButton=document.getElementById("tmhCloudRestoreBtn");if(!restoreButton)throw new Error("Кнопка восстановления облачной копии недоступна");if(!window.__TMH_CLOUD_RESTORE_READY)throw new Error("Модуль восстановления ещё не готов");await window.__TMH_CLOUD_RESTORE_READY;window.__TMH_ROUTE_CLOUD_RESTORE_TRIGGERED=true;restoreButton.click();',
     '}catch(error){console.error("Cloud restore preparation failed",error);if(typeof showToast==="function")showToast(error&&error.message||"Не удалось подготовить локальную копию");}return true;}',
     'return await original.apply(this,arguments);};}',
     '})();<\/script>'
