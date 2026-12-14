@@ -75,7 +75,7 @@ export function createOfflineChecklistInstances({
     };
   }
 
-  async function persist(instanceId, mode, state, { create = false, localOnly = false, reservedCloudId = null } = {}) {
+  async function persist(instanceId, mode, state, { create = false, localOnly = false, reservedCloudId = null, restoreExistingCloud = false } = {}) {
     const key = storageId(instanceId);
     const normalizedMode = assertMode(mode);
     assertState(state);
@@ -106,7 +106,7 @@ export function createOfflineChecklistInstances({
     }
     if(reservedCloudId && cloudId!==reservedCloudId)throw new Error("Идентификатор задания не совпадает с локальным черновиком");
     const cloudState = await database.getCloudState(uid, cloudId);
-    if(reservedCloudId && cloudState?.revision)throw new Error("Облачная копия уже существует; создание отменено");
+    if(reservedCloudId && cloudState?.revision && !restoreExistingCloud)throw new Error("Облачная копия уже существует; создание отменено");
     const envelope = buildOfflineCloudEnvelope({
       mode: normalizedMode,
       state,
@@ -178,6 +178,12 @@ export function createOfflineChecklistInstances({
     return save(id,mode,state,{create:true,reservedCloudId:id});
   }
 
+  // Import an existing cloud checklist as an encrypted, local-only instance.
+  // It must never enqueue an upload: the cloud record remains the source of truth.
+  async function createRestored(id,mode,state){
+    return save(id,mode,state,{create:true,reservedCloudId:id,localOnly:true,restoreExistingCloud:true});
+  }
+
   async function load(instanceId) {
     const row = await database.getRecord(storageId(instanceId), uid);
     return decode(row);
@@ -197,5 +203,5 @@ export function createOfflineChecklistInstances({
     return result.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
   }
 
-  return Object.freeze({ create, createReserved, save, load, list });
+  return Object.freeze({ create, createReserved, createRestored, save, load, list });
 }
