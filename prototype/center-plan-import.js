@@ -17,7 +17,7 @@ export const keyOf=r=>seriesOf(r.series)+"|"+numOf(r.number);
 export function classifyTitle(title){
  const t=norm(title);
  if(t.includes("ГИДРОДЕМПФЕР"))return "hydro";
- if(/РТ\\s*[-–—]?\\s*130/.test(t))return "rt130";
+ if(/РТ\s*[-–—]?\s*130/.test(t))return "rt130";
  if(t.includes("КОМПЛЕКСНЫЙ"))return "complex";
  for(const [name,code] of [["ОНДЦЭ","ondce"],["КМБ","kmb"],["БЦВ","bcv"],["БИ","bi"]])if(new RegExp("(^|[^А-ЯЁ])"+name+"([^А-ЯЁ]|$)").test(t))return code;
  return null;
