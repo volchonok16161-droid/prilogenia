@@ -22,7 +22,7 @@ export function classifyTitle(title){
  for(const [name,code] of [["ОНДЦЭ","ondce"],["КМБ","kmb"],["БЦВ","bcv"],["БИ","bi"]])if(new RegExp("(^|[^А-ЯЁ])"+name+"([^А-ЯЁ]|$)").test(t))return code;
  return null;
 }
-export function repairCodes(v){return [...new Set([...norm(v).replace(/[–—]/g,"-").matchAll(/(ТО|ТР)\s*-\s*(\d+)/g)].map(m=>m[1]+"-"+m[2]))].sort()}
+export function repairCodes(v){return [...new Set([...norm(v).replace(/[–—]/g,"-").matchAll(/(ТО|ТР)\s*-\s*(\d+)/g)].map(m=>{const code=m[1]+"-"+m[2];return code==="ТР-50"?"ТР-1":code==="ТР-250"?"ТР-2":code==="ТР-500"?"ТР-3":code;}))].sort()}
 export function applicable(row,rules){
  const codes=new Set(row.tasks.map(classifyTitle).filter(Boolean)),repairs=repairCodes(row.repair);
  return rules.filter(rule=>codes.has(rule.code)&&rule.repairs.some(r=>repairs.includes(r))).map(r=>r.code).sort();
