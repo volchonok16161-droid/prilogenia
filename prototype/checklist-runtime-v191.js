@@ -157,7 +157,7 @@ window.__TMH_INSPECT_ACT_FOR_EXCEL__=()=>inspectActForExcel({getContext:window._
 const restoreButton=document.getElementById('tmhCloudRestoreBtn');
 const __autoOpenChecklistId=(function(){try{return new URLSearchParams(window.location.search).get('openChecklist');}catch(e){return null;}})();
 if(restoreButton){
-  restoreButton.addEventListener('click',async function(){
+  restoreButton.addEventListener('click',function(){window.__TMH_CLOUD_RESTORE_ERROR=null;window.__TMH_CLOUD_RESTORE_OPERATION=(async function(){
     if(restoreButton.disabled)return;
     const requestedChecklistId=__autoOpenChecklistId;
     if(!requestedChecklistId&&!window.confirm('Открыть список облачных копий для режима '+${JSON.stringify(mode)}+'?'))return;
@@ -193,8 +193,9 @@ if(restoreButton){
       if(!window.confirm('Восстановить «'+selected.title+'»? Текущая локальная версия сначала будет сохранена в облако. Локальные фотографии останутся на устройстве.'))return;
       restoreButton.textContent='⏳ Создаю копию и восстанавливаю…';await restore.restore(selected.id);
       if(typeof showToast==='function')showToast('Чек-лист восстановлен. Локальные фотографии сохранены.');else window.alert('Чек-лист восстановлен. Локальные фотографии сохранены.');
-    }catch(error){console.error('Embedded cloud restore failed',error);const message=String(error&&error.message||'Не удалось восстановить чек-лист');if(typeof showToast==='function')showToast(message);else window.alert(message);}
+    }catch(error){console.error('Embedded cloud restore failed',error);const message=String(error&&error.message||'Не удалось восстановить чек-лист');window.__TMH_CLOUD_RESTORE_ERROR=message;if(typeof showToast==='function')showToast(message);else window.alert(message);}
     finally{restoreButton.disabled=false;restoreButton.textContent=oldText;}
+    })();return window.__TMH_CLOUD_RESTORE_OPERATION;
   });
   // The parent page owns the native restore flow when available. Do not
   // auto-restore the same URL from the embedded srcdoc as well.
@@ -643,7 +644,7 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
     'if(params.get("openChecklist")&&!window.__TMH_ROUTE_CLOUD_RESTORE_TRIGGERED){window.__TMH_ROUTE_CLOUD_RESTORE_TRIGGERED=true;try{if(typeof startApp!=="function")throw new Error("Не удалось загрузить состояние чек-листа");await startApp(false);',
     'if(typeof __PS!=="undefined"&&__PS.chain)await __PS.chain;if(typeof __tmhOfflineSaveChain!=="undefined"&&__tmhOfflineSaveChain)await __tmhOfflineSaveChain;if(typeof __tmhOfflineSaveError!=="undefined"&&__tmhOfflineSaveError)throw new Error("Не удалось завершить локальное сохранение перед восстановлением");',
     'var context=typeof window.__TMH_GET_CLOUD_BACKUP_CONTEXT==="function"?window.__TMH_GET_CLOUD_BACKUP_CONTEXT():null;if(!context||!context.state||!context.state.general||!context.state.values)throw new Error("Локальное состояние не загружено полностью; облачное восстановление отменено");',
-    'var restoreButton=document.getElementById("tmhCloudRestoreBtn");if(!restoreButton)throw new Error("Кнопка восстановления облачной копии недоступна");if(!window.__TMH_CLOUD_RESTORE_READY)throw new Error("Модуль восстановления ещё не готов");await window.__TMH_CLOUD_RESTORE_READY;window.__TMH_ROUTE_CLOUD_RESTORE_TRIGGERED=true;restoreButton.click();',
+    'var restoreButton=document.getElementById("tmhCloudRestoreBtn");if(!restoreButton)throw new Error("Кнопка восстановления облачной копии недоступна");if(!window.__TMH_CLOUD_RESTORE_READY)throw new Error("Модуль восстановления ещё не готов");await window.__TMH_CLOUD_RESTORE_READY;window.__TMH_ROUTE_CLOUD_RESTORE_TRIGGERED=true;restoreButton.click();if(!window.__TMH_CLOUD_RESTORE_OPERATION)throw new Error('Восстановление не запустилось');await window.__TMH_CLOUD_RESTORE_OPERATION;if(window.__TMH_CLOUD_RESTORE_ERROR)throw new Error(window.__TMH_CLOUD_RESTORE_ERROR);',
     '}catch(error){console.error("Cloud restore preparation failed",error);if(typeof showToast==="function")showToast(error&&error.message||"Не удалось подготовить локальную копию");}return true;}',
     'return await original.apply(this,arguments);};}',
     '})();<\/script>'
