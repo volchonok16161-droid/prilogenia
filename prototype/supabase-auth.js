@@ -684,7 +684,24 @@ async function openPlannedChecklist(assignmentId){
    if(existing.cloudId!==data.checklistId||existing.mode!==data.mode||Number(existing.state?.__tmhPlanAssignment?.id)!==Number(assignmentId))throw Error("Локальная копия не соответствует назначению");
    return {instanceId:existing.instanceId,mode:existing.mode};
   }
-  if(data.cloudExists)throw Error("Облачная копия уже существует, но локальная отсутствует. Восстановление на другом устройстве пока не подключено; обратитесь к разработчику.");
+  if(data.cloudExists){
+   // Restore the exact existing cloud record into this device's encrypted vault.
+   // Do not create a new cloud row and do not enqueue an upload during import.
+   const restoreApi={getClient:getSupabaseClient,getCurrentIdentity};
+   const cloud=createCloudSync(restoreApi);
+   const row=await cloud.get(data.checklistId);
+   if(!row?.payload?.state||row.payload.mode!==data.mode)throw Error("Облачный чек-лист не содержит подходящего состояния для этого назначения");
+   const photoSync=createChecklistPhotoSync({authApi:restoreApi});
+   const manifest=Array.isArray(row.payload.photoManifest)?row.payload.photoManifest:(Array.isArray(row.payload.photos)?row.payload.photos:[]);
+   const hydrated=await photoSync.restoreState({state:structuredClone(row.payload.state),checklistId:row.id,manifest});
+   const restoredState=hydrated.state;
+   restoredState.__tmhPlanAssignment={id:Number(assignmentId),checklistId:data.checklistId,series:data.series,number:String(data.number),location:data.location,repair:data.repair};
+   assertActiveOfflineContext(uid,vault);
+   const imported=await instances.createRestored(data.checklistId,data.mode,restoredState);
+   assertActiveOfflineContext(uid,vault);
+   if(!imported.saved||imported.cloudId!==data.checklistId)throw Error("Не удалось безопасно сохранить облачный чек-лист на устройстве");
+   return {instanceId:imported.instanceId,mode:data.mode,restored:true,revision:row.revision};
+  }
   const snapshot={general:{type:data.series,number:String(data.number),date:"",depot:data.depot||"",place:data.location,repair:data.repair,mileage:"",selectedSections:[],selectedTelezhki:[],selectedTypes:[],notice:""},values:{},selected:[],selectedSections:[],changeLog:[],__tmhPlanAssignment:{id:Number(assignmentId),checklistId:data.checklistId,series:data.series,number:String(data.number),location:data.location,repair:data.repair}};
   const result=await instances.createReserved(data.checklistId,data.mode,snapshot);
   assertActiveOfflineContext(uid,vault);
