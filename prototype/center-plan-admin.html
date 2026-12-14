@@ -150,8 +150,18 @@ async function renderMembership(){
  const host=$("membershipRows");host.replaceChildren();
  try{
   const data=await rpc("tmh_test_center_plan_membership_overview",{});
-  $("membershipSummary").textContent=data.length+" ГЦ · аккаунтов закреплено: "+data.reduce((n,r)=>n+r.accounts.length,0)+" · подключено: "+data.filter(r=>r.enabled).length;
-  for(const r of data){const line=el("div",null,"line");line.append(el("strong",r.center),el("div",r.accounts.length?r.accounts.join(", "):"Нет закреплённого аккаунта",r.accounts.length?"muted":"warning"),el("div",r.enabled?"Актуальный план подключён":"Ожидает подключения",r.enabled?"good":"muted"));host.append(line);}
+  $("membershipSummary").textContent=data.length+" ГЦ · аккаунтов закреплено: "+data.reduce((n,r)=>n+(Array.isArray(r.accounts)?r.accounts.length:0),0)+" · подключено: "+data.filter(r=>r.enabled).length;
+  for(const r of data){
+   const accounts=Array.isArray(r.accounts)?r.accounts:[];
+   const line=el("div",null,"line");
+   line.append(el("strong",r.center+" · ID ГЦ "+r.centerId));
+   const accountList=el("div",null,accounts.length?"muted":"warning");
+   if(accounts.length){
+    for(const account of accounts)accountList.append(el("div",(account.displayName||"Без имени")+" · ID "+account.userId+" · "+(account.role||"сотрудник"),"muted"));
+   }else accountList.textContent="Нет закреплённого аккаунта";
+   line.append(accountList,el("div",r.enabled?"Актуальный план подключён":"Ожидает подключения",r.enabled?"good":"muted"));
+   host.append(line);
+  }
  }catch(e){host.append(el("p",e.message||"Не удалось загрузить закрепления.","error"));}
 }
 async function cleanupResetFiles(){
