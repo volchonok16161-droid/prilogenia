@@ -77,10 +77,14 @@ export function createOfflineVaultMigration({ sourceDatabase, targetDatabase, so
 
   async function inspect(userId) {
     const plan = await prepare(userId);
+    const collisions = typeof targetDatabase.checkUserSnapshotImport === "function"
+      ? await targetDatabase.checkUserSnapshotImport({ userId: plan.userId, records: plan.records, queue: plan.queue, conflicts: plan.conflicts, meta: plan.meta })
+      : [];
     return Object.freeze({
       userId: plan.userId,
-      ready: true,
+      ready: collisions.length === 0,
       source: plan.sourceCounts,
+      collisions,
       target: "All encrypted payloads were decrypted and re-encrypted successfully. No data was written.",
       queuePolicy: "Pending and processing operations will be imported as migration-paused and will not sync automatically.",
     });
