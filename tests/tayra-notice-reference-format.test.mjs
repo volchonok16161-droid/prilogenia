@@ -29,7 +29,7 @@ test("dynamic defects are embedded in the notice's first prose paragraph, withou
  assert.doesNotMatch(doc.html,/ВИП-4000-2М/);
 });
 test("multiple leaks retain section/block detail without changing one-page reference structure",()=>{
- const doc=buildTayraNotice({general,cases:[...defects,{...defects,seal:"Нет",shaft:"Да",section:"Секция №3",block:"U2"}]});
+ const doc=buildTayraNotice({general,cases:[...defects,{...defects[0],seal:"Нет",shaft:"Да",section:"Секция №3",block:"U2"}]});
  assert.equal(doc.defects,2);
  assert.match(doc.html,/Секция №2, U1/);
  assert.match(doc.html,/Секция №3, U2/);

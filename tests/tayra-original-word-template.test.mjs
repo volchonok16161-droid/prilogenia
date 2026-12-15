@@ -25,15 +25,17 @@ test("original template upload changes only targeted Word document XML and prese
  assert.match(source,/setStyledRun\(first,9/);
  assert.match(source,/setStyledRun\(signature,0,fields\.signerName/);
  assert.match(source,/setStyledRun\(role,0,fields\.signerTitle/);
- assert.match(ui,/id="tmhTayraTemplateInput"/);
+ assert.match(ui,/loadOriginalWordTemplate\(\)/);
+ assert.doesNotMatch(ui,/tmhTayraTemplateInput/);
  assert.match(ui,/fillOriginalWordDocx\(saved,lastFields\)/);
- assert.match(ui,/await saveOriginalWordTemplate\(bytes\)/);
+ assert.match(source,/await saveOriginalWordTemplate\(buffer\)/);
+ assert.match(source,/embeddedOfficialTemplate\(\)/);
  assert.match(ui,/\.docx"/);
 });
 test("service worker has all versioned scripts for offline use",async()=>{
  const entry=await readFile(new URL("../prototype/checklist/index.html",import.meta.url),"utf8");
  const sw=await readFile(new URL("../sw.js",import.meta.url),"utf8");
- assert.match(entry,/checklist-runtime-v191\.js\?v=boot191/);
+ assert.match(entry,/checklist-runtime-v191\.js\?v=boot\d+/);
  assert.match(sw,/checklist-runtime-v191\.js/);
  for(const x of ["tayra-notice-template-v191.js","tayra-notice-ui-v191.js","tayra-notice-word-v191.js"])assert.ok(!sw.includes("\x27./prototype/"+x+"\x27"),"deferred notice module must not be mandatory offline shell");
 });

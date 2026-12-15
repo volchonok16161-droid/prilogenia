@@ -14,10 +14,10 @@ test("service worker caches GET only and excludes auth writes", () => {
   assert.match(source, /if \(req\.method !== 'GET'\) return/);
   assert.match(source, /const APP_SHELL = \[/);
 });
-test("reference data returns cached content quickly while refreshing in background", () => {
-  assert.match(source, /const cached = await caches\.match\(key\)/);
-  assert.match(source, /const timeoutMs = cached \? 1200 : 4000/);
-  assert.match(source, /event\.waitUntil\(networkPromise\.catch\(\(\) => \{\}\)\)/);
-  assert.match(source, /if \(outcome\.response && outcome\.response\.ok\) return outcome\.response/);
-  assert.match(source, /if \(cached\) return cached/);
+test("reference data is served cache-first with a bounded background refresh", () => {
+  assert.match(source, /const cached = await cache\\.match\\(url\\.pathname\\) \\|\\| await caches\\.match\\(url\\.pathname\\)/);
+  assert.match(source, /event\\.waitUntil\\(network\\.catch\\(\\(\\) => \\{\\}\\)\\)/);
+  assert.match(source, /setTimeout\\(\\(\\) => resolve\\(cachedResponse\\(\\)\\), fresh\\?6500:1200\\)/);
+  assert.match(source, /return await Promise\\.race\\(\\[network,/);
+  assert.match(source, /if \\(cached\\) \\{/);
 });
