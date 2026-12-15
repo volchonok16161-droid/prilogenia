@@ -288,6 +288,18 @@ async function createLegacyVaultMigrationForActiveUser() {
       identity?.profile?.id !== userId || !ALLOWED_ROLES.has(identity?.profile?.role)) {
     throw new Error("A verified online login to the same account is required for migration");
   }
+  if (typeof globalThis.indexedDB?.databases !== "function") {
+    throw new Error("This browser cannot verify whether the preserved legacy database exists; migration is blocked safely");
+  }
+  const knownDatabases = await globalThis.indexedDB.databases();
+  if (!knownDatabases.some((entry) => entry.name === "tmh-offline-vault")) {
+    throw new Error("The preserved legacy offline database was not found on this device");
+  }
+  const legacyDeviceId = await legacyOfflineVault.database.getMeta("offline:device-id");
+  const legacyDeviceKey = await legacyOfflineVault.database.getMeta("offline:device-key:" + userId);
+  if (typeof legacyDeviceId !== "string" || !legacyDeviceKey) {
+    throw new Error("The preserved legacy vault has no usable device identity/key for this account");
+  }
   const sourceSession = await legacyOfflineVault.session.unlockDeviceKey(userId);
   return createOfflineVaultMigration({
     sourceDatabase: legacyOfflineVault.database,
