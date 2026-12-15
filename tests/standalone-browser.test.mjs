@@ -606,7 +606,7 @@ for (const [mode, expected] of [
 test("published checklist fixes invalidate the offline app shell", async () => {
   const sw=await readFile(resolve(ROOT,"sw.js"),"utf8");
   const html=await readFile(resolve(ROOT,"prototype/checklist/index.html"),"utf8");
-  assert.match(sw,/checklist-cache-v300-stability-preview-workbook-source/);
+  assert.match(sw,/checklist-cache-v301-verified-offline-vault-migration/);
   assert.match(html,/checklist-runtime-v191\.js\?v=boot269/);
 });
 
