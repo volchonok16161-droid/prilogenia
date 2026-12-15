@@ -557,7 +557,7 @@
         var ai=order.indexOf(a.key),bi=order.indexOf(b.key);
         return (ai<0?10000:ai)-(bi<0?10000:bi);
       });
-      var today=new Date().toLocaleDateString('en-CA');
+      var now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
       eq.fields=fields.filter(function(f){
         var setting=o.fields&&o.fields[f.key];
         if(!setting||setting.hidden!==true)return true;
