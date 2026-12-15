@@ -199,7 +199,8 @@ html.tmh-account-embedded main{padding-top:0}
   </div>
   </details>
   <section class="panel cabinet-section" id="cloudPanel" data-cabinet-section="cloud"><h2>Мои облачные чек-листы</h2><div id="checklists"><div class="empty">Загрузка списка…</div></div></section>
-  <section class="panel cabinet-section" id="localPanel" data-cabinet-section="local"><h2>Локальные чек-листы</h2><div id="localOfflineChecklists"><div class="empty">Проверяем локальное хранилище…</div></div><p class="muted" style="font-size:12px;margin:10px 0 0">Завершённые подтверждённые копии очищаются через 30 дней при открытии кабинета. Активные осмотры, назначения и несинхронизированные данные защищены.</p></section>
+  <section class="panel cabinet-section" id="localPanel" data-cabinet-section="local"><h2>Локальные чек-листы</h2><div id="localOfflineChecklists"><div class="empty">Проверяем локальное хранилище…</div></div><p class="muted" style="font-size:12px;margin:10px 0 0">Завершённые подтверждённые копии очищаются через 30 дней при открытии кабинета. Активные осмотры, назначения и несинхронизированные данные защищены.</p>
+  <details id="localCleanupLog" style="margin-top:12px"><summary>Журнал очистки локальных копий</summary><div id="localCleanupLogItems" class="muted" style="padding-top:8px">Загрузка журнала…</div></details></section>
 
   <section class="panel hidden" id="adminPanel" data-cabinet-section="employees" aria-labelledby="adminHeading">
    <details><summary id="adminHeading">Управление сотрудниками</summary>
@@ -714,6 +715,27 @@ async function renderLocalOfflineChecklists(api, requestId) {
   try {
     if(typeof api.cleanupLocalChecklistInstances==="function")await api.cleanupLocalChecklistInstances({olderThan30Days:true});
     const entries = await api.listOfflineChecklistInstances();
+    const cleanupLogHost = $("localCleanupLogItems");
+    if (cleanupLogHost && typeof api.listLocalChecklistCleanupLog === "function") {
+      try {
+        const history = await api.listLocalChecklistCleanupLog();
+        cleanupLogHost.replaceChildren();
+        if (!history.length) {
+          const emptyLog = document.createElement("p");
+          emptyLog.textContent = "Очистка ещё не выполнялась.";
+          cleanupLogHost.append(emptyLog);
+        } else {
+          for (const record of history) {
+            const line = document.createElement("p");
+            const reason = record.reason === "automatic-30-day" ? "Автоматическая очистка" : "Ручная очистка";
+            line.textContent = reason + " · " + formatDate(record.removedAt) + " · " + (record.mode || "Чек-лист");
+            cleanupLogHost.append(line);
+          }
+        }
+      } catch (logError) {
+        cleanupLogHost.textContent = "Журнал временно недоступен: " + (logError?.message || "ошибка");
+      }
+    }
     if (requestId !== cabinetLoadSequence) return;
     if (!entries.length) {
       const empty = document.createElement("div");

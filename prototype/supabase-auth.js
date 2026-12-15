@@ -758,6 +758,14 @@ async function cleanupLocalChecklistInstances({olderThan30Days=true}={}){
   return removed;
 }
 
+async function listLocalChecklistCleanupLog() {
+  const userId=activeOfflineUserId,vault=activeOfflineVault;
+  if(!userId||!vault)throw Error("Локальное хранилище не разблокировано");
+  const history=await offlineVault.database.listCleanupLog(userId,20);
+  assertActiveOfflineContext(userId,vault);
+  return history;
+}
+
 async function listOfflineChecklistInstances() {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   if (!userId || !vault) throw new Error("Офлайн-хранилище не разблокировано");
@@ -992,6 +1000,7 @@ const api = Object.freeze({
   listOfflineChecklistInstances,
   removeLocalChecklistInstance,
   cleanupLocalChecklistInstances,
+  listLocalChecklistCleanupLog,
   migrateLegacyChecklist,
   enableOfflineCloudSync,
   isOfflineVaultUnlocked() { return Boolean(activeOfflineVault && activeOfflineUserId); },

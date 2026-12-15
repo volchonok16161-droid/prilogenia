@@ -4,6 +4,12 @@ import { readFile } from "node:fs/promises";
 
 const auth = await readFile(new URL("../prototype/supabase-auth.js", import.meta.url), "utf8");
 
+test("local cleanup history is exposed only through the unlocked owner-scoped vault", () => {
+  assert.ok(auth.includes("async function listLocalChecklistCleanupLog()"));
+  assert.ok(auth.includes("offlineVault.database.listCleanupLog(userId,20)"));
+  assert.ok(auth.includes("listLocalChecklistCleanupLog,"));
+});
+
 test("Email and password remain the only interactive Supabase sign-in", () => {
   assert.match(auth, /async function signIn\(email, password\)/);
   assert.match(auth, /supabase\.auth\.signInWithPassword\(/);

@@ -65,6 +65,14 @@ test("failed atomic IndexedDB writes abort and drain the transaction completion 
 });
 
 
+test("confirmed local cleanup writes a bounded owner-scoped journal in the same transaction", () => {
+  assert.ok(source.includes('const logKey = "offline:cleanup-log:" + userId'));
+  assert.ok(source.includes('reason: cutoff ? "automatic-30-day" : "manual"'));
+  assert.ok(source.includes('history.concat(cleanupEntry).slice(-100)'));
+  assert.ok(source.includes('async function listCleanupLog(userId, limit = 20)'));
+  assert.ok(source.includes('listCleanupLog, listConflicts'));
+});
+
 test("device identity initialization uses an atomic metadata get-or-create", () => {
   assert.ok(source.includes("async function getOrCreateMeta(key, createValue)"));
   assert.ok(source.includes("const existing = await requestResult(store.get(key))"));

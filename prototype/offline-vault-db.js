@@ -292,6 +292,16 @@ export function createOfflineVaultDatabase({
       const activeKey="offline:active-instance:"+userId+":"+mode;
       const active=await requestResult(meta.get(activeKey));
       if(active?.value===id.slice("checklist-instance:".length))return false;
+      const logKey = "offline:cleanup-log:" + userId;
+      const previousLog = await requestResult(meta.get(logKey));
+      const history = Array.isArray(previousLog?.value) ? previousLog.value : [];
+      const cleanupEntry = {
+        instanceId: id.startsWith("checklist-instance:") ? id.slice("checklist-instance:".length) : id,
+        entityId, mode, updatedAt, syncedAt: cloud.syncedAt,
+        removedAt: new Date().toISOString(),
+        reason: cutoff ? "automatic-30-day" : "manual",
+      };
+      await requestResult(meta.put({ key: logKey, value: history.concat(cleanupEntry).slice(-100) }));
       await requestResult(records.delete([userId,id]));
       return true;
     });
@@ -528,6 +538,13 @@ export function createOfflineVaultDatabase({
     });
   }
 
+  async function listCleanupLog(userId, limit = 20) {
+    if (typeof userId !== "string" || !userId) fail("A valid account UUID is required");
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) fail("Cleanup log limit must be between 1 and 100");
+    const row = await getMeta("offline:cleanup-log:" + userId);
+    return Array.isArray(row) ? row.slice(-limit).reverse() : [];
+  }
+
   async function close() {
     if (!opening) return;
     const db = await opening;
@@ -537,6 +554,6 @@ export function createOfflineVaultDatabase({
 
   return Object.freeze({
     open, close, getMeta, setMeta, getOrCreateMeta, putMetaIfAbsent, getCloudState, putRecord, putRecordIfAbsent, putRecordAndEnqueue, putRecordAndCoalesceQueue, getRecord, listRecords, deleteRecord, removeSyncedInstance,
-    enqueue, listPending, claimQueueOperation, updateQueueOperation, renewQueueOperation, markSynced, getSaveDelivery, getFirstQueuedConflict, listPhotoCleanups, claimPhotoCleanup, updatePhotoCleanup, renewPhotoCleanup, completePhotoCleanup, saveConflict, listConflicts,
+    enqueue, listPending, claimQueueOperation, updateQueueOperation, renewQueueOperation, markSynced, getSaveDelivery, getFirstQueuedConflict, listPhotoCleanups, claimPhotoCleanup, updatePhotoCleanup, renewPhotoCleanup, completePhotoCleanup, saveConflict, listConflicts, listCleanupLog,
   });
 }
