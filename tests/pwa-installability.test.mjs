@@ -48,9 +48,9 @@ test("service worker maps the clean checklist URL to its own offline entry point
 });
 
 test("standalone checklist mounts the fixed bottom-left connection badge", async () => {
-  const connection = await readFile(new URL("../prototype/checklist-connection-status.js", import.meta.url), "utf8");
-  assert.match(connection, /position:fixed;left:10px;right:auto;bottom:/);
-  assert.match(connection, /Офлайн · локально/);
-  assert.match(connection, /Ожидает синхронизации/);
-  assert.match(connection, /tmh-offline-sync-status/);
+  assert.match(runtime, /tmhStandaloneConnectionRuntime/);
+  assert.match(runtime, /position:fixed;left:10px;right:auto;bottom:/);
+  assert.match(runtime, /Офлайн · локально/);
+  assert.match(runtime, /Ожидает синхронизации/);
+  assert.match(runtime, /tmh-offline-sync-status/);
 });
