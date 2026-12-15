@@ -6,13 +6,16 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
-test("VB-8 spring construction automatically marks both bolt checks as not required", async () => {
-  const source = await readFile(resolve(ROOT, "index.html"), "utf8");
-  assert.match(source, /f\('f0','Вид ВБ-8','select',\['Старый','Новый','Конструкция с пружиной'\]/);
-  assert.match(source, /normalizedVb8Kind==='старый'\|\|\/конструкц\.\*пружин\|пружин\.\*конструкц\//);
-  assert.match(source, /manage\(f1Select,'f1',notRequiredForKind\);manage\(f2Select,'f2',notRequiredForKind\)/);
-  assert.match(source, /else if\(eq\.id==='vb8'\)\{syncVb8OldNew\(iid,card\);\}/,
-    "saved VB-8 selection must be applied when an instance card is first rendered");
+test("complex checklist marks the two spring-inapplicable VB-8 operations as not required", async () => {
+  const source = await readFile(resolve(ROOT, "prototype/embedded/complex.js"), "utf8");
+  assert.match(source, /Установлен болт измененной конструкции \(При ТР-1\)/);
+  assert.match(source, /Визуальный контроль несоосности регулировочного болта \(После ТР-1\)/);
+  assert.match(source, /const targetKeys=\['f3','f1'\]/);
+  assert.match(source, /const spring=\/пружин\//);
+  assert.match(source, /addNotRequiredOption\(select\);select\.value='не требуется';select\.disabled=true;setVal\(iid,key,'не требуется'\)/);
+  assert.match(source, /__vb8SpringPrevious/);
+  assert.match(source, /delete values\[backupKey\]/,
+    "answers entered before selecting spring construction must be restored when the construction changes back");
 });
 
 test("RT-130 is assigned only to repair levels TR-1 through TR-3, not TO-2", async () => {
@@ -28,4 +31,11 @@ test("traction transformer checklist advertises TR-1, TR-2 and TR-3", async () =
   const tt = await readFile(resolve(ROOT, "prototype/embedded/tt.js"), "utf8");
   assert.match(index, /Чек-лист проверки тягового трансформатора при выполнении ТР-1 \(ТР-50\), ТР-2 \(ТР-250\), ТР-3 \(ТР-500\)/);
   assert.match(tt, /электровозов 2\(3,4\)ЭС5К при ТР-1 \(ТР-50\), ТР-2 \(ТР-250\), ТР-3 \(ТР-500\)/);
+});
+
+test("repair labels with TR-50, TR-250 or TR-500 and extra suffixes normalize to TR-1, TR-2 or TR-3", async () => {
+  const source = await readFile(resolve(ROOT, "prototype/center-plan-import.js"), "utf8");
+  assert.match(source, /m\[2\]==="50"\?"ТР-1"/);
+  assert.match(source, /m\[2\]==="250"\?"ТР-2"/);
+  assert.match(source, /m\[2\]==="500"\?"ТР-3"/);
 });
