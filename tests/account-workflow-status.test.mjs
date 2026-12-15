@@ -48,7 +48,7 @@ test("personal cabinet renders lifecycle indicators from owner-scoped cloud reco
   assert.match(page,/eq\("owner_id",ownerId\)/);
   assert.match(page,/Уведомления/);
   assert.match(page,/Документы/);
-  assert.match(html,/actLifecycle\.status/);
+  assert.match(page,/actLifecycle\.status/);
   assert.match(html,/Нет подтверждения/);
 });
 
