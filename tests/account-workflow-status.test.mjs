@@ -68,7 +68,9 @@ test("locomotive details read progress and workflow from the saved checklist pay
 });
 
 test("details render the checklist even when attachment metadata is unavailable",async()=>{
- const html=await readFile(new URL("../checklist-details.html",import.meta.url),"utf8");
+ const legacy=await readFile(new URL("../checklist-details.html",import.meta.url),"utf8");
+ const html=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
+ assert.match(legacy,/location\.replace\("\/prototype\/checklist-details\.html"/);
  const renderAt=html.indexOf("render(current,null)");
  const attachmentsAt=html.indexOf("const acts=await listChecklistActs(api,ownerId)");
  assert.ok(renderAt>0&&attachmentsAt>renderAt,"checklist renders before optional act request");

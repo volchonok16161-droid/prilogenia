@@ -607,7 +607,7 @@ test("published checklist fixes invalidate the offline app shell", async () => {
   const sw=await readFile(resolve(ROOT,"sw.js"),"utf8");
   const html=await readFile(resolve(ROOT,"prototype/checklist/index.html"),"utf8");
   assert.match(sw,/checklist-cache-v298-navigation-save-guard/);
-  assert.match(html,/checklist-runtime-v191\.js\?v=boot268/);
+  assert.match(html,/checklist-runtime-v191\.js\?v=boot269/);
 });
 
 test("cabinet action stays in the same browser tab and never opens a popup", async () => {
