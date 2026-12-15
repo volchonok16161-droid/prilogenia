@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feat/cloud-checklist-progress
+      - feat/operation-visibility-control
   workflow_dispatch:
 permissions:
   contents: read
