@@ -15,3 +15,11 @@ test('legacy checklist migration remains explicit and verifies the imported snap
   assert.match(source, /if \(confirmed !== true\) throw new Error/);
   assert.match(source, /JSON\.stringify\(imported\.value\) !== JSON\.stringify\(snapshot\)/);
 });
+
+test('the application reopens the original encrypted device vault instead of creating a reset namespace', async () => {
+  const auth = source;
+  const db = await readFile(new URL('../prototype/offline-vault-db.js', import.meta.url), 'utf8');
+  assert.match(auth, /const offlineVault = createOfflineVault\(\)/);
+  assert.match(db, /const DB_NAME = ["']tmh-offline-vault["']/);
+  assert.doesNotMatch(auth, /tmh-offline-vault-reset-20261211/);
+});
