@@ -12,7 +12,6 @@ const APP_SHELL = [
   './prototype/checklist-details.html',
   './prototype/app-navigation.js',
   './prototype/app-shell.css',
-  './prototype/app-shell.css',
   './employee-login.html',
   './examples.json',
   './oborudovanie.json',
@@ -260,6 +259,8 @@ const CABINET_OFFLINE_FILES = [
 const REQUIRED_APP_SHELL = [...new Set([
   './', './index.html', './prototype/checklist/index.html',
   './prototype/checklist-runtime-v191.js',
+  './prototype/app-navigation.js',
+  './prototype/app-shell.css',
   './prototype/embedded/tt.js', './prototype/embedded/bi.js',
   './prototype/embedded/hydro.js', './prototype/embedded/complex.js',
   './prototype/developer-tools-runtime.js', './prototype/tayra-notice-template.js',
