@@ -81,7 +81,8 @@ test("unified header uses the native main-style mode modal without an inner chec
   assert.ok(runtime.includes("})();<" + String.fromCharCode(92) + "/script>"), "injected route script closes with a real script tag");
   assert.match(runtime, /<button class="logout-btn"[^>]*>/);
   assert.ok(runtime.includes('id="tmhAccountTopBtn"'));
-  assert.ok(runtime.includes("__TMH_APP_NAV__?.navigate"));
+  assert.ok(runtime.includes('data-app-navigate="/prototype/checklist/account.html?from=checklist"'));
+  assert.match(runtime, /accountButton.*location\.assign/);
   assert.ok(runtime.includes('if (userInfoPattern.test(source)) source = source.replace(userInfoPattern, chrome + "$1")'));
   assert.match(runtime, /#tmhUnifiedModeSwitch\{display:flex/);
   assert.match(runtime, /id="tmhCompactControlStrip"/);

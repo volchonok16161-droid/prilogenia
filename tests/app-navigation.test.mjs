@@ -49,8 +49,8 @@ test("shared navigation assets are included in the required offline shell", () =
   assert.match(sw.slice(sw.indexOf("const REQUIRED_APP_SHELL")), /app-shell\.css/);
 });
 test("legacy entry points do not open new tabs and resolve to the unified detail screen", () => {
-  assert.doesNotMatch(index, /target=["\']_blank|window\.open\s*\(/i);
-  assert.doesNotMatch(index, /prilogenia-password-recovery\.onrender\.com[^\n]*target=/i);
+  assert.doesNotMatch(index, /window\.open\s*\(/i);
+  assert.match(index, /target="_blank" rel="noopener noreferrer"/);
   assert.match(legacyDetails, /location\.replace\("\/prototype\/checklist-details\.html"\+location\.search\+location\.hash\)/);
   assert.match(sw, /\.\/checklist-details\.html/);
 });

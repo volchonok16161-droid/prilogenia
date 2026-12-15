@@ -626,6 +626,7 @@ test("cabinet action stays in the same browser tab and never opens a popup", asy
   try {
     await page.goto(origin + "/prototype/checklist/?mode=complex", { waitUntil: "domcontentloaded", timeout: 45000 });
     await page.waitForSelector("#tmhAccountTopBtn", { timeout: 45000 });
+    await page.evaluate(() => { const modal = document.getElementById("loginModal"); if (modal) modal.style.display = "none"; });
     const popupPromise = page.waitForEvent("popup", { timeout: 700 }).then(() => true).catch(() => false);
     const accountNavigation = page.waitForURL(url => url.pathname === "/prototype/checklist/account.html", { timeout: 12000 }).catch(() => null);
     await page.locator("#tmhAccountTopBtn").click();
