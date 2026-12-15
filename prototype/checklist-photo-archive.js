@@ -6,14 +6,17 @@ export async function createPhotoArchive(workbook, values, equipment=[]) {
     if(!fields||typeof fields!=="object")continue;
     for(const [field, data] of Object.entries(fields)){
       if(!field.endsWith("_photo")||!data)continue;
-      if(typeof data!=="string")throw new Error("Фото "+instance+" / "+field+" не является изображением");
-      const match=/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(data);
-      if(!match)throw new Error("Фото "+instance+" / "+field+" повреждено или имеет неподдерживаемый формат. Экспорт отменён.");
-      const base64=match[2];
-      if(base64.length<32||base64.length%4!==0)throw new Error("Фото "+instance+" / "+field+" не полностью загружено. Экспорт отменён.");
       const eq=Array.isArray(equipment)?equipment.find(x=>instance===x?.id||instance.startsWith(x?.id+"|")):null;
       const fieldEntry=Array.isArray(eq?.fields)?eq.fields.find(x=>x.key+"_photo"===field):null;
       const isAct=instance==="__tmh_locomotive_act"&&field==="act_photo";
+      // Keep historical values in STATE, but only archive photos for operations
+      // that are currently part of the active equipment definition.
+      if(!isAct&&eq&&!fieldEntry)continue;
+      if(typeof data!=="string")throw new Error("Фото "+instance+" / "+field+" не является изображением");
+      const match=/^data:image\\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(data);
+      if(!match)throw new Error("Фото "+instance+" / "+field+" повреждено или имеет неподдерживаемый формат. Экспорт отменён.");
+      const base64=match[2];
+      if(base64.length<32||base64.length%4!==0)throw new Error("Фото "+instance+" / "+field+" не полностью загружено. Экспорт отменён.");
       photos.push({
         instance:isAct?"Документ по локомотиву":instance,
         field,
