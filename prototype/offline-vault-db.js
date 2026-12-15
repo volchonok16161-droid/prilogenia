@@ -559,12 +559,10 @@ export function createOfflineVaultDatabase({
         requestResult(tx.objectStore(STORES.CONFLICTS).index("byUser").getAll(userId)),
       ]);
       const prefixes = [
-        "offline:identity:" + userId,
         "offline:cloud-sync-enabled:" + userId,
         "offline:cloud-id:" + userId + ":",
         "offline:custom-instance-migration:" + userId + ":",
         "offline:active-instance:" + userId + ":",
-        "offline:plan-device:" + userId,
         "cloud-state:" + userId + ":",
         "photo-cleanup:" + userId + ":",
         "offline:cleanup-log:" + userId,
