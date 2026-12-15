@@ -31,6 +31,7 @@ test("details keep one compact progress section and show actual recorded history
   assert.match(html,/id="status"/);
   assert.match(html,/id="timeline"/);
   assert.match(html,/buildChecklistDetailTimeline\(row,w,act\)/);
+ assert.match(html,/description\.textContent=event\.detail/);
   assert.match(html,/aria-valuenow/);
   assert.match(html,/История каждого изменения полей пока не ведётся/);
 });
@@ -44,5 +45,5 @@ test("signed act is displayed in the current details page without opening a new 
 test("offline application caches the inspection timeline dependency",async()=>{
  const sw=await readFile(new URL("../sw.js",import.meta.url),"utf8");
  assert.match(sw,/\.\/prototype\/checklist-detail-timeline\.js/);
- assert.match(sw,/checklist-cache-v291-details-timeline/);
+ assert.match(sw,/checklist-cache-v292-details-timeline-detail/);
 });

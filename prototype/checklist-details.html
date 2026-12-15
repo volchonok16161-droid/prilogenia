@@ -319,7 +319,7 @@ const timelineEvents=buildChecklistDetailTimeline(row,w,act);
  const timelineHost=$("timeline");timelineHost.replaceChildren();
  for(const event of timelineEvents){
   const item=document.createElement("li"),title=document.createElement("strong"),time=document.createElement("time"),description=document.createElement("p");
-  title.textContent=event.title;time.dateTime=event.date;time.textContent=fmt(event.date);description.textContent=event.description;
+  title.textContent=event.title;time.dateTime=event.date;time.textContent=fmt(event.date);description.textContent=event.detail||"";
   item.append(title,time,description);timelineHost.append(item);
  }
  $("timelineEmpty").classList.toggle("hidden",timelineEvents.length>0);
