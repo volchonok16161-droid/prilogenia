@@ -144,12 +144,6 @@ h1{font-size:23px;margin:2px 0 5px}h2{font-size:17px;margin:0 0 12px}.muted{colo
   <p id="scopeLine" class="note"></p>
   <div id="attention" class="attention hidden" role="status"></div>
 </section>
-<section class="panel" id="timelinePanel">
- <h2>История осмотра</h2>
- <ol class="timeline" id="timeline"></ol>
- <p class="note" id="timelineEmpty">Нет записанных событий.</p>
- <p class="note">История каждого изменения полей пока не ведётся. Здесь отображаются только подтверждённые сохранённые события.</p>
-</section>
 <section class="panel">
   <h2>Документы</h2>
   <div class="document-line"><span>Excel</span><strong id="excel">Нет сведений</strong></div>
@@ -195,7 +189,6 @@ h1{font-size:23px;margin:2px 0 5px}h2{font-size:17px;margin:0 0 12px}.muted{colo
 <script type="module">
 import { isChecklistComplete } from "./prototype/checklist-status.js";
 import { buildChecklistWorkflowView } from "./prototype/checklist-workflow-status.js";
-import { buildChecklistDetailTimeline } from "./prototype/checklist-detail-timeline.js";
 import { buildChecklistEquipmentDetails } from "./prototype/checklist-equipment-details.js";
 import { listChecklistActs, uploadChecklistAct, getChecklistActLink } from "./prototype/checklist-acts.js";
 import { getActLifecycle } from "./prototype/checklist-act-status.js";
@@ -315,15 +308,7 @@ function render(row,act){
  $("notificationStatus").dataset.alert=notifications&&(notifications.pending+notifications.notSent+notifications.missingEvidence)>0||notifications?.required===0&&!notifications.verified?"true":"false";
  setText("excel",w.excelRequestedAt?"Запрос "+fmt(w.excelRequestedAt):"Запрос не зафиксирован");
  const actLifecycle=getActLifecycle({preparedAt:w.actPreparedAt,uploadedAct:act});
-const timelineEvents=buildChecklistDetailTimeline(row,w,act);
- const timelineHost=$("timeline");timelineHost.replaceChildren();
- for(const event of timelineEvents){
-  const item=document.createElement("li"),title=document.createElement("strong"),time=document.createElement("time"),description=document.createElement("p");
-  title.textContent=event.title;time.dateTime=event.date;time.textContent=fmt(event.date);description.textContent=event.detail||"";
-  item.append(title,time,description);timelineHost.append(item);
- }
- $("timelineEmpty").classList.toggle("hidden",timelineEvents.length>0);
- setText("actUpload",actsAvailable?actLifecycle.status:"Проверяем…");
+setText("actUpload",actsAvailable?actLifecycle.status:"Проверяем…");
  $("actUpload").dataset.alert=actLifecycle.stage==="not_prepared"?"true":"false";
  setText("actPrepared",w.actPreparedAt?fmt(w.actPreparedAt):"Нет подтверждения");
  setText("revision",String(row.revision??"—"));
