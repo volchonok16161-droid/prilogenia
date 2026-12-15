@@ -51,4 +51,13 @@ test("expired visibility settings restore operations without deleting saved answ
   assert.equal(future[0].fields.length,0);
   const expired=equipment();apply(expired,{vb8:{fields:{f3:{hidden:true,hiddenUntil:date(-1)}}}});
   assert.equal(expired[0].fields.length,1);
+
+  const newlyAdded=()=>[{id:"vb8",fields:[]}];
+  const newManual=newlyAdded();apply(newManual,{vb8:{fields:{newOp:{label:"Новая операция",hidden:true}}}});
+  assert.equal(newManual[0].fields.length,0);
+  const newFuture=newlyAdded();apply(newFuture,{vb8:{fields:{newOp:{label:"Новая операция",hidden:true,hiddenUntil:date(1)}}}});
+  assert.equal(newFuture[0].fields.length,0);
+  const newExpired=newlyAdded();apply(newExpired,{vb8:{fields:{newOp:{label:"Новая операция",hidden:true,hiddenUntil:date(-1)}}}});
+  assert.equal(newExpired[0].fields.length,1);
+  assert.equal(newExpired[0].fields[0].label,"Новая операция");
 });
