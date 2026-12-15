@@ -103,6 +103,13 @@ h1{font-size:23px;margin:2px 0 5px}h2{font-size:17px;margin:0 0 12px}.muted{colo
  .scope-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:550px){.page,.panel,.overview-card,.stat{min-width:0;overflow-wrap:anywhere}.actions .btn{min-height:44px;min-width:0;white-space:normal}.inspect-info,.result-grid,.scope-grid{gap:6px}.equipment-op{flex-wrap:wrap;overflow-wrap:anywhere}.equipment-op>*{min-width:0}.page img{max-width:100%;height:auto}.page{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}}
+#actViewer{border:0;border-radius:14px;padding:0;width:min(96vw,920px);height:min(92vh,920px);max-width:96vw;max-height:92vh;background:#fff;color:var(--ink);box-shadow:0 24px 70px #0006}
+#actViewer::backdrop{background:#10263b99}
+.act-viewer-shell{display:flex;flex-direction:column;height:100%}
+.act-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.act-viewer-body{flex:1;min-height:0;padding:8px}
+#actViewerObject{width:100%;height:100%;border:0;background:#f8fafc}
+.act-viewer-footer{padding:8px 14px;border-top:1px solid var(--line)}
 </style>
 <style id="tmhPilotNotificationHidden">
 #notificationDetail,#notificationStatus{display:none!important}
@@ -171,6 +178,13 @@ h1{font-size:23px;margin:2px 0 5px}h2{font-size:17px;margin:0 0 12px}.muted{colo
 </details>
 </div>
 </main>
+<dialog id="actViewer" aria-label="Просмотр акта">
+ <div class="act-viewer-shell">
+  <div class="act-viewer-head"><strong>Акт осмотра</strong><button class="btn" type="button" id="closeActViewer">Закрыть</button></div>
+  <div class="act-viewer-body"><object id="actViewerObject" type="application/pdf" aria-label="Акт осмотра"><p>Предпросмотр недоступен. Используйте ссылку скачивания ниже.</p></object></div>
+  <div class="act-viewer-footer"><a class="btn primary" id="actViewerDownload" href="#" download="Акт-осмотра.pdf">Скачать акт</a></div>
+ </div>
+</dialog>
 <script type="module" src="./prototype/supabase-auth.js"></script>
 <script type="module">
 import { isChecklistComplete } from "./prototype/checklist-status.js";
@@ -181,8 +195,34 @@ import { getActLifecycle } from "./prototype/checklist-act-status.js";
 const $=id=>document.getElementById(id);
 const fmt=v=>{if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat("ru-RU",{dateStyle:"medium",timeStyle:"short"}).format(d)};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-let current=null,verifiedAct=null,ownerId=null,api=null,actsAvailable=false,localPhoto=null,localRecord=false;
+let current=null,verifiedAct=null,ownerId=null,api=null,actsAvailable=false,localPhoto=null,localRecord=false,actViewerUrl=null;
 function setText(id,val){$(id).textContent=val}
+function releaseActViewer(){
+ const object=$("actViewerObject");object.removeAttribute("data");
+ if(actViewerUrl){URL.revokeObjectURL(actViewerUrl);actViewerUrl=null;}
+}
+function closeActViewer(){
+ const dialog=$("actViewer");
+ if(dialog.open)dialog.close();else releaseActViewer();
+}
+async function openActViewer(signedUrl){
+ const response=await fetch(signedUrl,{cache:"no-store",credentials:"omit"});
+ if(!response.ok)throw new Error("Не удалось получить файл акта ("+response.status+")");
+ const blob=await response.blob();
+ if(!blob.size)throw new Error("Файл акта пуст");
+ if(actViewerUrl)URL.revokeObjectURL(actViewerUrl);
+ actViewerUrl=URL.createObjectURL(blob);
+ const object=$("actViewerObject");
+ object.type=blob.type||"application/pdf";
+ object.data=actViewerUrl;
+ const download=$("actViewerDownload");
+ download.href=actViewerUrl;
+ download.download="Акт-осмотра"+(blob.type==="application/pdf"?".pdf":"");
+ $("actViewer").showModal();
+}
+$("closeActViewer").addEventListener("click",closeActViewer);
+$("actViewer").addEventListener("close",releaseActViewer);
+$("actViewer").addEventListener("click",event=>{if(event.target===$("actViewer"))closeActViewer();});
 function renderEquipmentDetails(payload){
  const groups=buildChecklistEquipmentDetails(payload),host=$("equipmentDetailList");host.replaceChildren();
  const answered=groups.reduce((n,g)=>n+g.answered,0);
@@ -365,7 +405,7 @@ $("viewAct").addEventListener("click",async()=>{
  }
  if(!verifiedAct)return;
  $("viewAct").disabled=true;
- try{const signed=await getChecklistActLink(api,verifiedAct);window.open(signed,"_blank","noopener,noreferrer")}
+ try{const signed=await getChecklistActLink(api,verifiedAct);await openActViewer(signed)}
  catch(e){window.alert("Не удалось открыть акт: "+(e?.message||e))}
  finally{$("viewAct").disabled=false}
 });

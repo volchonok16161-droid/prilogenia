@@ -25,7 +25,7 @@ test("timeline never invents Excel, act, or upload events from progress",()=>{
   assert.deepEqual(buildChecklistDetailTimeline({}, {}, null),[]);
 });
 test("details display overview cards and actual recorded history",async()=>{
-  const html=await readFile(new URL("../checklist-details.html",import.meta.url),"utf8");
+  const html=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
   assert.match(html,/id="overviewProgress"/);
   assert.match(html,/id="overviewDeviations"/);
   assert.match(html,/id="overviewAct"/);
@@ -35,8 +35,14 @@ test("details display overview cards and actual recorded history",async()=>{
   assert.match(html,/История каждого изменения полей пока не ведётся/);
 });
 
+test("signed act is displayed in the current details page without opening a new browser window",async()=>{
+ const html=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
+ assert.match(html,/id="actViewer"/);
+ assert.match(html,/await openActViewer\(signed\)/);
+ assert.doesNotMatch(html,/window\.open\(/);
+});
 test("offline application caches the inspection timeline dependency",async()=>{
  const sw=await readFile(new URL("../sw.js",import.meta.url),"utf8");
  assert.match(sw,/\.\/prototype\/checklist-detail-timeline\.js/);
- assert.match(sw,/checklist-cache-v163/);
+ assert.match(sw,/checklist-cache-v290-in-scope-details-viewer/);
 });
