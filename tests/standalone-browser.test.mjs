@@ -638,3 +638,29 @@ test("cabinet action stays in the same browser tab and never opens a popup", asy
     await page.close();
   }
 });
+test("inspection details back action returns to the canonical cabinet without a popup", async () => {
+  const page = await browser.newPage();
+  const mainNavigations = [];
+  page.on("framenavigated", frame => {
+    if (frame === page.mainFrame()) {
+      try { mainNavigations.push(new URL(frame.url()).pathname); } catch {}
+    }
+  });
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://fecigiwjtbtabnsfsdym.supabase.co/**", route => route.fulfill({
+    status: 401, contentType: "application/json",
+    body: JSON.stringify({ message: "Browser test: signed out", code: "invalid_token" })
+  }));
+  try {
+    await page.goto(origin + "/prototype/checklist-details.html?id=navigation-test", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.waitForSelector("#back[data-app-back]", { timeout: 30000 });
+    const popupPromise = page.waitForEvent("popup", { timeout: 700 }).then(() => true).catch(() => false);
+    const accountNavigation = page.waitForURL(url => url.pathname === "/prototype/checklist/account.html", { timeout: 12000 }).catch(() => null);
+    await page.locator("#back").click();
+    await accountNavigation;
+    assert.equal(await popupPromise, false, "details back must not open another tab");
+    assert.ok(mainNavigations.includes("/prototype/checklist/account.html"), "details back must return to the canonical cabinet route");
+  } finally {
+    await page.close();
+  }
+});
