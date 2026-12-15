@@ -21,7 +21,7 @@ export function backToCabinet() {
   let cameFromCabinet = false;
   try {
     const referrer = new URL(document.referrer);
-    cameFromCabinet = referrer.origin === location.origin && /(?:^|\\/)account\\.html$/.test(referrer.pathname);
+    cameFromCabinet = referrer.origin === location.origin && /account[.]html$/.test(referrer.pathname);
   } catch {}
   if (cameFromCabinet && history.length > 1) { history.back(); return true; }
   return navigateApp(APP_ROUTES.cabinet, { replace: true });

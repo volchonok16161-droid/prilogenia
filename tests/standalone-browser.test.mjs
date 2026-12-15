@@ -606,6 +606,34 @@ for (const [mode, expected] of [
 test("published checklist fixes invalidate the offline app shell", async () => {
   const sw=await readFile(resolve(ROOT,"sw.js"),"utf8");
   const html=await readFile(resolve(ROOT,"prototype/checklist/index.html"),"utf8");
-  assert.match(sw,/checklist-cache-v128/);
-  assert.match(html,/checklist-runtime\.js\?v=boot111/);
+  assert.match(sw,/checklist-cache-v296-unified-navigation-shell/);
+  assert.match(html,/checklist-runtime-v191\.js\?v=boot268/);
+});
+
+test("cabinet action stays in the same browser tab and never opens a popup", async () => {
+  const page = await browser.newPage();
+  const mainNavigations = [];
+  page.on("framenavigated", frame => {
+    if (frame === page.mainFrame()) {
+      try { mainNavigations.push(new URL(frame.url()).pathname); } catch {}
+    }
+  });
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://fecigiwjtbtabnsfsdym.supabase.co/**", route => route.fulfill({
+    status: 401, contentType: "application/json",
+    body: JSON.stringify({ message: "Browser test: signed out", code: "invalid_token" })
+  }));
+  try {
+    await page.goto(origin + "/prototype/checklist/?mode=complex", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.waitForSelector("#tmhAccountTopBtn", { timeout: 45000 });
+    const popupPromise = page.waitForEvent("popup", { timeout: 700 }).then(() => true).catch(() => false);
+    const accountNavigation = page.waitForEvent("framenavigated", frame => frame === page.mainFrame() && new URL(frame.url()).pathname === "/prototype/checklist/account.html");
+    await page.locator("#tmhAccountTopBtn").click();
+    await accountNavigation;
+    const popupOpened = await popupPromise;
+    assert.equal(popupOpened, false, "cabinet must not open another tab");
+    assert.ok(mainNavigations.includes("/prototype/checklist/account.html"), "the current tab must navigate through the canonical cabinet route");
+  } finally {
+    await page.close();
+  }
 });

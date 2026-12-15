@@ -12,6 +12,7 @@ const APP_SHELL = [
   './prototype/checklist-details.html',
   './prototype/app-navigation.js',
   './prototype/app-shell.css',
+  './prototype/app-shell.css',
   './employee-login.html',
   './examples.json',
   './oborudovanie.json',
