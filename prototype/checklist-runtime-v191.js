@@ -507,7 +507,7 @@ function injectUnifiedChrome(source, mode) {
   // The direct DOM path avoids relying on a global initialized later.
   // Build the cabinet on demand. Some Android browsers omit the injected
   // iframe from parsed template HTML; a native DOM-built workspace is robust.
-  const cabinetOpenCode = `location.assign('/account.html');`;
+  const cabinetOpenCode = `location.assign('/prototype/checklist/account.html');`;
   source = source.replace(/(<button class="logout-btn"[^>]*>)/i,
     '<button class="tmh-account-link" type="button" id="tmhAccountTopBtn" onclick="' +
     escapeHtml(cabinetOpenCode) + '">Личный кабинет</button>$1');
