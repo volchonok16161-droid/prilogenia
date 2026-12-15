@@ -54,7 +54,7 @@ function harness() {
     clients: { claim: async () => {}, matchAll: async () => [] }
   };
   vm.runInNewContext(swSource, { self, caches, fetch, Request, Response, URL, Date, Set,
-    Promise, Error, JSON, String, Number, setTimeout }, { filename: "sw.js" });
+    Promise, Error, JSON, String, Number, Headers, setTimeout }, { filename: "sw.js" });
   return {
     caches, missing, setConnected(value) { connected = value; },
     async install() {
@@ -83,7 +83,7 @@ test("risk workbook and index files are mandatory in the initial offline install
   const exceljs = await app.caches.match("https://preview.test/prototype/vendor/exceljs-4.4.0.min.js");
   assert.ok(exceljs);
   app.setConnected(false);
-  assert.equal((await app.offlineFetch(root + "zona_riska.xlsx?v=999")).body, "XLSX_DATA");
+  assert.equal((await app.offlineFetch(root + "zona_riska.xlsx?v=999")).body, "PK_FAKE_XLSX");
   assert.equal((await app.offlineFetch(root + "oborudovanie.json")).ok, true);
   assert.equal((await app.offlineFetch(root + "examples.json")).ok, true);
 });

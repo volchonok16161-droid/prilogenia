@@ -48,7 +48,7 @@ test("personal cabinet renders lifecycle indicators from owner-scoped cloud reco
   assert.match(page,/eq\("owner_id",ownerId\)/);
   assert.match(page,/Уведомления/);
   assert.match(page,/Документы/);
-  assert.match(html,/Не подтверждена/);
+  assert.match(html,/actLifecycle\.status/);
   assert.match(html,/Нет подтверждения/);
 });
 
@@ -61,8 +61,8 @@ test("locomotive details read progress and workflow from the saved checklist pay
   assert.match(page,/isChecklistComplete\(stats\)/);
   assert.match(page,/rawDev===null\|\|rawDev===undefined/);
   assert.match(page,/eq\("owner_id",ownerId\)/);
-  assert.match(page,/Точные количества заполненных/);
-  assert.match(page,/Выбрана только часть доступного объёма/);
+  assert.match(page,/Количество заполненных полей не сохранено/);
+  assert.match(page,/Часть оборудования не входит в этот осмотр/);
   const cabinet=await readFile(new URL("../account.html",import.meta.url),"utf8");
   assert.match(cabinet,/open\.textContent = "Открыть"/);
 });

@@ -74,5 +74,5 @@ test("published custom checklists are resolved before the first form opens", asy
 test("visual constructor supports search, duplication and non-technical operation selection", async () => {
   const source=await readFile(resolve(ROOT,"prototype/developer-tools-runtime.js"),"utf8");
   for(const feature of ["Найти операцию по названию","Копировать оборудование","Копировать чек-лист","Выберите ответ, чтобы увидеть требование к фото","Предпросмотр формы","next.setSelectionRange"])assert.ok(source.includes(feature),feature);
-  assert.match(source,/readOnly:true/);
+  assert.match(source,/Идентификатор операции/);
 });
