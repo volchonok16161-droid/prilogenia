@@ -45,7 +45,7 @@ export function createOfflineChecklistInstances({
     return PREFIX + instanceId.toLowerCase();
   }
 
-  async function decode(row, pendingOperations = null) {
+  async function decode(row, pendingOperations = null, unresolvedConflicts = null) {
     if (!row || row.userId !== uid || row.kind !== "checklist-snapshot") return null;
     const value = await vault.decrypt(row.encrypted);
     const instance = value?.instance;
@@ -57,10 +57,14 @@ export function createOfflineChecklistInstances({
     const cloudState = cloudId ? await database.getCloudState(uid, cloudId) : null;
     // list() supplies one queue snapshot for the whole collection. Avoid
     // opening a separate IndexedDB transaction for every checklist instance.
-    const operations = pendingOperations === null
-      ? await database.listPending(uid)
-      : pendingOperations;
+    const [operations, conflicts] = await Promise.all([
+      pendingOperations === null ? database.listPending(uid) : pendingOperations,
+      unresolvedConflicts === null
+        ? (typeof database.listConflicts === "function" ? database.listConflicts(uid) : [])
+        : unresolvedConflicts,
+    ]);
     const pending = cloudId ? operations.some((operation) => operation.entityId === cloudId) : false;
+    const conflict = cloudId ? conflicts.some((item) => item.entityId === cloudId && item.status === "unresolved") : false;
     return {
       instanceId: instance.instanceId,
       cloudId,
@@ -69,9 +73,10 @@ export function createOfflineChecklistInstances({
       createdAt: instance.createdAt,
       updatedAt: instance.updatedAt || row.updatedAt,
       state,
-      sync: pending ? "pending-sync" : cloudState?.revision ? "synced" : "local-only",
+      sync: conflict ? "conflict" : pending ? "pending-sync" : cloudState?.revision ? "synced" : "local-only",
       mileageConflict:!!cloudId&&operations.some(op=>op.entityId===cloudId&&op.lastError==="MILEAGE_BELOW_MINIMUM"),
       revision: cloudState?.revision || null,
+      lastSyncedAt: cloudState?.syncedAt || null,
     };
   }
 
@@ -190,14 +195,15 @@ export function createOfflineChecklistInstances({
   }
 
   async function list() {
-    const [rows, pendingOperations] = await Promise.all([
+    const [rows, pendingOperations, unresolvedConflicts] = await Promise.all([
       database.listRecords(uid, "checklist-snapshot"),
       database.listPending(uid),
+      typeof database.listConflicts === "function" ? database.listConflicts(uid) : [],
     ]);
     const result = [];
     for (const row of rows) {
       if (!row.id.startsWith(PREFIX)) continue;
-      const item = await decode(row, pendingOperations);
+      const item = await decode(row, pendingOperations, unresolvedConflicts);
       if (item) result.push(item);
     }
     return result.sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));

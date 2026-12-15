@@ -17,6 +17,8 @@ function fixture() {
   const records = new Map();
   const meta = new Map();
   const queue = [];
+  const cloudStates = new Map();
+  const conflicts = [];
   let idIndex = 0, cloudIndex = 0;
   const database = {
     async putRecord(row) { records.set(row.id, row); },
@@ -28,8 +30,9 @@ function fixture() {
       if (!meta.has(key)) meta.set(key, candidate);
       return meta.get(key);
     },
-    async getCloudState() { return null; },
+    async getCloudState(_userId, entityId) { return cloudStates.get(entityId) || null; },
     async listPending() { return []; },
+    async listConflicts() { return conflicts; },
   };
   const vault = {
     async encrypt(value) { return { version: 1, iv: "iv", ciphertext: JSON.stringify(value) }; },
@@ -49,8 +52,20 @@ function fixture() {
     cloudIdFactory: () => CLOUD[cloudIndex++],
     now: () => "2026-11-05T10:00:00.000Z",
   });
-  return { instances, records, queue, meta, database, vault };
+  return { instances, records, queue, meta, cloudStates, conflicts, database, vault };
 }
+
+test("unresolved cloud conflicts remain visible and keep the last confirmed sync time", async () => {
+  const f = fixture();
+  const created = await f.instances.create("complex", state("765"));
+  const syncedAt = "2026-12-15T07:00:00.000Z";
+  f.cloudStates.set(created.cloudId, { revision: 3, syncedAt });
+  f.conflicts.push({ conflictId: "conflict-1", entityId: created.cloudId, status: "unresolved" });
+
+  const [entry] = await f.instances.list();
+  assert.equal(entry.sync, "conflict");
+  assert.equal(entry.lastSyncedAt, syncedAt);
+});
 
 test("two checklists of the same mode get independent local and cloud identities", async () => {
   const f = fixture();
