@@ -507,10 +507,9 @@ function injectUnifiedChrome(source, mode) {
   // The direct DOM path avoids relying on a global initialized later.
   // Build the cabinet on demand. Some Android browsers omit the injected
   // iframe from parsed template HTML; a native DOM-built workspace is robust.
-  const cabinetOpenCode = `location.assign('/prototype/checklist/account.html?from=checklist');`;
+  const cabinetOpenCode = `void 0;`;
   source = source.replace(/(<button class="logout-btn"[^>]*>)/i,
-    '<button class="tmh-account-link" type="button" id="tmhAccountTopBtn" onclick="' +
-    escapeHtml(cabinetOpenCode) + '">Личный кабинет</button>$1');
+    '<button class="tmh-account-link" type="button" id="tmhAccountTopBtn" data-app-navigate="/prototype/checklist/account.html?from=checklist">Личный кабинет</button>$1');
   const userInfoPattern = /(<div class="user-info"[^>]*>)/i;
   const topbarPattern = /<\/div>\s*(<div class="stat-bar")/i;
   if (userInfoPattern.test(source)) source = source.replace(userInfoPattern, chrome + "$1");
@@ -584,6 +583,7 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
     'function closeModeDialog(){if(!modal)return;modal.style.display="none";modal.setAttribute("aria-hidden","true");if(switchButton)switchButton.focus();}',
     'function openModeDialog(){if(!modal)return;modal.style.display="flex";modal.setAttribute("aria-hidden","false");var first=modal.querySelector("[data-tmh-mode]");if(first)first.focus();}',
     'if(switchButton)switchButton.addEventListener("click",openModeDialog);',
+    'var accountButton=document.getElementById("tmhAccountTopBtn");if(accountButton)accountButton.addEventListener("click",function(event){event.preventDefault();window.location.assign("/prototype/checklist/account.html?from=checklist");});',
     'if(cancelButton)cancelButton.addEventListener("click",closeModeDialog);',
     'var instructionButton=document.getElementById("modeModalInstruction");if(instructionButton)instructionButton.addEventListener("click",function(){window.location.assign("/instruction.html");});',
     'if(modal){modal.addEventListener("click",function(event){if(event.target===modal)closeModeDialog();});document.addEventListener("keydown",function(event){if(event.key==="Escape"&&modal.getAttribute("aria-hidden")==="false")closeModeDialog();});',
