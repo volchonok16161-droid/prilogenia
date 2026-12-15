@@ -20,20 +20,9 @@ const OFFLINE_OWNER_KEY = "tmh-offline-verified-owner-reset-20261211";
 
 // The parent page owns one shared offline vault factory; embedded checklist
 // runtimes access it through parent.TMHAuth without opening separate databases.
-// Start a clean device vault after the explicitly requested reset.
+// Preserve legacy local snapshots and the previous encrypted vault. Migration must
+// be explicit and verified before any legacy storage can be retired.
 const offlineVault = createOfflineVault({database:{dbName:"tmh-offline-vault-reset-20261211"}});
-try {
- const resetKey="tmh-reset-cleaned-20261211";
- if(globalThis.localStorage?.getItem(resetKey)!=="true"){
-  const oldKeys=[];
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(/^(?:checklist_(?:2es5k_v1|housings_v4|hydro_v1|tt_v1|msud_v1|custom_k_[a-z0-9_-]+_v1))(?:::user:.*)?$/i.test(k)||k.startsWith("tmh_test_fleet_mileage_v1:")||["tmh-supabase-auth-v1","tmh-offline-verified-owner-v1","tmh-offline-logout-requested"].includes(k)))oldKeys.push(k);}
-  oldKeys.forEach(k=>localStorage.removeItem(k));
-  localStorage.setItem(resetKey,"true");
-  // Old tabs may hold the old DB open; the new namespace is independent.
-  const removal=globalThis.indexedDB?.deleteDatabase("tmh-offline-vault");
-  if(removal)removal.onblocked=()=>console.warn("Закройте старые вкладки для физической очистки прежней локальной базы");
- }
-}catch(e){console.warn("Очистка старого локального хранилища",e);}
 const fleetMileage=createFleetMileage({
  storage:globalThis.localStorage,getClient:()=>getSupabaseClient(),
  onChange(uid){try{window.dispatchEvent(new CustomEvent("tmh-mileage-updated",{detail:{userId:uid}}));}catch{}}
