@@ -29,3 +29,5 @@ jobs:
       # prevented the test suite from starting even though npm dependencies installed.
       - run: npx playwright install chromium
       - run: node --test tests/*.test.mjs
+        env:
+          TMH_PREVIEW_URL: https://prilogenia-stability-preview.onrender.com
