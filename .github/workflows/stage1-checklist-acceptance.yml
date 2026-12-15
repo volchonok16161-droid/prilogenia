@@ -23,6 +23,7 @@ jobs:
             tests/phase1-export-completion-acceptance.test.mjs \
             tests/pilot-15-centers-notices-paused.test.mjs \
             tests/checklist-status.test.mjs \
+            tests/repair-type-vb8-spring.test.mjs \
             tests/checklist-act-excel-status.test.mjs \
             tests/supabase-cloud-photos.test.mjs \
             tests/supabase-cloud-backup.test.mjs \
