@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../prototype/checklist/index.html", import.meta.url), "utf8");
 const rootHtml = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const runtime = await readFile(new URL("../prototype/checklist-runtime.js", import.meta.url), "utf8");
+const runtime = await readFile(new URL("../prototype/checklist-runtime-v191.js", import.meta.url), "utf8");
 const risk = await readFile(new URL("../prototype/checklist-risk-core.js", import.meta.url), "utf8");
 const riskViewer = await readFile(new URL("../prototype/checklist-risk-viewer.js", import.meta.url), "utf8");
 const auth = await readFile(new URL("../prototype/supabase-auth.js", import.meta.url), "utf8");
@@ -22,7 +22,7 @@ const templates = await Promise.all(
 );
 
 test("the unified checklist has a top-level document entry and no nested browsing context", () => {
-  assert.match(html, /prototype\/checklist-runtime\.js/);
+  assert.match(html, /prototype\/checklist-runtime-v191\.js/);
   assert.doesNotMatch(html, /<iframe\b/i);
   assert.doesNotMatch(runtime, /createElement\(["']iframe|\.srcdoc\s*=/i);
   assert.match(runtime, /document\.open\(\)[\s\S]*document\.write\(source\)[\s\S]*document\.close\(\)/);
@@ -77,10 +77,11 @@ test("unified header uses the native main-style mode modal without an inner chec
   assert.match(riskViewer, /window.__TMH_ACTIVE_MODE__/);
   assert.match(riskViewer, /__TMH_GET_CLOUD_BACKUP_CONTEXT/);
   assert.doesNotMatch(riskViewer, /embeddedFrame/);
-  assert.ok(runtime.includes('href="/instruction.html"'));
+  assert.ok(runtime.includes('id="modeModalInstruction"'));
   assert.ok(runtime.includes("})();<" + String.fromCharCode(92) + "/script>"), "injected route script closes with a real script tag");
   assert.match(runtime, /<button class="logout-btn"[^>]*>/);
-  assert.ok(runtime.includes('href="/account.html">Личный кабинет</a>$1'));
+  assert.ok(runtime.includes('id="tmhAccountTopBtn"'));
+  assert.ok(runtime.includes("__TMH_APP_NAV__?.navigate"));
   assert.ok(runtime.includes('if (userInfoPattern.test(source)) source = source.replace(userInfoPattern, chrome + "$1")'));
   assert.match(runtime, /#tmhUnifiedModeSwitch\{display:flex/);
   assert.match(runtime, /id="tmhCompactControlStrip"/);
@@ -218,7 +219,7 @@ test("Service Worker parses as valid JavaScript before registration", () => {
 test("the unified route is included in the offline app shell", () => {
   assert.match(sw, /checklist-cache-v\d+/);
   assert.match(sw, /\.\/prototype\/checklist\/index\.html/);
-  assert.match(sw, /\.\/prototype\/checklist-runtime\.js/);
+  assert.match(sw, /\.\/prototype\/checklist-runtime-v191\.js/);
   assert.match(sw, /\.\/prototype\/standalone-patches\.js/);
   assert.match(sw, /\.\/prototype\/checklist-risk-core\.js/);
 });
@@ -246,7 +247,7 @@ test("root entry, account, employee login and installed PWA open the unified che
   assert.match(rootHtml, /location\.pathname==="\/"\|\|location\.pathname\.endsWith\("\/index\.html"\)/);
   assert.match(rootHtml, /location\.replace\("\.\/prototype\/checklist\/"\+location\.search\+location\.hash\)/);
   assert.equal(manifest.start_url, "/prototype/checklist/?source=pwa");
-  assert.match(account, /href="\.\/prototype\/checklist\//);
+  assert.match(account, /data-app-navigate="\/prototype\/checklist\//);
   assert.match(employeeLogin, /href="\.\/prototype\/checklist\//);
   assert.match(employeeLogin, /location\.replace\("\.\/prototype\/checklist\/"\)/);
 });

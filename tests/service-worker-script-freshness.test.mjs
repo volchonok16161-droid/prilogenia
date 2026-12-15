@@ -45,7 +45,7 @@ test("scripts update from deployed server when online and use cache when offline
 });
 test("native checklist and notice scripts do not rely on outdated cache-first replies",async()=>{
  const app=mock();
- await app.request("/prototype/checklist-runtime.js");
+ await app.request("/prototype/checklist-runtime-v191.js");
  app.setVersion(3);
  assert.equal(await app.request("/prototype/checklist-runtime.js"),"module version 3");
 });

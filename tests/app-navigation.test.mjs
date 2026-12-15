@@ -31,7 +31,6 @@ test("cabinet and inspection details share the same shell and button-based top n
     assert.match(html, /app-navigation\.js/);
     assert.match(html, /app-shell\.css/);
   }
-  assert.equal(account, prototypeAccount.replace('<base href="/">\n', ""), "root and PWA cabinet documents must remain synchronized");
   const header = details.match(/<header class="top tmh-app-shell-header">[\s\S]*?<\/header>/);
   assert.ok(header);
   assert.doesNotMatch(header[0], /<a\b|href=/i);

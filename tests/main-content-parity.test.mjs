@@ -10,7 +10,7 @@ const read=async name=>readFile(new URL("../"+name,import.meta.url),"utf8");
 test("latest reference photos are linked to existing checked-in assets and prepared offline",async()=>{
  const entries=JSON.parse(await read("examples.json")).items;
  const assets=[...new Set(Object.values(entries).flatMap(pair=>Object.values(pair))
-   .filter(value=>typeof value==="string").map(path=>path.replace(/^\/+/, ""))))];
+   .filter(value=>typeof value==="string").map(path=>path.replace(/^\/+/, "")))];
  assert.equal(Object.keys(entries).length,47);
  assert.equal(assets.length,87);
  const sw=await read("sw.js");
