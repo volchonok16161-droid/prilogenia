@@ -11,8 +11,6 @@ import { PHOTO_ARCHIVE_RUNTIME } from "./checklist-photo-archive.js";
 import { mountChecklistConnectionStatus, CONNECTION_STYLES } from "./checklist-connection-status.js";
 import { RISK_SELECTION_RUNTIME } from "./checklist-risk-navigation.js";
 import { stampMileageSnapshot } from "./checklist-fleet-mileage.js";
-import { navigateApp } from "./app-navigation.js";
-if (typeof window !== "undefined") window.__TMH_APP_NAV__ = { navigate: navigateApp };
 
 function __tmhFindDocumentHeadClose(source) {
   if (typeof source !== "string") return -1;
@@ -509,7 +507,7 @@ function injectUnifiedChrome(source, mode) {
   // The direct DOM path avoids relying on a global initialized later.
   // Build the cabinet on demand. Some Android browsers omit the injected
   // iframe from parsed template HTML; a native DOM-built workspace is robust.
-  const cabinetOpenCode = `window.__TMH_APP_NAV__?.navigate('/prototype/checklist/account.html?from=checklist') || location.assign('/prototype/checklist/account.html?from=checklist');`;
+  const cabinetOpenCode = `location.assign('/prototype/checklist/account.html?from=checklist');`;
   source = source.replace(/(<button class="logout-btn"[^>]*>)/i,
     '<button class="tmh-account-link" type="button" id="tmhAccountTopBtn" onclick="' +
     escapeHtml(cabinetOpenCode) + '">Личный кабинет</button>$1');

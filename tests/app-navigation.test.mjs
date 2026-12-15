@@ -19,7 +19,7 @@ test("checklist top controls contain no instruction hyperlink or popup navigatio
   assert.ok(chrome);
   assert.doesNotMatch(chrome[1], /<a\b|href=/i);
   assert.match(runtime, /modeModalInstruction/);
-  assert.match(runtime, /__TMH_APP_NAV__\?\.navigate/);
+  assert.match(runtime, /location\.assign\('\/prototype\/checklist\/account\.html\?from=checklist'\)/);
   assert.doesNotMatch(runtime, /window\.open\s*\(/);
 });
 test("cabinet and inspection details share the same shell and button-based top navigation", () => {
