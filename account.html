@@ -358,7 +358,7 @@ function renderDailyCenterPlan(plan){
        const next=await ctx.api.openPlannedChecklist(Number(t.id));
        if(dailyPlanOwner!==ctx.identity.user.id)throw Error("Аккаунт изменился");
        const url=new URL("./prototype/checklist/",location.href);url.searchParams.set("mode",next.mode);url.searchParams.set("openLocalChecklist",next.instanceId);url.searchParams.set("assignmentOpen","1");
-       if(window.top!==window&&window.top.location.origin===location.origin)window.top.location.assign(url.href);else location.assign(url.href);
+       location.assign(url.href);
       }catch(e){b.disabled=false;b.textContent=status==="todo"?"Начать осмотр":"Открыть чек-лист";document.getElementById("dailyCenterPlanMessage").textContent=e.message||"Не удалось открыть осмотр";}finally{dailyPlanOpening=false;}
     };task.append(b);
    }else task.append(dailyTag("small","tmh-center-unmapped",t.mode?"Ожидает проверки":"Нет связанной формы"));
