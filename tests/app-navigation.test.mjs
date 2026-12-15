@@ -46,7 +46,7 @@ test("details opened from cabinet carry a deterministic return context", () => {
   assert.match(navigation, /cameFromCabinet/);
 });
 test("shared navigation assets are included in the required offline shell", () => {
-  assert.match(sw, /checklist-cache-v298-navigation-save-guard/);
+  assert.match(sw, /checklist-cache-v299-preview-publication-routing/);
   assert.match(sw, /\.\/prototype\/app-navigation\.js/);
   assert.match(sw.slice(sw.indexOf("const REQUIRED_APP_SHELL")), /app-shell\.css/);
 });
