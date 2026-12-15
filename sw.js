@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v285-single-tab-workspace';
+const CACHE_VERSION = 'checklist-cache-v286-in-scope-cabinet';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -222,6 +222,7 @@ const RISK_OFFLINE_FILES = ['./zona_riska.xlsx', './oborudovanie.json', './examp
 // installed offline build, rather than silently becoming optional.
 const CABINET_OFFLINE_FILES = [
   './account.html',
+  './prototype/checklist/account.html',
   './prototype/center-plan.js',
   './prototype/center-plan-import.js',
   './prototype/developer-center-monitor.js',
