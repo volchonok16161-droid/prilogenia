@@ -587,7 +587,21 @@ export function createOfflineVaultDatabase({
   async function importUserSnapshot(snapshot) {
     const userId = snapshot?.userId;
     if (typeof userId !== "string" || !userId) fail("A valid account UUID is required");
-    for (const row of snapshot.records || []) {
+    const allowedMetaPrefixes = [
+      "offline:cloud-sync-enabled:" + userId,
+      "offline:cloud-id:" + userId + ":",
+      "offline:custom-instance-migration:" + userId + ":",
+      "offline:active-instance:" + userId + ":",
+      "cloud-state:" + userId + ":",
+      "photo-cleanup:" + userId + ":",
+      "offline:cleanup-log:" + userId,
+    ];
+    for (const row of snapshot.meta || []) {
+      const allowed = row.key === "offline:last-user-id" && row.value === userId ||
+        allowedMetaPrefixes.some((prefix) => prefix.endsWith(":") ? row.key.startsWith(prefix) : row.key === prefix);
+      if (!allowed) fail("Imported metadata is not scoped to this account or is device-bound");
+    }
+        for (const row of snapshot.records || []) {
       if (row.userId !== userId || typeof row.id !== "string" || !row.id || typeof row.kind !== "string") fail("Invalid imported record");
       assertEncrypted(row.encrypted, "Imported record payload");
     }
