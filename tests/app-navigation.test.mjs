@@ -20,7 +20,9 @@ test("checklist top controls contain no instruction hyperlink or popup navigatio
   assert.doesNotMatch(chrome[1], /<a\b|href=/i);
   assert.match(runtime, /modeModalInstruction/);
   assert.match(runtime, /data-app-navigate="\/prototype\/checklist\/account\.html\?from=checklist"/);
-  assert.match(runtime, /accountButton.*location\.assign/);
+  assert.match(runtime, /accountButton.*async function\(event\)/);
+  assert.match(runtime, /await __PS\.chain/);
+  assert.match(runtime, /await __tmhOfflineSaveChain/);
   assert.doesNotMatch(runtime, /window\.open\s*\(/);
 });
 test("cabinet and inspection details share the same shell and button-based top navigation", () => {
@@ -44,7 +46,7 @@ test("details opened from cabinet carry a deterministic return context", () => {
   assert.match(navigation, /cameFromCabinet/);
 });
 test("shared navigation assets are included in the required offline shell", () => {
-  assert.match(sw, /checklist-cache-v297-single-tab-navigation/);
+  assert.match(sw, /checklist-cache-v298-navigation-save-guard/);
   assert.match(sw, /\.\/prototype\/app-navigation\.js/);
   assert.match(sw.slice(sw.indexOf("const REQUIRED_APP_SHELL")), /app-shell\.css/);
 });
