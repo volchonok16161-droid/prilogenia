@@ -507,42 +507,7 @@ function injectUnifiedChrome(source, mode) {
   // The direct DOM path avoids relying on a global initialized later.
   // Build the cabinet on demand. Some Android browsers omit the injected
   // iframe from parsed template HTML; a native DOM-built workspace is robust.
-  const cabinetOpenCode = `(function(){
-    var host=(window.top&&window.top.document)?window.top.document:document;var hostWindow=host.defaultView||window;var root=host.getElementById('tmhCabinetWorkspace');
-    if(!root){
-      root=host.createElement('section');root.id='tmhCabinetWorkspace';
-      root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');
-      root.setAttribute('aria-label','Личный кабинет');
-      root.style.cssText='position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;background:#eef5fb;color:#123652;overflow:hidden';
-      var bar=host.createElement('div');
-      bar.style.cssText='display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#0a5eb0;color:#fff;flex:none;min-height:56px';
-      var title=host.createElement('strong');title.textContent='Личный кабинет';title.style.cssText='flex:1;font:700 16px system-ui';
-      var close=host.createElement('button');close.type='button';close.textContent='✕ Закрыть';close.setAttribute('aria-label','Закрыть личный кабинет');
-      close.style.cssText='border:0;border-radius:9px;padding:10px 13px;background:#fff;color:#0a5eb0;font:700 14px system-ui';
-      close.addEventListener('click',function(){root.style.display='none';host.body.classList.remove('tmh-app-workspace-open')});
-      bar.appendChild(title);bar.appendChild(close);
-      var frame=host.createElement('iframe');frame.id='tmhCabinetFrame';frame.title='Личный кабинет';
-      frame.setAttribute('loading','eager');frame.style.cssText='display:block;width:100%;height:100%;flex:1;min-height:0;border:0;background:#eef5fb';
-      root.appendChild(bar);root.appendChild(frame);host.body.appendChild(root);
-      hostWindow.addEventListener('message',function(event){
-        if(event.origin!==hostWindow.location.origin||event.source!==frame.contentWindow||!event.data)return;
-        if(event.data.type==='tmh:close-workspace'){
-          root.style.display='none';host.body.classList.remove('tmh-app-workspace-open');
-        }
-        if(event.data.type==='tmh:open-checklist'){
-          try{var url=new URL(event.data.href,hostWindow.location.href);
-            if(url.origin===location.origin&&url.pathname==='/prototype/checklist/')hostWindow.location.assign(url.pathname+url.search);
-          }catch(err){console.warn('Invalid checklist URL',err)}
-        }
-      });
-      frame.src='/account.html?embedded=1';
-    }
-    var frame=host.getElementById('tmhCabinetFrame');
-    if(frame && !frame.getAttribute('src').includes('/account.html?embedded=1'))
-      frame.src='/account.html?embedded=1';
-    root.querySelector('strong').textContent='Личный кабинет';
-    root.style.display='flex';host.body.classList.add('tmh-app-workspace-open');
-  })();`;
+  const cabinetOpenCode = `location.assign('/account.html');`;
   source = source.replace(/(<button class="logout-btn"[^>]*>)/i,
     '<button class="tmh-account-link" type="button" id="tmhAccountTopBtn" onclick="' +
     escapeHtml(cabinetOpenCode) + '">Личный кабинет</button>$1');
