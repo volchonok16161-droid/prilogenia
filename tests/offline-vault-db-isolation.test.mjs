@@ -70,7 +70,7 @@ test("confirmed local cleanup writes a bounded owner-scoped journal in the same 
   assert.ok(source.includes('reason: cutoff ? "automatic-30-day" : "manual"'));
   assert.ok(source.includes('history.concat(cleanupEntry).slice(-100)'));
   assert.ok(source.includes('async function listCleanupLog(userId, limit = 20)'));
-  assert.ok(source.includes('listCleanupLog, listConflicts'));
+  assert.ok(source.includes('listConflicts, listCleanupLog'));
 });
 
 test("device identity initialization uses an atomic metadata get-or-create", () => {
