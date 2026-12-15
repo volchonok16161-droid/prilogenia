@@ -36,4 +36,5 @@ test("traction transformer checklist advertises TR-1, TR-2 and TR-3", async () =
 test("repair labels with TR-50, TR-250 or TR-500 and extra suffixes normalize to TR-1, TR-2 or TR-3", async () => {
   const source = await readFile(resolve(ROOT, "prototype/center-plan-import.js"), "utf8");
   assert.match(source, /code==="ТР-50"\?"ТР-1":code==="ТР-250"\?"ТР-2":code==="ТР-500"\?"ТР-3"/);
+  assert.match(source, /norm\\(v\\)\\.split\\("\\+",1\\)\\[0\\]/, "repair suffix after + must not change the primary repair category");
 });
