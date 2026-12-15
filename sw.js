@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v295-center-plan-repair-vb8-spring';
+const CACHE_VERSION = 'checklist-cache-v296-unified-navigation-shell';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -10,6 +10,8 @@ const APP_SHELL = [
   './prototype/checklist/index.html',
   './account.html',
   './prototype/checklist-details.html',
+  './prototype/app-navigation.js',
+  './prototype/app-shell.css',
   './employee-login.html',
   './examples.json',
   './oborudovanie.json',
@@ -60,6 +62,7 @@ const APP_SHELL = [
   './prototype/checklist-act-in-checklist.js',
   './prototype/checklist-act-excel-status.js',
   './prototype/checklist-runtime-v191.js',
+  './prototype/app-navigation.js',
   './prototype/checklist-photo-archive.js',
   './prototype/checklist-connection-status.js',
   './prototype/checklist-runtime-v190.js',

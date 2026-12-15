@@ -111,13 +111,14 @@ h1{font-size:23px;margin:2px 0 5px}h2{font-size:17px;margin:0 0 12px}.muted{colo
 #actViewerObject{width:100%;height:100%;border:0;background:#f8fafc}
 .act-viewer-footer{padding:8px 14px;border-top:1px solid var(--line)}
 </style>
+<link rel="stylesheet" href="/prototype/app-shell.css">
 <style id="tmhPilotNotificationHidden">
 #notificationDetail,#notificationStatus{display:none!important}
 .document-line:has(>#notificationStatus){display:none!important}
 </style>
 </head>
 <body>
-<header class="top"><a href="./account.html" id="back">← Кабинет</a><strong>Сведения об осмотре</strong></header>
+<header class="top tmh-app-shell-header"><button class="btn secondary" type="button" id="back" data-app-back>← Назад</button><strong>Сведения об осмотре</strong></header>
 <main class="page">
 <div id="loading" class="panel">Загружаем сведения по выбранному чек-листу…</div>
 <div id="error" class="panel error hidden" role="alert"></div>
@@ -187,11 +188,13 @@ h1{font-size:23px;margin:2px 0 5px}h2{font-size:17px;margin:0 0 12px}.muted{colo
 </dialog>
 <script type="module" src="./prototype/supabase-auth.js"></script>
 <script type="module">
+import { installAppNavigation } from "./prototype/app-navigation.js";
 import { isChecklistComplete } from "./prototype/checklist-status.js";
 import { buildChecklistWorkflowView } from "./prototype/checklist-workflow-status.js";
 import { buildChecklistEquipmentDetails } from "./prototype/checklist-equipment-details.js";
 import { listChecklistActs, uploadChecklistAct, getChecklistActLink } from "./prototype/checklist-acts.js";
 import { getActLifecycle } from "./prototype/checklist-act-status.js";
+installAppNavigation();
 const $=id=>document.getElementById(id);
 const fmt=v=>{if(!v)return "—";const d=new Date(v);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat("ru-RU",{dateStyle:"medium",timeStyle:"short"}).format(d)};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

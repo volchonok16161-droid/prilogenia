@@ -11,6 +11,8 @@ import { PHOTO_ARCHIVE_RUNTIME } from "./checklist-photo-archive.js";
 import { mountChecklistConnectionStatus, CONNECTION_STYLES } from "./checklist-connection-status.js";
 import { RISK_SELECTION_RUNTIME } from "./checklist-risk-navigation.js";
 import { stampMileageSnapshot } from "./checklist-fleet-mileage.js";
+import { navigateApp } from "./app-navigation.js";
+if (typeof window !== "undefined") window.__TMH_APP_NAV__ = { navigate: navigateApp };
 
 function __tmhFindDocumentHeadClose(source) {
   if (typeof source !== "string") return -1;
@@ -437,7 +439,7 @@ function injectUnifiedChrome(source, mode) {
   const chrome = '<div id="tmhUnifiedModeSwitch" aria-label="Управление приложением">' +
     '<button class="tmh-head-action primary" id="modePickerBtn" type="button"><span aria-hidden="true">⇄</span><span id="modePickerLabel">Сменить чек-лист</span></button>' +
     '<button class="tmh-head-action" id="tmhRiskOpenBtn" type="button">📍 Зона риска</button>' +
-    '<a class="tmh-head-action" href="/instruction.html">📖 Инструкция</a></div>';
+    '</div>';
   const style = `<style id="tmhUnifiedRuntimeStyles">
 #tmhUnifiedModeSwitch{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px;flex:1 1 auto;min-width:0;max-width:none;margin:0;padding:6px 10px;overflow-x:hidden;overflow-y:visible;white-space:normal;scrollbar-width:none;-webkit-overflow-scrolling:touch;background:linear-gradient(180deg,#0a5eb0,#0c4a8c 92%);border-bottom:2px solid #083058}#tmhUnifiedModeSwitch::-webkit-scrollbar{display:none}#tmhUnifiedModeSwitch #themeSwitch{display:flex!important;align-items:center;gap:1px;flex:0 1 auto;width:auto;min-width:0;max-width:100%;margin:0!important;padding:2px;border:1px solid #ffffff55;border-radius:9px;background:#ffffff18}#tmhUnifiedModeSwitch #themeSwitch button{min-height:30px;padding:5px 9px;border:0;border-radius:7px;background:transparent;color:#fff;font-size:11px;font-weight:700;white-space:nowrap}#tmhUnifiedModeSwitch #themeSwitch button.active{background:#fff;color:#0a5eb0}#tmhUnifiedModeSwitch #btnRouteView{display:inline-flex;align-items:center;justify-content:center;order:2;flex:0 0 auto;min-height:34px;margin:0!important;padding:6px 9px;border:1px solid #ffffff75;border-radius:8px;background:#ffffff18;color:#fff;font:600 12px/1.2 var(--sans,system-ui);white-space:nowrap;cursor:pointer}#tmhUnifiedModeSwitch #btnRouteView:hover{background:#ffffff30}
 #tmhUnifiedModeSwitch .tmh-head-action{display:flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;min-width:0;min-height:34px;padding:6px 9px;border:1px solid #ffffff75;border-radius:8px;background:#ffffff18;color:#fff;text-decoration:none;font:600 12px/1.2 var(--sans,system-ui);text-align:center;cursor:pointer;white-space:nowrap}
@@ -507,7 +509,7 @@ function injectUnifiedChrome(source, mode) {
   // The direct DOM path avoids relying on a global initialized later.
   // Build the cabinet on demand. Some Android browsers omit the injected
   // iframe from parsed template HTML; a native DOM-built workspace is robust.
-  const cabinetOpenCode = `location.assign('/prototype/checklist/account.html');`;
+  const cabinetOpenCode = `window.__TMH_APP_NAV__?.navigate('/prototype/checklist/account.html?from=checklist') || location.assign('/prototype/checklist/account.html?from=checklist');`;
   source = source.replace(/(<button class="logout-btn"[^>]*>)/i,
     '<button class="tmh-account-link" type="button" id="tmhAccountTopBtn" onclick="' +
     escapeHtml(cabinetOpenCode) + '">Личный кабинет</button>$1');
@@ -576,7 +578,7 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
     '<div class="tmh-mode-modal"><h2 id="modeModalTitle">Сменить чек-лист</h2>' +
     '<p id="modeModalSubtitle">Выберите режим. Данные каждого режима сохраняются отдельно.</p>' +
     '<div class="tmh-mode-list">' + modeCards + '</div>' +
-    '<div class="tmh-mode-actions"><button type="button" class="btn" id="modeModalCancel">Закрыть</button></div></div></div>';
+    '<div class="tmh-mode-actions"><button type="button" class="btn" id="modeModalInstruction">📖 Инструкция</button><button type="button" class="btn" id="modeModalCancel">Закрыть</button></div></div></div>';
   const routeScript = [
     '<script>(function(){',
     'var currentMode=' + JSON.stringify(mode) + ';',
@@ -585,6 +587,7 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
     'function openModeDialog(){if(!modal)return;modal.style.display="flex";modal.setAttribute("aria-hidden","false");var first=modal.querySelector("[data-tmh-mode]");if(first)first.focus();}',
     'if(switchButton)switchButton.addEventListener("click",openModeDialog);',
     'if(cancelButton)cancelButton.addEventListener("click",closeModeDialog);',
+    'var instructionButton=document.getElementById("modeModalInstruction");if(instructionButton)instructionButton.addEventListener("click",function(){window.location.assign("/instruction.html");});',
     'if(modal){modal.addEventListener("click",function(event){if(event.target===modal)closeModeDialog();});document.addEventListener("keydown",function(event){if(event.key==="Escape"&&modal.getAttribute("aria-hidden")==="false")closeModeDialog();});',
     'modal.querySelectorAll("[data-tmh-mode]").forEach(function(button){button.addEventListener("click",async function(){',
     'var nextMode=button.getAttribute("data-tmh-mode");if(!nextMode)return;if(nextMode===currentMode){closeModeDialog();return;}',

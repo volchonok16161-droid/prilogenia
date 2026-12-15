@@ -17,6 +17,7 @@ jobs:
         run: |
           node --test \
             tests/checklist-connection-status.test.mjs \
+            tests/app-navigation.test.mjs \
             tests/checklist-risk-assistant.test.mjs \
             tests/checklist-risk-navigation.test.mjs \
             tests/photo-excel-export-integrity.test.mjs \

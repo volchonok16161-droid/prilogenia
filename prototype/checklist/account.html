@@ -139,12 +139,12 @@ html.tmh-account-embedded main{padding-top:0}
 #employeeList .admin-info{grid-column:1/-1;grid-row:1}
 #employeeList .admin-row .btn{min-height:44px;font-size:12px;padding:8px;white-space:normal}
 @media(min-width:761px){.cabinet-nav{grid-template-columns:repeat(6,minmax(0,1fr))}}
-</style><style>.employee-locations{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:12px}.employee-locations summary{cursor:pointer;font-weight:650;color:var(--blue)}.employee-locations>div{padding:5px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}#localOfflineChecklists>button{margin:0 6px 6px 0}</style></head>
+</style><style>.employee-locations{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:12px}.employee-locations summary{cursor:pointer;font-weight:650;color:var(--blue)}.employee-locations>div{padding:5px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}#localOfflineChecklists>button{margin:0 6px 6px 0}</style><link rel="stylesheet" href="/prototype/app-shell.css"></head>
 <body>
 <div class="app">
-<header class="top">
+<header class="top tmh-app-shell-header">
  <div class="brand"><div class="logo">ЧК</div><div>Рабочая система<br><span class="muted">Личный кабинет</span></div></div>
- <div class="actions"><a class="btn secondary" href="./prototype/checklist/">К чек-листам</a><button class="btn secondary" id="refreshBtn" type="button">Обновить</button><button class="btn secondary" id="logoutBtn" type="button">Выйти</button></div>
+ <div class="actions"><button class="btn secondary" type="button" data-app-navigate="/prototype/checklist/">К чек-листам</button><button class="btn secondary" id="refreshBtn" type="button">Обновить</button><button class="btn secondary" id="logoutBtn" type="button">Выйти</button></div>
 </header>
 <main>
  <section class="welcome"><div class="welcome-top"><h1 id="greeting">Личный кабинет</h1><span id="connectionState" class="connection-pill">Проверка</span></div><div class="muted" id="subtitle">Загрузка данных аккаунта…</div></section>
@@ -238,9 +238,11 @@ html.tmh-account-embedded main{padding-top:0}
 </form></dialog>
 <script type="module" src="./prototype/supabase-auth.js"></script>
 <script type="module">
+import { installAppNavigation } from "./prototype/app-navigation.js";
 import { isChecklistComplete, summarizeChecklistStatuses } from "./prototype/checklist-status.js";
 import { CENTER_PLAN_STYLES } from "./prototype/center-plan.js";
 import { renderDeveloperCenterMonitor, DEVELOPER_MONITOR_CSS } from "./prototype/developer-center-monitor.js";
+installAppNavigation();
 const developerStyles=document.createElement("style");developerStyles.textContent=DEVELOPER_MONITOR_CSS+
   ".tmh-monitor-heading{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:8px}.tmh-monitor-heading h2{margin:0}"+
   "#developerMonitorPanel{border-color:var(--blue)}.tmh-monitor-connection{font-size:12px;color:var(--muted);margin:4px 0 11px}.tmh-monitor-connection.connected{color:#17643b}";document.head.append(developerStyles);
@@ -846,7 +848,7 @@ async function renderLocalOfflineChecklists(api, requestId) {
       open.setAttribute("aria-label", "Открыть " + (entry.title || "локальный чек-лист"));
       const details=document.createElement("a");
       details.className="btn secondary";details.textContent="Сведения";
-      details.href="./prototype/checklist-details.html?localId="+encodeURIComponent(entry.instanceId);
+      details.href="./prototype/checklist-details.html?localId="+encodeURIComponent(entry.instanceId)+"&returnTo=account";
       actions.style.flexWrap="wrap";
       actions.append(open,details);
       if(typeof api.removeLocalChecklistInstance==="function"){
@@ -1137,7 +1139,7 @@ async function loadCabinet() {
         info.append(track);
       }
       // Dedicated overview page contains the full statistics for this specific locomotive.
-      const detailHref="./prototype/checklist-details.html?id="+encodeURIComponent(row.id);
+      const detailHref="./prototype/checklist-details.html?id="+encodeURIComponent(row.id)+"&returnTo=account";
       title.classList.add("checklist-title-linked");
       title.setAttribute("title","Открыть сведения об осмотре");
       title.tabIndex=0;
@@ -1459,9 +1461,10 @@ $("refreshBtn").addEventListener("click", async () => {
 // The checklist remains mounted behind this view. Closing must not navigate away
 // or reset unsaved answers; the parent owns the workspace.
 if (new URLSearchParams(location.search).get("embedded") === "1") {
-  const backToChecklist=document.querySelector('a[href="./prototype/checklist/"]');
+  const backToChecklist=document.querySelector('[data-app-navigate="/prototype/checklist/"]');
   if (backToChecklist) backToChecklist.addEventListener("click",event=>{
     event.preventDefault();
+    event.stopPropagation();
     window.parent.postMessage({type:"tmh:close-workspace"},location.origin);
   });
 }
