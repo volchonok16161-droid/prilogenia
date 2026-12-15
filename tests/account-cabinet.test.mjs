@@ -15,7 +15,7 @@ test("account cabinet uses the shared Supabase Auth module", () => {
 test("account cabinet loads only the signed-in user's cloud checklists", () => {
   assert.match(html, /\.from\("checklists"\)/);
   assert.match(html, /\.eq\("owner_id", user\.id\)/);
-  assert.match(html, /\.select\("id,title,equipment_type,revision,created_at,updated_at,mode:payload->>mode,checklist_type:payload->>checklistType,stats:payload->stats,workflow:payload->workflow,archive:payload->__tmhArchive"\)/);
+  assert.match(html, /\.select\("id,title,equipment_type,revision,created_at,updated_at,mode:payload->>mode,checklist_type:payload->>checklistType,stats:payload->stats,workflow:payload->workflow,archive:payload->__tmhArchive,general:payload->general,stateGeneral:payload->state->general,stateStats:payload->state->stats,stateWorkflow:payload->state->__tmhWorkflow"\)/);
   assert.match(html, /const pageSize = 500/);
   assert.match(html, /\.range\(offset, offset \+ pageSize - 1\)/);
   assert.doesNotMatch(html, /\.limit\(50\)/);
@@ -24,7 +24,7 @@ test("account cabinet loads only the signed-in user's cloud checklists", () => {
 test("account cabinet renders database content as text, not injected HTML", () => {
   assert.match(html, /title\.textContent = \(row\.title \|\| "Чек-лист"\)/);
   assert.match(html, /meta\.textContent =/);
-  assert.match(html, /info\.append\(title, category, status, meta\)/);
+  assert.match(html, /info\.append\(title, category, stateLine, meta\)/);
   assert.doesNotMatch(html, /innerHTML\s*=/);
 });
 
@@ -189,7 +189,7 @@ test("cabinet uses the verified device-unlocked identity fallback and has an off
   assert.match(html, /listOfflineChecklistInstances\(\)/);
   assert.match(html, /Облачная история временно недоступна без интернета/);
   assert.match(html, /Изменение профиля, пароля, управление сотрудниками и облачная история требуют подключения/);
-  assert.match(html, /Офлайн · локально/);
+  assert.match(html, /textContent = "Офлайн"/);
 });
 
 test("cabinet inherits the checklist TMH, light and dark theme preference without separate controls", () => {

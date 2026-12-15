@@ -5,7 +5,7 @@ import { ACT_READY_STYLE, ACT_READY_UPDATE, ACT_READY_MOUNT } from "../prototype
 import { getActLifecycle } from "../prototype/checklist-act-status.js";
 
 test("act readiness uses the native checklist's true completion, never hard-coded progress",()=>{
- assert.match(ACT_READY_UPDATE,/Number\(stats\.percent\)>=100/);
+ assert.match(ACT_READY_UPDATE,/Number\(stats\.technicalPercent\?\?stats\.percent\)>=100/);
  assert.match(ACT_READY_UPDATE,/Number\(stats\.totalFields\)>0/);
  assert.match(ACT_READY_UPDATE,/actPrintBtnV5/);
  assert.match(ACT_READY_STYLE,/tmhActReadyPulse/);
@@ -23,7 +23,7 @@ test("native checklist injects readiness into the existing updateStats and butto
 test("duplicate draft generator is removed while uploaded act remains accessible",async()=>{
  const page=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
  assert.doesNotMatch(page,/draftAct|buildChecklistActDraft|Черновик акта/);
- assert.match(page,/Загрузить копию акта/);
+ assert.match(page,/Загрузить акт/);
  assert.match(page,/uploadChecklistAct\(api,/);
  assert.match(page,/getChecklistActLink\(api,/);
  assert.equal(getActLifecycle({}).stage,"not_prepared");

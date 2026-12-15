@@ -38,7 +38,7 @@ test("cloud snapshot stores documents separately and removes intermediary notice
  assert.match(backup,/workflow: workflowSource \? workflow : null/);
  assert.match(backup,/documents,/);
  assert.match(runtime,/documentItems:triggered\.map/);
- assert.match(runtime,/__tmhDocumentRegisterExcel\(wb\)/);
+ assert.match(runtime,/__tmhDocumentRegisterExcel\(wb,/);
  assert.match(runtime,/DOCUMENT_EXPORT_RUNTIME/);
 });
 test("Excel has a distinct structured document register without claiming signed act or uploaded notice copy",()=>{

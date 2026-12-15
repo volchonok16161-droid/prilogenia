@@ -48,7 +48,7 @@ test("account act archive respects owner and checklist scoping", async () => {
 });
 
 test("cabinet only claims uploaded act when verified metadata exists",async()=>{
-  const html=await readFile(new URL("../checklist-details.html",import.meta.url),"utf8");
+  const html=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
   assert.match(html,/listChecklistActs\(api,ownerId\)/);
   assert.match(html,/act\?"Файл загружен/);
   assert.match(html,/uploadChecklistAct\(api,/);

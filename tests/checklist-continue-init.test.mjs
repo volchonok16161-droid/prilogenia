@@ -26,7 +26,7 @@ test("continue button awaits restoration and errors never erase existing draft",
  assert.match(handler,/finally\s*\{/);
 });
 test("fresh checklist action remains explicit; user data is not cleared by continue",()=>{
- const start=nativeHtml.indexOf("document.getElementById('newBtn').onclick=");
+ const start=nativeHtml.indexOf("document.getElementById('newBtn').onclick");
  const end=nativeHtml.indexOf("document.getElementById('btnSave').onclick",start);
  const handler=nativeHtml.slice(start,end);
  assert.match(handler,/await api\.beginNewOfflineChecklistInstance\(LS_KEY\)/);
