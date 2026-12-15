@@ -22,7 +22,7 @@ const OFFLINE_OWNER_KEY = "tmh-offline-verified-owner-reset-20261211";
 // runtimes access it through parent.TMHAuth without opening separate databases.
 // Preserve legacy local snapshots and the previous encrypted vault. Migration must
 // be explicit and verified before any legacy storage can be retired.
-const offlineVault = createOfflineVault({database:{dbName:"tmh-offline-vault-reset-20261211"}});
+const offlineVault = createOfflineVault(); // Reuse the existing device-bound vault; never strand prior encrypted records.
 const fleetMileage=createFleetMileage({
  storage:globalThis.localStorage,getClient:()=>getSupabaseClient(),
  onChange(uid){try{window.dispatchEvent(new CustomEvent("tmh-mileage-updated",{detail:{userId:uid}}));}catch{}}
