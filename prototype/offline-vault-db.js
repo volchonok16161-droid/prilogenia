@@ -581,7 +581,27 @@ export function createOfflineVaultDatabase({
     });
   }
 
-  // Import is all-or-nothing. Existing target rows are never overwritten.
+  async function checkUserSnapshotImport(snapshot) {
+    const userId = snapshot?.userId;
+    if (typeof userId !== "string" || !userId) fail("A valid account UUID is required");
+    return run([STORES.META, STORES.RECORDS, STORES.QUEUE, STORES.CONFLICTS], "readonly", async (tx) => {
+      const collisions = [];
+      const recordStore = tx.objectStore(STORES.RECORDS);
+      const queueStore = tx.objectStore(STORES.QUEUE);
+      const conflictStore = tx.objectStore(STORES.CONFLICTS);
+      const metaStore = tx.objectStore(STORES.META);
+      for (const row of snapshot.records || []) if (await requestResult(recordStore.get([userId, row.id]))) collisions.push("record:" + row.id);
+      for (const row of snapshot.queue || []) if (await requestResult(queueStore.get([userId, row.opId]))) collisions.push("queue:" + row.opId);
+      for (const row of snapshot.conflicts || []) if (await requestResult(conflictStore.get([userId, row.conflictId]))) collisions.push("conflict:" + row.conflictId);
+      for (const row of snapshot.meta || []) {
+        const existing = await requestResult(metaStore.get(row.key));
+        if (existing && JSON.stringify(existing.value) !== JSON.stringify(row.value)) collisions.push("meta:" + row.key);
+      }
+      return collisions;
+    });
+  }
+
+    // Import is all-or-nothing. Existing target rows are never overwritten.
   // Pending/processing queue entries are quarantined as migration-paused so a
   // running sync coordinator cannot publish legacy work before explicit review.
   async function importUserSnapshot(snapshot) {
@@ -665,7 +685,7 @@ export function createOfflineVaultDatabase({
   }
 
   return Object.freeze({
-    open, close, getMeta, setMeta, getOrCreateMeta, putMetaIfAbsent, exportUserSnapshot, importUserSnapshot, getCloudState, putRecord, putRecordIfAbsent, putRecordAndEnqueue, putRecordAndCoalesceQueue, getRecord, listRecords, deleteRecord, removeSyncedInstance,
+    open, close, getMeta, setMeta, getOrCreateMeta, putMetaIfAbsent, exportUserSnapshot, checkUserSnapshotImport, importUserSnapshot, getCloudState, putRecord, putRecordIfAbsent, putRecordAndEnqueue, putRecordAndCoalesceQueue, getRecord, listRecords, deleteRecord, removeSyncedInstance,
     enqueue, listPending, claimQueueOperation, updateQueueOperation, renewQueueOperation, markSynced, getSaveDelivery, getFirstQueuedConflict, listPhotoCleanups, claimPhotoCleanup, updatePhotoCleanup, renewPhotoCleanup, completePhotoCleanup, saveConflict, listConflicts, listCleanupLog,
   });
 }
