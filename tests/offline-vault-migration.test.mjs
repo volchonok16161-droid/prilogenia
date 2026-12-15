@@ -24,7 +24,7 @@ function fixture() {
   };
   let imported = null;
   const sourceDatabase = { async exportUserSnapshot() { return structuredClone(snapshot); } };
-  const targetDatabase = { async importUserSnapshot(value) { imported = structuredClone({ ...value, queue: value.queue.map(row => ["pending", "processing", "migration-paused"].includes(row.status) ? { ...row, migrationOriginalStatus: row.status, status: "migration-paused" } : row) }); return { imported: true, records: value.records.length, queue: value.queue.length, conflicts: value.conflicts.length, meta: value.meta.length, pausedQueueItems: imported.queue.filter(row => row.status === "migration-paused").length }; } };
+  const targetDatabase = { async checkUserSnapshotImport() { return []; }, async importUserSnapshot(value) { imported = structuredClone({ ...value, queue: value.queue.map(row => ["pending", "processing", "migration-paused"].includes(row.status) ? { ...row, migrationOriginalStatus: row.status, status: "migration-paused" } : row) }); return { imported: true, records: value.records.length, queue: value.queue.length, conflicts: value.conflicts.length, meta: value.meta.length, pausedQueueItems: imported.queue.filter(row => row.status === "migration-paused").length }; } };
   return { snapshot, sourceDatabase, targetDatabase, getImported: () => imported };
 }
 
