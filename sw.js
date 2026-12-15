@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v301-verified-offline-vault-migration';
+const CACHE_VERSION = 'checklist-cache-v302-new-app-offline-smoke';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -41,7 +41,6 @@ const APP_SHELL = [
   './prototype/offline-vault-crypto.js',
   './prototype/offline-vault-db.js',
   './prototype/offline-vault-session.js',
-  './prototype/offline-vault-migration.js',
   './prototype/offline-vault.js',
   './prototype/offline-checklist-store.js',
   './prototype/offline-checklist-instances.js',
