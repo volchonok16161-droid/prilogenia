@@ -87,3 +87,21 @@ test("per-account device key candidate is committed atomically and first key win
   assert.ok(read >= 0 && write > read, "existing key must be read before candidate is inserted");
 });
 
+
+test("legacy export is owner-scoped and excludes device-bound secrets", () => {
+  assert.match(source, /async function exportUserSnapshot\(userId\)/);
+  assert.match(source, /index\("byUser"\)\.getAll\(userId\)/);
+  assert.match(source, /row\.userId === userId/);
+  assert.match(source, /offline:device-id/);
+  assert.match(source, /offline:device-key/);
+  assert.match(source, /cloud-state:/);
+  assert.match(source, /photo-cleanup:/);
+});
+
+test("legacy import preflights collisions and pauses pending or processing queue items", () => {
+  assert.match(source, /async function importUserSnapshot\(snapshot\)/);
+  assert.match(source, /if \(collisions\.length\) return \{ imported: false, collisions \}/);
+  assert.match(source, /migrationOriginalStatus: row\.status, status: "migration-paused"/);
+  assert.match(source, /leaseClaimId: undefined, leaseUntil: undefined/);
+  assert.match(source, /for \(const row of snapshot\.records \|\| \[\]\) await requestResult\(recordStore\.add\(row\)\)/);
+});
