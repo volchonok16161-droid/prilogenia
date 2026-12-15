@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const base = process.env.TMH_PREVIEW_URL;
+
+test('deployed Render preview serves current app assets and boots in Chromium', { skip: !base }, async () => {
+  const root = new URL('/', base).href;
+  const assets = [
+    '/prototype/checklist/',
+    '/prototype/supabase-auth.js',
+    '/prototype/developer-tools-runtime.js',
+    '/prototype/checklist-risk-core.js',
+    '/sw.js',
+    '/oborudovanie.json',
+    '/zona_riska.xlsx',
+  ];
+
+  let responses = [];
+  let ready = false;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    try {
+      responses = await Promise.all(assets.map(async (path) => {
+        const response = await fetch(new URL(path, base), { cache: 'no-store' });
+        return { path, status: response.status, body: await response.arrayBuffer() };
+      }));
+      ready = responses.every((response) => response.status === 200 && response.body.byteLength > 0);
+      if (ready) break;
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+  }
+  assert.equal(ready, true, JSON.stringify(responses.map(({ path, status, body }) => ({ path, status, bytes: body.byteLength }))));
+
+  const auth = await (await fetch(new URL('/prototype/supabase-auth.js', base), { cache: 'no-store' })).text();
+  const sw = await (await fetch(new URL('/sw.js', base), { cache: 'no-store' })).text();
+  assert.match(auth, /const offlineVault = createOfflineVault\(\)/);
+  assert.match(sw, /checklist-cache-v299-preview-publication-routing/);
+
+  const browser = await chromium.launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    const response = await page.goto(root, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    assert.equal(response?.ok(), true, 'Render root document must return HTTP 2xx');
+    await page.waitForURL((url) => url.pathname.includes('/prototype/checklist/'), { timeout: 30000 });
+    await page.waitForTimeout(5000);
+    assert.match(await page.title(), /Чек-лист/);
+    assert.ok((await page.locator('body').innerText()).trim().length > 0);
+    assert.deepEqual(pageErrors, [], 'No uncaught JavaScript exceptions during initial boot');
+  } finally {
+    await browser.close();
+  }
+});
