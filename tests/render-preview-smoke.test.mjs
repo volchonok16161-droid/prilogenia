@@ -47,10 +47,16 @@ test('deployed Render preview serves current app assets and boots in Chromium', 
     await page.waitForURL((url) => url.pathname.includes('/prototype/checklist/'), { timeout: 30000 });
     await page.waitForTimeout(5000);
     await page.evaluate(async () => { await navigator.serviceWorker.ready; });
-    const workbookSource = await page.evaluate(async () => {
-      const response = await fetch('/zona_riska.xlsx', { cache: 'no-store' });
-      return { status: response.status, source: response.headers.get('x-tmh-published-source'), bytes: (await response.arrayBuffer()).byteLength };
-    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    let workbookSource;
+    for (let attempt = 0; attempt < 15; attempt += 1) {
+      workbookSource = await page.evaluate(async () => {
+        const response = await fetch('/zona_riska.xlsx', { cache: 'no-store' });
+        return { status: response.status, source: response.headers.get('x-tmh-published-source'), bytes: (await response.arrayBuffer()).byteLength };
+      });
+      if (workbookSource.source === 'github-test') break;
+      await page.waitForTimeout(1000);
+    }
     assert.equal(workbookSource.status, 200);
     assert.equal(workbookSource.source, 'github-test', JSON.stringify(workbookSource));
     assert.ok(workbookSource.bytes > 1000);
