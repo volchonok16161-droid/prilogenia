@@ -12,7 +12,7 @@ test("checklist entry uses fresh names so previous service worker does not retur
  assert.match(entry,/prototype\/checklist-runtime-v191\.js\?v=boot269/);
  assert.match(worker,/\.\/prototype\/checklist-runtime-v191\.js/);
  assert.match(worker,/\.\/prototype\/tayra-notice-template\.js/);
- assert.ok(worker.includes('/\\.(?:js|mjs)$/'));
+ assert.ok(worker.includes("REQUIRED_PATHS.has(url.pathname)"));
 });
 test("new notification module has the complete dependency graph and does not stop saved state",async()=>{
  const ui=await read("prototype/tayra-notice-ui-v187.js");

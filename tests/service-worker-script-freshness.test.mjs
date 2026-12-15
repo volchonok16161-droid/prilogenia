@@ -35,17 +35,22 @@ function mock() {
   }
  };
 }
-test("scripts update from deployed server when online and use cache when offline",async()=>{
+test("required runtime stays coherent until a new service worker installs",async()=>{
  const app=mock();
- assert.equal(await app.request("/prototype/checklist-runtime-v191.js"),"module version 1");
+ const runtime="/prototype/checklist-runtime-v191.js";
+ assert.equal(await app.request(runtime),"module version 1");
  app.setVersion(2);
- assert.equal(await app.request("/prototype/checklist-runtime-v191.js?v=boot-next"),"module version 2");
+ assert.equal(await app.request(runtime+"?v=boot269"),"module version 1");
  app.setOnline(false);
- assert.equal(await app.request("/prototype/checklist-runtime-v191.js"),"module version 2");
+ assert.equal(await app.request(runtime),"module version 1");
 });
-test("native checklist and notice scripts do not rely on outdated cache-first replies",async()=>{
+test("native checklist and notice scripts remain on the same cached shell version",async()=>{
  const app=mock();
- await app.request("/prototype/checklist-runtime-v191.js");
+ const runtime="/prototype/checklist-runtime-v191.js";
+ const notice="/prototype/tayra-notice-template.js";
+ await app.request(runtime);
+ await app.request(notice);
  app.setVersion(3);
- assert.equal(await app.request("/prototype/checklist-runtime-v191.js"),"module version 3");
+ assert.equal(await app.request(runtime),"module version 1");
+ assert.equal(await app.request(notice),"module version 1");
 });
