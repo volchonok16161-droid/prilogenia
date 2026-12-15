@@ -9,7 +9,7 @@ const FILE={name:"signed-scan.pdf",type:"application/pdf",size:1234};
 const CONTEXT={stats:{percent:100,totalFields:20},workflow:{act:{preparedAt:"2026-11-28T15:00:00Z"}}};
 test("does not save or upload an act before 100% and native preparation",async()=>{
  let saves=0;
- const shared={file,saveCloud:async()=>{saves++;return{row:{id:CHECKLIST}};},
+ const shared={file:FILE,saveCloud:async()=>{saves++;return{row:{id:CHECKLIST}};},
   getApi:async()=>({getCurrentIdentity:async()=>({user:{id:USER}})})};
  await assert.rejects(uploadActFromChecklist({...shared,getContext:()=>({stats:{percent:99},workflow:CONTEXT.workflow})}),/100%/);
  await assert.rejects(uploadActFromChecklist({...shared,getContext:()=>({stats:{percent:100},workflow:{}})}),/Сначала сформируйте акт/);
