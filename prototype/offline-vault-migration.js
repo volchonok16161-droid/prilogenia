@@ -54,9 +54,7 @@ export function createOfflineVaultMigration({ sourceDatabase, targetDatabase, so
     }
     for (const row of source.meta) {
       let value = row.value;
-      if (row.key === "offline:identity:" + uid) {
-        value = await reencrypt(value, "Cached offline identity");
-      } else if (value && typeof value === "object" && (value.type === "secret" || value instanceof CryptoKey)) {
+      if (value && typeof value === "object" && (value.type === "secret" || (typeof CryptoKey !== "undefined" && value instanceof CryptoKey))) {
         throw new Error("Device-bound cryptographic metadata must not be copied: " + row.key);
       }
       meta.push({ ...row, value });
