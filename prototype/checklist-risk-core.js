@@ -522,6 +522,7 @@
         if(typeof v.explain==='string')o.explain=cleanText(v.explain).slice(0,3000);
         if(v.notification&&v.notification.enabled===true)o.notification=cleanNotification(v.notification);
         if(v.hidden===true)o.hidden=true;
+        if(typeof v.hiddenUntil==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v.hiddenUntil)&&!Number.isNaN(Date.parse(v.hiddenUntil+'T00:00:00Z')))o.hiddenUntil=v.hiddenUntil;
         if(Object.keys(o).length)fields[key]=o;
       });
       var title=cleanStr(x.title).slice(0,180);
@@ -556,7 +557,14 @@
         var ai=order.indexOf(a.key),bi=order.indexOf(b.key);
         return (ai<0?10000:ai)-(bi<0?10000:bi);
       });
-      eq.fields=fields.filter(function(f){return !(o.fields&&o.fields[f.key]&&o.fields[f.key].hidden);});
+      var today=new Date().toLocaleDateString('en-CA');
+      eq.fields=fields.filter(function(f){
+        var setting=o.fields&&o.fields[f.key];
+        if(!setting||setting.hidden!==true)return true;
+        // A blank date means manual re-enable only. The operation returns
+        // automatically on the day after hiddenUntil, without touching saved answers.
+        return !!setting.hiddenUntil&&today>setting.hiddenUntil;
+      });
     });return equipment;
   }
   function cleanStr(v){return String(v==null?'':v).replace(/[<>]/g,'').replace(/\s+/g,' ').trim();}   // < и > вырезаются: названия попадают в разметку чек-листа
