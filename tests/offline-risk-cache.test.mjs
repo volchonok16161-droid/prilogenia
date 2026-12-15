@@ -40,7 +40,11 @@ function harness() {
   async function fetch(url) {
     const key = normalize(url);
     if (!connected || missing.has(key)) throw Error("offline: " + key);
-    return new Response(key.includes("zona_riska.xlsx") ? "XLSX_DATA" : "OTHER_ASSET");
+    const path = new URL(key).pathname;
+    const body = path.endsWith("zona_riska.xlsx") ? "PK_FAKE_XLSX" :
+      path.endsWith("examples.json") ? JSON.stringify({items:{}}) :
+      path.endsWith(".json") ? JSON.stringify([]) : "OTHER_ASSET";
+    return new Response(body);
   }
   const self = {
     location: { origin: new URL(root).origin, href: root },
