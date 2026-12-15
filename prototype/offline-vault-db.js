@@ -545,138 +545,6 @@ export function createOfflineVaultDatabase({
     return Array.isArray(row) ? row.slice(-limit).reverse() : [];
   }
 
-
-  // Read-only, account-scoped export used by the explicit legacy-vault migration.
-  // Device keys and device IDs are intentionally excluded: they are bound to the
-  // source device context and must never be copied into another vault.
-  async function exportUserSnapshot(userId) {
-    if (typeof userId !== "string" || !userId) fail("A valid account UUID is required");
-    return run([STORES.META, STORES.RECORDS, STORES.QUEUE, STORES.CONFLICTS], "readonly", async (tx) => {
-      const [metaRows, records, queue, conflicts] = await Promise.all([
-        requestResult(tx.objectStore(STORES.META).getAll()),
-        requestResult(tx.objectStore(STORES.RECORDS).index("byUser").getAll(userId)),
-        requestResult(tx.objectStore(STORES.QUEUE).index("byUserStatus").getAll()),
-        requestResult(tx.objectStore(STORES.CONFLICTS).index("byUser").getAll(userId)),
-      ]);
-      const prefixes = [
-        "offline:cloud-sync-enabled:" + userId,
-        "offline:cloud-id:" + userId + ":",
-        "offline:custom-instance-migration:" + userId + ":",
-        "offline:active-instance:" + userId + ":",
-        "cloud-state:" + userId + ":",
-        "photo-cleanup:" + userId + ":",
-        "offline:cleanup-log:" + userId,
-      ];
-      const meta = metaRows.filter((row) =>
-        (row.key === "offline:last-user-id" && row.value === userId) ||
-        prefixes.some((prefix) => prefix.endsWith(":") ? row.key.startsWith(prefix) : row.key === prefix)
-      );
-      return {
-        userId,
-        records: records.filter((row) => row.userId === userId),
-        queue: queue.filter((row) => row.userId === userId),
-        conflicts,
-        meta,
-      };
-    });
-  }
-
-  async function checkUserSnapshotImport(snapshot) {
-    const userId = snapshot?.userId;
-    if (typeof userId !== "string" || !userId) fail("A valid account UUID is required");
-    return run([STORES.META, STORES.RECORDS, STORES.QUEUE, STORES.CONFLICTS], "readonly", async (tx) => {
-      const collisions = [];
-      const recordStore = tx.objectStore(STORES.RECORDS);
-      const queueStore = tx.objectStore(STORES.QUEUE);
-      const conflictStore = tx.objectStore(STORES.CONFLICTS);
-      const metaStore = tx.objectStore(STORES.META);
-      for (const row of snapshot.records || []) if (await requestResult(recordStore.get([userId, row.id]))) collisions.push("record:" + row.id);
-      for (const row of snapshot.queue || []) if (await requestResult(queueStore.get([userId, row.opId]))) collisions.push("queue:" + row.opId);
-      for (const row of snapshot.conflicts || []) if (await requestResult(conflictStore.get([userId, row.conflictId]))) collisions.push("conflict:" + row.conflictId);
-      for (const row of snapshot.meta || []) {
-        const existing = await requestResult(metaStore.get(row.key));
-        if (existing && JSON.stringify(existing.value) !== JSON.stringify(row.value)) collisions.push("meta:" + row.key);
-      }
-      return collisions;
-    });
-  }
-
-    // Import is all-or-nothing. Existing target rows are never overwritten.
-  // Pending/processing queue entries are quarantined as migration-paused so a
-  // running sync coordinator cannot publish legacy work before explicit review.
-  async function importUserSnapshot(snapshot) {
-    const userId = snapshot?.userId;
-    if (typeof userId !== "string" || !userId) fail("A valid account UUID is required");
-    const allowedMetaPrefixes = [
-      "offline:cloud-sync-enabled:" + userId,
-      "offline:cloud-id:" + userId + ":",
-      "offline:custom-instance-migration:" + userId + ":",
-      "offline:active-instance:" + userId + ":",
-      "cloud-state:" + userId + ":",
-      "photo-cleanup:" + userId + ":",
-      "offline:cleanup-log:" + userId,
-    ];
-    for (const row of snapshot.meta || []) {
-      const allowed = row.key === "offline:last-user-id" && row.value === userId ||
-        allowedMetaPrefixes.some((prefix) => prefix.endsWith(":") ? row.key.startsWith(prefix) : row.key === prefix);
-      if (!allowed) fail("Imported metadata is not scoped to this account or is device-bound");
-    }
-        for (const row of snapshot.records || []) {
-      if (row.userId !== userId || typeof row.id !== "string" || !row.id || typeof row.kind !== "string") fail("Invalid imported record");
-      assertEncrypted(row.encrypted, "Imported record payload");
-    }
-    for (const row of snapshot.queue || []) {
-      if (row.userId !== userId || typeof row.opId !== "string" || !row.opId) fail("Invalid imported queue item");
-      assertEncrypted(row.encrypted, "Imported queue payload");
-    }
-    for (const row of snapshot.conflicts || []) {
-      if (row.userId !== userId || typeof row.conflictId !== "string" || !row.conflictId) fail("Invalid imported conflict");
-      assertEncrypted(row.localEncrypted, "Imported local conflict");
-      assertEncrypted(row.remoteEncrypted, "Imported remote conflict");
-    }
-    return run([STORES.META, STORES.RECORDS, STORES.QUEUE, STORES.CONFLICTS], "readwrite", async (tx) => {
-      const metaStore = tx.objectStore(STORES.META);
-      const recordStore = tx.objectStore(STORES.RECORDS);
-      const queueStore = tx.objectStore(STORES.QUEUE);
-      const conflictStore = tx.objectStore(STORES.CONFLICTS);
-      const collisions = [];
-      for (const row of snapshot.records || []) {
-        if (await requestResult(recordStore.get([userId, row.id]))) collisions.push("record:" + row.id);
-      }
-      for (const row of snapshot.queue || []) {
-        if (await requestResult(queueStore.get([userId, row.opId]))) collisions.push("queue:" + row.opId);
-      }
-      for (const row of snapshot.conflicts || []) {
-        if (await requestResult(conflictStore.get([userId, row.conflictId]))) collisions.push("conflict:" + row.conflictId);
-      }
-      for (const row of snapshot.meta || []) {
-        const existing = await requestResult(metaStore.get(row.key));
-        if (existing && JSON.stringify(existing.value) !== JSON.stringify(row.value)) collisions.push("meta:" + row.key);
-      }
-      if (collisions.length) return { imported: false, collisions };
-      for (const row of snapshot.records || []) await requestResult(recordStore.add(row));
-      for (const row of snapshot.queue || []) {
-        const paused = ["pending", "processing", "migration-paused"].includes(row.status);
-        await requestResult(queueStore.add(paused
-          ? { ...row, migrationOriginalStatus: row.status, status: "migration-paused", leaseClaimId: undefined, leaseUntil: undefined }
-          : row));
-      }
-      for (const row of snapshot.conflicts || []) await requestResult(conflictStore.add(row));
-      for (const row of snapshot.meta || []) {
-        const existing = await requestResult(metaStore.get(row.key));
-        if (!existing) await requestResult(metaStore.add(row));
-      }
-      return {
-        imported: true,
-        records: (snapshot.records || []).length,
-        queue: (snapshot.queue || []).length,
-        conflicts: (snapshot.conflicts || []).length,
-        meta: (snapshot.meta || []).length,
-        pausedQueueItems: (snapshot.queue || []).filter((row) => ["pending", "processing", "migration-paused"].includes(row.status)).length,
-      };
-    });
-  }
-
   async function close() {
     if (!opening) return;
     const db = await opening;
@@ -685,7 +553,7 @@ export function createOfflineVaultDatabase({
   }
 
   return Object.freeze({
-    open, close, getMeta, setMeta, getOrCreateMeta, putMetaIfAbsent, exportUserSnapshot, checkUserSnapshotImport, importUserSnapshot, getCloudState, putRecord, putRecordIfAbsent, putRecordAndEnqueue, putRecordAndCoalesceQueue, getRecord, listRecords, deleteRecord, removeSyncedInstance,
+    open, close, getMeta, setMeta, getOrCreateMeta, putMetaIfAbsent, getCloudState, putRecord, putRecordIfAbsent, putRecordAndEnqueue, putRecordAndCoalesceQueue, getRecord, listRecords, deleteRecord, removeSyncedInstance,
     enqueue, listPending, claimQueueOperation, updateQueueOperation, renewQueueOperation, markSynced, getSaveDelivery, getFirstQueuedConflict, listPhotoCleanups, claimPhotoCleanup, updatePhotoCleanup, renewPhotoCleanup, completePhotoCleanup, saveConflict, listConflicts, listCleanupLog,
   });
 }
