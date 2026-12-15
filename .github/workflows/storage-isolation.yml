@@ -6,6 +6,7 @@ on:
       - development/account-system
       - fix/srcdoc-signed-out-no-reload
       - feat/cloud-checklist-progress
+      - feat/operation-visibility-control
   pull_request:
     branches:
       - development/account-system
