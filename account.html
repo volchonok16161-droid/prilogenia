@@ -165,6 +165,7 @@ html.tmh-account-embedded main{padding-top:0}
   <section class="panel hidden" id="dailyCenterPlanPanel" data-cabinet-section="centers">
    <div class="tmh-monitor-heading"><h2>Актуальный план осмотров</h2><button class="btn secondary" type="button" id="dailyCenterPlanRefresh">Обновить</button></div>
    <p class="muted" id="dailyCenterPlanMessage" role="status">Загрузка заданий…</p>
+   <div id="dailyCenterPlaces"></div>
    <div id="dailyCenterPlanItems"></div>
   </section>
   <section class="panel hidden" id="centerPlanPanel" data-cabinet-section="centers">
@@ -304,7 +305,28 @@ function resetDailyCenterPlan(){
  dailyPlanRequest++;dailyPlanContext=null;dailyPlanOwner=null;
  document.getElementById("dailyCenterPlanPanel").classList.add("hidden");
  document.getElementById("dailyCenterPlanItems").replaceChildren();
+ document.getElementById("dailyCenterPlaces").replaceChildren();
  document.getElementById("dailyCenterPlanMessage").textContent="";
+}
+function centerLocationsCacheKey(owner){return "tmh-center-locations-v1:"+owner;}
+function readCenterLocationsCache(owner){
+ try{const raw=localStorage.getItem(centerLocationsCacheKey(owner));if(!raw)return null;const value=JSON.parse(raw);return Array.isArray(value)?value:null;}catch{return null;}
+}
+function renderDailyCenterLocations(locations){
+ const host=document.getElementById("dailyCenterPlaces"),wasOpen=host.querySelector("details")?.open||false;host.replaceChildren();
+ if(!Array.isArray(locations)){
+  const note=document.createElement("p");note.className="muted";note.textContent="Список мест осмотра недоступен без интернета. Подключитесь и обновите кабинет.";host.append(note);return;
+ }
+ if(!locations.length){
+  const note=document.createElement("p");note.className="muted";note.textContent="За вашим ГЦ пока не закреплены места осмотра.";host.append(note);return;
+ }
+ const details=document.createElement("details");details.className="employee-locations";details.open=wasOpen;
+ const summary=document.createElement("summary");summary.textContent="Места осмотра вашего ГЦ ("+locations.length+")";details.append(summary);
+ for(const place of locations){
+  if(!place||typeof place.name!=="string")continue;
+  const line=document.createElement("div");line.textContent=place.name;details.append(line);
+ }
+ host.append(details);
 }
 function dailyTag(tag,cls,value){
  const node=document.createElement(tag);if(cls)node.className=cls;if(value!==undefined)node.textContent=String(value);return node;
@@ -380,11 +402,12 @@ function renderDailyCenterPlan(plan){
 async function showDailyCenterPlan(api,identity){
  const panel=document.getElementById("dailyCenterPlanPanel"),message=document.getElementById("dailyCenterPlanMessage"),items=document.getElementById("dailyCenterPlanItems"),button=document.getElementById("dailyCenterPlanRefresh");
  if(!identity?.user?.id||!["employee","assistant"].includes(identity?.profile?.role)){resetDailyCenterPlan();return;}
- const owner=identity.user.id;if(dailyPlanOwner!==owner){items.replaceChildren();dailyPlanOwner=owner;}
+ const owner=identity.user.id;if(dailyPlanOwner!==owner){items.replaceChildren();document.getElementById("dailyCenterPlaces").replaceChildren();dailyPlanOwner=owner;}
  const request=++dailyPlanRequest;dailyPlanContext={api,identity};
  panel.classList.remove("hidden");button.disabled=true;
  if(identity.offline||!navigator.onLine){
-  items.replaceChildren();message.textContent="Офлайн · актуальный план доступен после подключения. Ранее сохранённые чек-листы доступны в личном кабинете.";
+  renderDailyCenterLocations(readCenterLocationsCache(owner));
+  items.replaceChildren();message.textContent="Офлайн · места осмотра загружены из сохранённого списка. Актуальный план доступен после подключения.";
   button.disabled=false;return;
  }
  if(!items.childElementCount)message.textContent="Проверяем актуальный план…";
@@ -394,12 +417,15 @@ async function showDailyCenterPlan(api,identity){
   const {data,error}=await client.rpc("tmh_test_center_plan_my_plan");
   if(request!==dailyPlanRequest||dailyPlanOwner!==owner)return;
   if(error)throw error;
-  if(!data?.linked){items.replaceChildren();message.textContent="Аккаунт пока не закреплён за ГЦ. Обратитесь к разработчику.";return;}
-  if(!data.enabled){items.replaceChildren();message.textContent="ГЦ "+data.center+" · актуальный план пока не подключён.";return;}
+  if(!data?.linked){renderDailyCenterLocations([]);items.replaceChildren();message.textContent="Аккаунт пока не закреплён за ГЦ. Обратитесь к разработчику.";return;}
+  const locations=Array.isArray(data.locations)?data.locations:null;
+  renderDailyCenterLocations(locations);
+  if(locations){try{localStorage.setItem(centerLocationsCacheKey(owner),JSON.stringify(locations));}catch{}}
+  if(!data.enabled){items.replaceChildren();message.textContent="ГЦ "+data.center+" · места осмотра закреплены; актуальный план пока не подключён.";return;}
   renderDailyCenterPlan(data);
   const date=data.sourceDate?String(data.sourceDate).split("-").reverse().join("."):"нет загрузок";
   message.textContent="ГЦ "+data.center+" · выгрузка "+date+" · тестовый режим";
- }catch(e){if(request===dailyPlanRequest&&dailyPlanOwner===owner){items.replaceChildren();message.textContent="Не удалось получить актуальный план. "+(e?.message||"Проверьте интернет и повторите.");}}
+ }catch(e){if(request===dailyPlanRequest&&dailyPlanOwner===owner){renderDailyCenterLocations(readCenterLocationsCache(owner));items.replaceChildren();message.textContent="Не удалось получить актуальный план. "+(e?.message||"Проверьте интернет и повторите.");}}
  finally{if(request===dailyPlanRequest)button.disabled=false;}
 }
 document.getElementById("dailyCenterPlanRefresh").addEventListener("click",()=>{if(dailyPlanContext){const {api,identity}=dailyPlanContext;void showDailyCenterPlan(api,identity);}});
