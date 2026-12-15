@@ -76,7 +76,8 @@ test("details render the checklist even when attachment metadata is unavailable"
  assert.ok(renderAt>0&&attachmentsAt>renderAt,"checklist renders before optional act request");
  assert.match(html,/catch \(attachmentError\)/);
  assert.match(html,/Сведения об осмотре загружены/);
- assert.match(html,/actsAvailable\?"Не подтверждена":"Нет данных/);
+ assert.match(html,/setText\("actUpload",actsAvailable\?actLifecycle\.status:"Проверяем…"/);
+ assert.match(html,/setText\("actDetails",actsAvailable\?actLifecycle\.detail/);
  assert.match(html,/\$\("uploadAct"\)\.disabled=!actsAvailable/);
 });
 
