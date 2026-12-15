@@ -2,6 +2,7 @@
 // This file is loaded by the parent page and same-origin srcdoc checklists.
 // Only the publishable key belongs here; never add a service_role/secret key.
 import { createOfflineVault } from "./offline-vault.js";
+import { createOfflineVaultMigration } from "./offline-vault-migration.js";
 import { createFleetMileage } from "./checklist-fleet-mileage.js";
 import { createOfflineChecklistStore } from "./offline-checklist-store.js";
 import { createOfflineSyncRunner } from "./offline-sync-runner.js";
@@ -23,6 +24,7 @@ const OFFLINE_OWNER_KEY = "tmh-offline-verified-owner-reset-20261211";
 // Preserve legacy local snapshots and the previous encrypted vault. Migration must
 // be explicit and verified before any legacy storage can be retired.
 const offlineVault = createOfflineVault({database:{dbName:"tmh-offline-vault-reset-20261211"}}); // Keep the currently active vault namespace; legacy vault remains preserved for explicit migration.
+const legacyOfflineVault = createOfflineVault({database:{dbName:"tmh-offline-vault"}}); // Read-only source for verified, user-initiated migration.
 const fleetMileage=createFleetMileage({
  storage:globalThis.localStorage,getClient:()=>getSupabaseClient(),
  onChange(uid){try{window.dispatchEvent(new CustomEvent("tmh-mileage-updated",{detail:{userId:uid}}));}catch{}}
@@ -277,6 +279,33 @@ async function getCurrentIdentity() {
   return { user: data.user, profile: result.profile, error: null };
 }
 
+async function createLegacyVaultMigrationForActiveUser() {
+  const userId = activeOfflineUserId;
+  if (!userId || !activeOfflineVault) throw new Error("The current offline vault must be unlocked first");
+  if (globalThis.navigator?.onLine === false) throw new Error("Connect to the internet before migrating local encrypted data");
+  const identity = await getCurrentIdentity();
+  if (identity?.error || identity?.offline || identity?.user?.id !== userId ||
+      identity?.profile?.id !== userId || !ALLOWED_ROLES.has(identity?.profile?.role)) {
+    throw new Error("A verified online login to the same account is required for migration");
+  }
+  const sourceSession = await legacyOfflineVault.session.unlockDeviceKey(userId);
+  return createOfflineVaultMigration({
+    sourceDatabase: legacyOfflineVault.database,
+    targetDatabase: offlineVault.database,
+    sourceVault: sourceSession.vault,
+    targetVault: activeOfflineVault,
+  });
+}
+
+async function inspectLegacyOfflineVault() {
+  const migration = await createLegacyVaultMigrationForActiveUser();
+  return migration.inspect(activeOfflineUserId);
+}
+
+async function migrateLegacyOfflineVault({ confirmed = false } = {}) {
+  const migration = await createLegacyVaultMigrationForActiveUser();
+  return migration.migrate(activeOfflineUserId, { confirmed });
+}
 async function activateDeviceVault(identity) {
   if (!identity?.user?.id || !identity?.profile?.id ||
       identity.user.id !== identity.profile.id || !ALLOWED_ROLES.has(identity.profile.role)) {
@@ -977,6 +1006,8 @@ const api = Object.freeze({
   getCabinetIdentity,
   getChecklistIdentity,
   activateDeviceVault,
+  inspectLegacyOfflineVault,
+  migrateLegacyOfflineVault,
   getCachedOfflineIdentity,
   saveOfflineChecklist,
   saveOfflineChecklistForActiveInstance,
