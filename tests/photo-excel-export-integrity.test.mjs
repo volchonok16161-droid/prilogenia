@@ -34,6 +34,19 @@ test("Excel's full photo archive retains images beyond operation number 30",asyn
  assert.deepEqual(wb.images.map(x=>x.extension),["jpeg","png","jpeg","jpeg"]);
 });
 
+test("hidden operation photos stay in saved state but are excluded from the operational Excel archive",async()=>{
+ const values={"vb8|section1":{f1_photo:img(),f2_photo:img()}};
+ const hiddenEquipment=[{id:"vb8",title:"ВБ-8",fields:[{key:"f1",label:"Видимая операция"}]}];
+ const hiddenBook=fakeWorkbook();
+ assert.equal(await createPhotoArchive(hiddenBook,values,hiddenEquipment),1);
+ assert.equal(hiddenBook.getWorksheet("Все фото").getImages().length,1);
+ assert.equal(values["vb8|section1"].f2_photo, img());
+ const restoredEquipment=[{id:"vb8",title:"ВБ-8",fields:[{key:"f1",label:"Видимая операция"},{key:"f2",label:"Снова включённая операция"}]}];
+ const restoredBook=fakeWorkbook();
+ assert.equal(await createPhotoArchive(restoredBook,values,restoredEquipment),2);
+ assert.equal(restoredBook.getWorksheet("Все фото").getImages().length,2);
+});
+
 test("photo archive refuses damaged or unsupported images, never silently skips",async()=>{
  const wb=fakeWorkbook();
  await assert.rejects(createPhotoArchive(wb,{inst:{f1_photo:"data:image/jpeg;base64,abc"}}),/Экспорт отменён|не полностью/);
