@@ -5,7 +5,7 @@ const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const [navigation, runtime, account, prototypeAccount, details, sw, index, legacyDetails] = await Promise.all([
   read("prototype/app-navigation.js"), read("prototype/checklist-runtime-v191.js"),
   read("account.html"), read("prototype/checklist/account.html"),
-  read("prototype/checklist-details.html"), read("sw.js")
+  read("prototype/checklist-details.html"), read("sw.js"), read("index.html"), read("checklist-details.html")
 ]);
 test("shared app navigation only accepts same-origin routes and uses in-app history", () => {
   assert.match(navigation, /new URL\(String\(target[^\n]+location\.origin\)/);
