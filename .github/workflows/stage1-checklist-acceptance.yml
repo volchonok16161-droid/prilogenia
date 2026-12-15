@@ -32,5 +32,5 @@ jobs:
             tests/supabase-cloud-restore.test.mjs \
             tests/offline-photo-sync-integration.test.mjs \
             tests/offline-save-chain.test.mjs \
-            tests/offline-five-mode-restart-acceptance.test.mjs \\
+            tests/offline-five-mode-restart-acceptance.test.mjs \
             tests/operation-visibility.test.mjs
