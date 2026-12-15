@@ -25,7 +25,14 @@ test("UI switches context card on and off as worker answers change",async()=>{
  let cases=[other],percent=60;
  const window={__TMH_GET_CLOUD_BACKUP_CONTEXT:()=>({state:{general:{}},stats:{percent}}),
   __TMH_GET_TAYRA_CASES__:()=>cases};
- const document={getElementById:id=>nodes.get(id)};
+ const dialogNodes=new Map();
+ const makeNode=()=>({hidden:false,disabled:false,textContent:"",style:{},dataset:{},files:[],value:"",
+  addEventListener(type,fn){this[type]=fn;},setAttribute(){},appendChild(){},remove(){},focus(){},
+  querySelector(selector){const id=selector.replace(/^#/,"");if(!dialogNodes.has(id))dialogNodes.set(id,makeNode());return dialogNodes.get(id);}});
+ const dialogNode=makeNode();
+ const document={getElementById:id=>id==="tmhTayraDialog"?null:nodes.get(id),
+  createElement:tag=>tag==="section"?dialogNode:makeNode(),head:{appendChild(){}},
+  body:{style:{},appendChild(){}},querySelector:()=>null};
  const source=await readFile(new URL("../prototype/tayra-notice-ui.js",import.meta.url),"utf8");
  const module=source.replace(/^import .*?;\s*$/mg,"").replace(/^export /mg,"");
  const impl=vm.runInNewContext("(function(buildTayraNotice,lookupCommissioning,listNoticeSigners,window,document){"+module+";return mountTayraNotice;})",{});
