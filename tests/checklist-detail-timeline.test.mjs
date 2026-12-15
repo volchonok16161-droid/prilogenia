@@ -24,16 +24,14 @@ test("timeline never invents Excel, act, or upload events from progress",()=>{
   assert.deepEqual(events.map(x=>x.title),["Чек-лист создан"]);
   assert.deepEqual(buildChecklistDetailTimeline({}, {}, null),[]);
 });
-test("details keep one compact progress section and show actual recorded history",async()=>{
+test("detail page keeps one compact progress section without rendering a duplicate timeline",async()=>{
   const html=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
   assert.match(html,/id="percent"/);
   assert.match(html,/id="deviations"/);
   assert.match(html,/id="status"/);
-  assert.match(html,/id="timeline"/);
-  assert.match(html,/buildChecklistDetailTimeline\(row,w,act\)/);
- assert.match(html,/description\.textContent=event\.detail/);
+  assert.doesNotMatch(html,/id="timeline"/);
+  assert.doesNotMatch(html,/buildChecklistDetailTimeline\(row,w,act\)/);
   assert.match(html,/aria-valuenow/);
-  assert.match(html,/История каждого изменения полей пока не ведётся/);
 });
 
 test("signed act is displayed in the current details page without opening a new browser window",async()=>{
@@ -45,5 +43,5 @@ test("signed act is displayed in the current details page without opening a new 
 test("offline application caches the inspection timeline dependency",async()=>{
  const sw=await readFile(new URL("../sw.js",import.meta.url),"utf8");
  assert.match(sw,/\.\/prototype\/checklist-detail-timeline\.js/);
- assert.match(sw,/checklist-cache-v292-details-timeline-detail/);
+ assert.match(sw,/checklist-cache-v293-compact-details-act-viewer/);
 });
