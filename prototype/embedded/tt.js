@@ -9,7 +9,7 @@ export default `<!DOCTYPE html>
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#0a5eb0">
     <meta name="format-detection" content="telephone=no">
-    <title>Чек-лист — ТР-50 (Тяговый трансформатор)</title>
+    <title>Чек-лист — ТР-1, ТР-2, ТР-3 (Тяговый трансформатор)</title>
     <script src="/prototype/vendor/exceljs-4.4.0.min.js">
     <\/script>
     <script>
@@ -1375,7 +1375,7 @@ export default `<!DOCTYPE html>
                 <div class="nevz-logo"><span class="nevz">НЭВЗ</span><span class="nevz-sub">новочеркасский<br>электровозостроительный<br>завод</span></div>
             </div>
             <span class="tag" id="locomotiveTypeTag">—</span>
-            <div class="title-block"><h1>Чек-лист осмотра тягового трансформатора</h1><small>электровозов 2(3,4)ЭС5К при ТР-50</small></div>
+            <div class="title-block"><h1>Чек-лист осмотра тягового трансформатора</h1><small>электровозов 2(3,4)ЭС5К при ТР-1 (ТР-50), ТР-2 (ТР-250), ТР-3 (ТР-500)</small></div>
         </div>
         <div class="theme-switch" id="themeSwitch">
             <button type="button" data-theme-value="tmh">ТМХ</button>
@@ -3376,7 +3376,7 @@ function fullClearState() { __psClear();
                 }
 
                 const workbook = new ExcelJS.Workbook();
-                workbook.creator = 'Чек-лист ТР-50 (Тяговый трансформатор)';
+                workbook.creator = 'Чек-лист ТР-1, ТР-2, ТР-3 (Тяговый трансформатор)';
                 const wsData = workbook.addWorksheet('Данные');
                 const wsPhotos = workbook.addWorksheet('Фотографии');
                 const wsSummary = workbook.addWorksheet('Сводная');
