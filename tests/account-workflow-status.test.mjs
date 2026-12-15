@@ -49,7 +49,7 @@ test("personal cabinet renders lifecycle indicators from owner-scoped cloud reco
   assert.match(page,/Уведомления/);
   assert.match(page,/Документы/);
   assert.match(page,/actLifecycle\.status/);
-  assert.match(html,/Нет подтверждения/);
+  assert.match(page,/Нет подтверждения/);
 });
 
 
