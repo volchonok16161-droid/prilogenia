@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const manifest = JSON.parse(await readFile(new URL("../manifest.json", import.meta.url), "utf8"));
 const checklistHtml = await readFile(new URL("../prototype/checklist/index.html", import.meta.url), "utf8");
 const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
-const runtime = await readFile(new URL("../prototype/checklist-runtime-v191.js", import.meta.url), "utf8");
+const runtime = await readFile(new URL("../prototype/checklist-runtime.js", import.meta.url), "utf8");
 const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 test("PWA manifest has explicit install identity, checklist scope and checklist launch URL", () => {
@@ -47,11 +47,10 @@ test("service worker maps the clean checklist URL to its own offline entry point
   assert.match(sw, /caches\.match\('\.\/prototype\/checklist\/index\.html'\)/);
 });
 
-test("standalone checklist runtime restores the fixed bottom-left connection badge", async () => {
-  const runtime = await readFile(new URL("../prototype/checklist-runtime-v191.js", import.meta.url), "utf8");
-  assert.match(runtime, /tmhStandaloneConnectionRuntime/);
-  assert.match(runtime, /position:fixed;left:10px;right:auto;bottom:/);
-  assert.match(runtime, /Офлайн · локально/);
-  assert.match(runtime, /Ожидает синхронизации/);
-  assert.match(runtime, /tmh-offline-sync-status/);
+test("standalone checklist mounts the fixed bottom-left connection badge", async () => {
+  const connection = await readFile(new URL("../prototype/checklist-connection-status.js", import.meta.url), "utf8");
+  assert.match(connection, /position:fixed;left:10px;right:auto;bottom:/);
+  assert.match(connection, /Офлайн · локально/);
+  assert.match(connection, /Ожидает синхронизации/);
+  assert.match(connection, /tmh-offline-sync-status/);
 });
