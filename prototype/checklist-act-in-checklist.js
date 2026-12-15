@@ -9,7 +9,7 @@ export async function uploadActFromChecklist({file,getContext,saveCloud,getApi,o
  const context=getContext();
  const percent=Number(context?.stats?.technicalPercent ?? context?.stats?.percent);
  if(!Number.isFinite(percent)||percent<100)
-   throw new Error("Сначала завершите все операции и обязательные фото");
+   throw new Error("Сначала завершите все операции и обязательные фото до 100%");
  if(!context?.workflow?.act?.preparedAt)
    throw new Error("Сначала сформируйте акт кнопкой «Акт на подпись»");
  const api=await getApi();
