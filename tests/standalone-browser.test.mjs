@@ -626,7 +626,14 @@ test("cabinet action stays in the same browser tab and never opens a popup", asy
   try {
     await page.goto(origin + "/prototype/checklist/?mode=complex", { waitUntil: "domcontentloaded", timeout: 45000 });
     await page.waitForSelector("#tmhAccountTopBtn", { timeout: 45000 });
-    await page.evaluate(() => { const modal = document.getElementById("loginModal"); if (modal) modal.style.display = "none"; });
+    await page.evaluate(() => {
+      const modal = document.getElementById("loginModal"); if (modal) modal.style.display = "none";
+      localStorage.removeItem("__navigation_save_probe");
+      window.__TMH_GET_CLOUD_BACKUP_CONTEXT = () => ({ state: { general: { type: "2ЭС5К", number: "123" }, values: { field: "OK" }, selectedSections: ["Секция 1"], selected: ["equipment"] } });
+      window.saveState = () => { localStorage.setItem("__navigation_save_probe", "saved"); return true; };
+      window.__PS = { chain: Promise.resolve(true) };
+      window.__tmhOfflineSaveChain = Promise.resolve();
+    });
     const popupPromise = page.waitForEvent("popup", { timeout: 700 }).then(() => true).catch(() => false);
     const accountNavigation = page.waitForURL(url => url.pathname === "/prototype/checklist/account.html", { timeout: 12000 }).catch(() => null);
     await page.locator("#tmhAccountTopBtn").click();
@@ -634,6 +641,7 @@ test("cabinet action stays in the same browser tab and never opens a popup", asy
     const popupOpened = await popupPromise;
     assert.equal(popupOpened, false, "cabinet must not open another tab");
     assert.ok(mainNavigations.includes("/prototype/checklist/account.html"), "the current tab must navigate through the canonical cabinet route");
+    assert.equal(await page.evaluate(() => localStorage.getItem("__navigation_save_probe")), "saved", "checklist save must complete before navigation");
   } finally {
     await page.close();
   }
