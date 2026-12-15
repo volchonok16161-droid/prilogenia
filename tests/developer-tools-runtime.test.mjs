@@ -61,7 +61,7 @@ test("developer can choose built-in checklist operations without typing field ID
   assert.match(ui,/builtinFieldCatalog/);
   assert.match(ui,/function builtinEditableView\(/);
   assert.match(ui,/builtinFieldCatalog/);
-  for (const key of ["techi_steklo","zashchita_disks","zavodskoy_nomer"])assert.ok(ui.includes(key),key);
+  for (const key of ["techi_steklo","Наличие установленной защиты системного диска","zavodskoy_nomer"])assert.ok(ui.includes(key),key);
 });
 
 test("published custom checklists are resolved before the first form opens", async () => {
@@ -73,6 +73,6 @@ test("published custom checklists are resolved before the first form opens", asy
 
 test("visual constructor supports search, duplication and non-technical operation selection", async () => {
   const source=await readFile(resolve(ROOT,"prototype/developer-tools-runtime.js"),"utf8");
-  for(const feature of ["Найти операцию по названию","Копировать оборудование","Копировать чек-лист","Выберите операцию выше","Предпросмотр формы","next.setSelectionRange"])assert.ok(source.includes(feature),feature);
+  for(const feature of ["Найти операцию по названию","Копировать оборудование","Копировать чек-лист","Выберите ответ, чтобы увидеть требование к фото","Предпросмотр формы","next.setSelectionRange"])assert.ok(source.includes(feature),feature);
   assert.match(source,/readOnly:true/);
 });

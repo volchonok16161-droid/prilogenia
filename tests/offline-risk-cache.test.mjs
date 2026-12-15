@@ -16,6 +16,7 @@ function harness() {
     }
     clone() { return new Response(this.body, { status: this.status }); }
     async text() { return this.body; }
+    async arrayBuffer() { return new TextEncoder().encode(this.body).buffer; }
     async json() { return JSON.parse(this.body); }
   }
   const caches = {

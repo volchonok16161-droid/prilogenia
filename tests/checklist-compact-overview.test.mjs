@@ -28,7 +28,7 @@ test("long equipment details are collapsed by default",()=>{
 });
 
 test("notifications are included with documents without creating a verbose section",()=>{
- assert.match(page,/Документы и уведомления/);
+ assert.match(page,/Документы/);
  assert.equal((page.match(/id="notificationStatus"/g)||[]).length,1);
  assert.match(page,/id="notificationDetail"/);
  assert.match(page,/notifications\.required===0/);

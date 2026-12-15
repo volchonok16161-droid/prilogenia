@@ -12,7 +12,7 @@ test("current Word notice uses only saved checklist values and preserves exact e
  const notice=buildTayraNotice(context);
  assert.equal(notice.caseCount,1);
  assert.equal(notice.defects,1);
- assert.match(notice.fields.defectText,/блока сх\. U1 на секции №2/);
+ assert.match(notice.fields.defectText,/БЦВ \(Секция №2, U1\)/);
  assert.match(notice.html,/20\.11\.2026 года/);
  assert.match(notice.html,/на электровозе 3ЭС5К № 1 681/);
  assert.match(notice.html,/11\.05\.2026/);

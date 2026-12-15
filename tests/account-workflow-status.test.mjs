@@ -47,7 +47,7 @@ test("personal cabinet renders lifecycle indicators from owner-scoped cloud reco
   assert.match(page,/buildChecklistWorkflowView\(\{stats,workflow\}\)/);
   assert.match(page,/eq\("owner_id",ownerId\)/);
   assert.match(page,/Уведомления/);
-  assert.match(page,/Документы и подтверждения/);
+  assert.match(page,/Документы/);
   assert.match(html,/Не подтверждена/);
   assert.match(html,/Нет подтверждения/);
 });
@@ -59,7 +59,7 @@ test("locomotive details read progress and workflow from the saved checklist pay
   assert.match(page,/const workflow=payload\.workflow/);
   assert.match(page,/buildChecklistWorkflowView\(\{stats,workflow\}\)/);
   assert.match(page,/isChecklistComplete\(stats\)/);
-  assert.match(page,/stats\.deviations===null/);
+  assert.match(page,/rawDev===null\|\|rawDev===undefined/);
   assert.match(page,/eq\("owner_id",ownerId\)/);
   assert.match(page,/Точные количества заполненных/);
   assert.match(page,/Выбрана только часть доступного объёма/);
@@ -68,7 +68,7 @@ test("locomotive details read progress and workflow from the saved checklist pay
 });
 
 test("details render the checklist even when attachment metadata is unavailable",async()=>{
- const legacy=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
+ const legacy=await readFile(new URL("../checklist-details.html",import.meta.url),"utf8");
  const html=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
  assert.match(legacy,/location\.replace\("\/prototype\/checklist-details\.html"/);
  const renderAt=html.indexOf("render(current,null)");

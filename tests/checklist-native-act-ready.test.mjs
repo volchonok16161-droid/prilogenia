@@ -6,7 +6,7 @@ import { getActLifecycle } from "../prototype/checklist-act-status.js";
 
 test("act readiness uses the native checklist's true completion, never hard-coded progress",()=>{
  assert.match(ACT_READY_UPDATE,/Number\(stats\.technicalPercent\?\?stats\.percent\)>=100/);
- assert.match(ACT_READY_UPDATE,/Number\(stats\.totalFields\)>0/);
+ assert.match(ACT_READY_UPDATE,/Number\(stats\.totalInstances\)>0/);
  assert.match(ACT_READY_UPDATE,/actPrintBtnV5/);
  assert.match(ACT_READY_STYLE,/tmhActReadyPulse/);
  assert.match(ACT_READY_STYLE,/prefers-reduced-motion:reduce/);
