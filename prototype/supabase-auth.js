@@ -292,8 +292,12 @@ async function createLegacyVaultMigrationForActiveUser() {
     throw new Error("This browser cannot verify whether the preserved legacy database exists; migration is blocked safely");
   }
   const knownDatabases = await globalThis.indexedDB.databases();
-  if (!knownDatabases.some((entry) => entry.name === "tmh-offline-vault")) {
+  const legacyDatabaseInfo = knownDatabases.find((entry) => entry.name === "tmh-offline-vault");
+  if (!legacyDatabaseInfo) {
     throw new Error("The preserved legacy offline database was not found on this device");
+  }
+  if (legacyDatabaseInfo.version !== 2) {
+    throw new Error("The legacy offline database schema is not the audited version; migration is blocked without changing it");
   }
   const legacyDeviceId = await legacyOfflineVault.database.getMeta("offline:device-id");
   const legacyDeviceKey = await legacyOfflineVault.database.getMeta("offline:device-key:" + userId);
