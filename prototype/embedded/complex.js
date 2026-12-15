@@ -1930,10 +1930,6 @@ async function exportWithPhotos(){ try{await __psReady();}catch(e){}
         const bn=date+'_'+tv+'_'+nv+'_Чек-лист_'+__modeLabel();
         const sb=bn.replace(/[\\/\\\\:*?"<>|]/g,'_');
         a.download=sb+'.xlsx';
-        // Browser downloads cannot be verified as completed. Record only the actual export request.
-        a.href=url;
-        a.click();
-        URL.revokeObjectURL(url);
         if(!window.__TMH_DEVELOPER_PREVIEW__){
           STATE.__tmhWorkflow=STATE.__tmhWorkflow||{};
           STATE.__tmhWorkflow.excel={requestedAt:new Date().toISOString(),fileName:a.download,completionPercent:computeStats().percent};
@@ -1947,11 +1943,16 @@ async function exportWithPhotos(){ try{await __psReady();}catch(e){}
           await __psEnsureCloudReady();
           const __cloudResult = await __saveCloud(__getContext());
           __tmhExcelCloudSaved = true;
-          console.info('Checklist cloud backup completed during Excel export', { id: __cloudResult.row.id, revision: __cloudResult.row.revision });
+          console.info('Checklist cloud backup completed before Excel download', { id: __cloudResult.row.id, revision: __cloudResult.row.revision });
         } catch (__cloudError) {
           console.error('Excel export cloud backup failed', __cloudError);
         }
-        showToast(__tmhExcelCloudSaved ? '☁️ Запрос выгрузки Excel записан в облачную копию' : '⚠️ Запрос выгрузки Excel отправлен, но облачная копия не обновлена');
+        // Do not trigger the browser download until the latest checklist and photo writes have settled.
+        // If cloud backup fails, retain the explicit warning but still let the user keep a local Excel copy.
+        a.href=url;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(__tmhExcelCloudSaved ? '☁️ Запрос выгрузки Excel записан в облачную копию' : '⚠️ Excel скачан, но облачная копия чек-листа не обновлена');
     }catch(e){
         console.error(e);
         showToast('⚠️ Ошибка при экспорте: '+e.message);
