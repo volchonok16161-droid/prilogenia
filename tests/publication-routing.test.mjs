@@ -16,5 +16,10 @@ test('Excel workbook remains on its separate source branch and is refreshed by b
   assert.match(dev, /var workbookBranch=cfg\.branchXlsx\|\|'feat\/cloud-checklist-progress'/);
   assert.match(dev, /branch:workbookBranch/);
   assert.match(dev, /workbookBranch=cfg\.branchXlsx\|\|'feat\/cloud-checklist-progress'/);
-  assert.match(sw, /prilogenia-progress-preview\.onrender\.com','prilogenia-operation-visibility-preview\.onrender\.com/);
+  assert.match(sw, /prilogenia-progress-preview\.onrender\.com','prilogenia-operation-visibility-preview\.onrender\.com','prilogenia-stability-preview\.onrender\.com/);
+});
+
+test('isolated stability preview uses the test GitHub workbook source', () => {
+  assert.match(sw, /checklist-cache-v300-stability-preview-workbook-source/);
+  assert.match(sw, /testWorkbook=path===['"]\\/zona_riska\\.xlsx['"]&&\\[[^\\]]*prilogenia-stability-preview\\.onrender\\.com/);
 });
