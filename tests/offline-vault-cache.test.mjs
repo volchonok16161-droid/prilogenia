@@ -15,9 +15,9 @@ test("service worker caches GET only and excludes auth writes", () => {
   assert.match(source, /const APP_SHELL = \[/);
 });
 test("reference data is served cache-first with a bounded background refresh", () => {
-  assert.match(source, /const cached = await cache\.match\\(url\.pathname\\) \\|\\| await caches\.match\\(url\.pathname\\)/);
-  assert.match(source, /event\.waitUntil\\(network\.catch\\(\\(\\) => \\{\\}\\)\\)/);
-  assert.match(source, /setTimeout\\(\\(\\) => resolve\\(cachedResponse\\(\\)\\), fresh\\?6500:1200\\)/);
-  assert.match(source, /return await Promise\.race\\(\\[network,/);
-  assert.match(source, /if \\(cached\\) \\{/);
+  assert.ok(source.includes("const cached = await cache.match(url.pathname) || await caches.match(url.pathname)"));
+  assert.ok(source.includes("event.waitUntil(network.catch(() => {}))"));
+  assert.ok(source.includes("setTimeout(() => resolve(cachedResponse()), fresh?6500:1200)"));
+  assert.ok(source.includes("return await Promise.race([network,"));
+  assert.ok(source.includes("if (cached) {"));
 });
