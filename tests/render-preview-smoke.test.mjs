@@ -33,8 +33,8 @@ test('deployed Render preview serves current app assets and boots in Chromium', 
 
   const auth = await (await fetch(new URL('/prototype/supabase-auth.js', base), { cache: 'no-store' })).text();
   const sw = await (await fetch(new URL('/sw.js', base), { cache: 'no-store' })).text();
-  assert.match(auth, /Preserve legacy local snapshots and the previous encrypted vault/);
-  assert.doesNotMatch(auth, /indexedDB\\?\\.deleteDatabase\\s*\\(\\s*[\"']tmh-offline-vault[\"']\\s*\\)/);
+  assert.match(auth, /dbName:\\s*[\"']tmh-offline-vault-reset-20261211[\"']/);
+  assert.doesNotMatch(auth, /indexedDB\\?\\.deleteDatabase\\s*\\(/);
   assert.match(sw, /checklist-cache-v301-verified-offline-vault-migration/);
   assert.ok(sw.includes('prilogenia-stability-preview.onrender.com'));
 
@@ -63,7 +63,22 @@ test('deployed Render preview serves current app assets and boots in Chromium', 
     assert.ok(workbookSource.bytes > 1000);
     assert.match(await page.title(), /Чек-лист/);
     assert.ok((await page.locator('body').innerText()).trim().length > 0);
-    assert.deepEqual(pageErrors, [], 'No uncaught JavaScript exceptions during initial boot');
+    assert.deepEqual(pageErrors, [], 'No uncaught JavaScript exceptions during initial online boot');
+
+    // Verify the installed shell can reopen the checklist with the network disabled.
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), { timeout: 20000 });
+    await page.context().setOffline(true);
+    try {
+      const offlineResponse = await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 });
+      assert.equal(offlineResponse?.ok(), true, 'Cached checklist route must reopen offline');
+      await page.waitForURL((url) => url.pathname.includes('/prototype/checklist/'), { timeout: 15000 });
+      await page.waitForTimeout(3000);
+      assert.match(await page.title(), /Чек-лист/);
+      assert.ok((await page.locator('body').innerText()).trim().length > 0, 'Checklist UI must render from the installed offline shell');
+      assert.deepEqual(pageErrors, [], 'No uncaught JavaScript exceptions during offline boot');
+    } finally {
+      await page.context().setOffline(false);
+    }
   } finally {
     await browser.close();
   }
