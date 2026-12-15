@@ -37,15 +37,15 @@ function mock() {
 }
 test("scripts update from deployed server when online and use cache when offline",async()=>{
  const app=mock();
- assert.equal(await app.request("/prototype/tayra-notice-ui.js"),"module version 1");
+ assert.equal(await app.request("/prototype/checklist-runtime-v191.js"),"module version 1");
  app.setVersion(2);
- assert.equal(await app.request("/prototype/tayra-notice-ui.js?v=boot-next"),"module version 2");
+ assert.equal(await app.request("/prototype/checklist-runtime-v191.js?v=boot-next"),"module version 2");
  app.setOnline(false);
- assert.equal(await app.request("/prototype/tayra-notice-ui.js"),"module version 2");
+ assert.equal(await app.request("/prototype/checklist-runtime-v191.js"),"module version 2");
 });
 test("native checklist and notice scripts do not rely on outdated cache-first replies",async()=>{
  const app=mock();
  await app.request("/prototype/checklist-runtime-v191.js");
  app.setVersion(3);
- assert.equal(await app.request("/prototype/checklist-runtime.js"),"module version 3");
+ assert.equal(await app.request("/prototype/checklist-runtime-v191.js"),"module version 3");
 });
