@@ -357,7 +357,7 @@ async function fetchPublished(path) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const testWorkbook=path==='/zona_riska.xlsx'&&['prilogenia-progress-preview.onrender.com','prilogenia-operation-visibility-preview.onrender.com'].includes(self.location.hostname);
+    const testWorkbook=path==='/zona_riska.xlsx'&&['prilogenia-progress-preview.onrender.com','prilogenia-operation-visibility-preview.onrender.com','prilogenia-stability-preview.onrender.com'].includes(self.location.hostname);
     const target=testWorkbook?'https://raw.githubusercontent.com/volchonok16161-droid/prilogenia/feat/cloud-checklist-progress/zona_riska.xlsx?v='+Math.floor(Date.now()/30000):new URL(path,self.location.origin);
     const response = await fetch(target, { cache: 'no-store', signal: controller.signal, credentials:testWorkbook?'omit':'same-origin' });
     if (!response.ok) throw new Error(path + ': HTTP ' + response.status);
