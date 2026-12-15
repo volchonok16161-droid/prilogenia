@@ -92,8 +92,8 @@ test("legacy export is owner-scoped and excludes device-bound secrets", () => {
   assert.match(source, /async function exportUserSnapshot\(userId\)/);
   assert.match(source, /index\("byUser"\)\.getAll\(userId\)/);
   assert.match(source, /row\.userId === userId/);
-  assert.match(source, /offline:device-id/);
-  assert.match(source, /offline:device-key/);
+  assert.ok(!source.includes('"offline:device-id"'));
+  assert.ok(!source.includes('"offline:device-key:" + userId'));
   assert.match(source, /cloud-state:/);
   assert.match(source, /photo-cleanup:/);
 });
