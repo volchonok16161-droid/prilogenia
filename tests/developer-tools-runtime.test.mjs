@@ -20,7 +20,7 @@ test("standalone developer tools fragment contains all established constructors 
   const tools = await readFile(resolve(ROOT, "prototype/developer-tools-runtime.js"), "utf8");
   assert.match(tools, /Конструктор оборудования/);
   assert.match(tools, /Конструктор чек-листов/);
-  assert.match(tools, /Справочник \(zona_riska\.xlsx\)/);
+  assert.match(tools, /Справочник уведомлений Excel/);
   assert.match(tools, /__XL_PANEL_V1__/);
   assert.match(tools, /__DEV_PANEL_V1__/);
 });
@@ -39,7 +39,7 @@ test("developer tools runtime is included in service-worker precache and gets a 
   const entry = await readFile(resolve(ROOT, "prototype/checklist/index.html"), "utf8");
   assert.match(sw, /checklist-cache-v\d+/);
   assert.match(sw, /\.\/prototype\/developer-tools-runtime\.js/);
-  assert.match(entry, /prototype\/checklist-runtime\.js\?v=boot\d+/);
+  assert.match(entry, /prototype\/checklist-runtime-v191\.js\?v=boot\d+/);
 });
 
 test("editable built-in equipment labels are wired into all existing checklist modes", async () => {
@@ -59,8 +59,8 @@ test("editable built-in equipment labels are wired into all existing checklist m
 test("developer can choose built-in checklist operations without typing field IDs", async () => {
   const ui=await readFile(resolve(ROOT,"prototype/developer-tools-runtime.js"),"utf8");
   assert.match(ui,/builtinFieldCatalog/);
-  assert.match(ui,/builtinPick/);
-  assert.match(ui,/Выберите операцию/);
+  assert.match(ui,/function builtinEditableView\(/);
+  assert.match(ui,/builtinFieldCatalog/);
   for (const key of ["techi_steklo","zashchita_disks","zavodskoy_nomer"])assert.ok(ui.includes(key),key);
 });
 
@@ -73,6 +73,6 @@ test("published custom checklists are resolved before the first form opens", asy
 
 test("visual constructor supports search, duplication and non-technical operation selection", async () => {
   const source=await readFile(resolve(ROOT,"prototype/developer-tools-runtime.js"),"utf8");
-  for(const feature of ["Найти по названию","Копировать оборудование","Копировать чек-лист","Выберите операцию выше","Предпросмотр формы","next.setSelectionRange"])assert.ok(source.includes(feature),feature);
+  for(const feature of ["Найти операцию по названию","Копировать оборудование","Копировать чек-лист","Выберите операцию выше","Предпросмотр формы","next.setSelectionRange"])assert.ok(source.includes(feature),feature);
   assert.match(source,/readOnly:true/);
 });

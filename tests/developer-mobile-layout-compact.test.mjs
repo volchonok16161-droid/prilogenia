@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const js=await readFile(new URL('../prototype/developer-tools-runtime.js',import.meta.url),'utf8');
-const html=new Function(js.replace('export function attachDeveloperTools','function attachDeveloperTools')+';return DEVELOPER_TOOLS_HTML;')();
+const html=new Function(js.replace(/^import .*?;\s*$/mg,'').replace('export function attachDeveloperTools','function attachDeveloperTools')+';return DEVELOPER_TOOLS_HTML;')();
 
 test('mobile header is compact and keeps all four actions functional',()=>{
  assert.match(html,/id="devPrev"/);

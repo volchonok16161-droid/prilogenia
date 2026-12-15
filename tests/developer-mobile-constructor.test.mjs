@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const file=await readFile(new URL('../prototype/developer-tools-runtime.js',import.meta.url),'utf8');
-const html=new Function(file.replace('export function attachDeveloperTools','function attachDeveloperTools')+';return DEVELOPER_TOOLS_HTML;')();
+const html=new Function(file.replace(/^import .*?;\s*$/mg,'').replace('export function attachDeveloperTools','function attachDeveloperTools')+';return DEVELOPER_TOOLS_HTML;')();
 
 test('mobile toolbar keeps primary preview and publication actions, while grouping advanced tools',()=>{
   assert.match(html,/id="devPrev"/);

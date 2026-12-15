@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const devSource = await readFile(new URL("../prototype/developer-tools-runtime.js",import.meta.url),"utf8");
 const nativeSource = await readFile(new URL("../prototype/embedded/complex.js",import.meta.url),"utf8");
-const toolsHtml = new Function(devSource.replace("export function attachDeveloperTools","function attachDeveloperTools")+";return DEVELOPER_TOOLS_HTML;")();
+const toolsHtml = new Function(devSource.replace(/^import .*?;\s*$/mg,"").replace("export function attachDeveloperTools","function attachDeveloperTools")+";return DEVELOPER_TOOLS_HTML;")();
 const nativeHtml = new Function(nativeSource.replace("export default `","return `"))();
 const begin=toolsHtml.indexOf("function previewNativeChecklist(){");
 const end=toolsHtml.indexOf("function previewSelectedEquipment(){",begin);

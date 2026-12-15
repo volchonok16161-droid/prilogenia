@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const read=path=>readFile(new URL("../"+path,import.meta.url),"utf8");
 const dev=await read("prototype/developer-tools-runtime.js");
-const html=new Function(dev.replace("export function attachDeveloperTools","function attachDeveloperTools")+";return DEVELOPER_TOOLS_HTML;")();
+const html=new Function(dev.replace(/^import .*?;\s*$/mg,"").replace("export function attachDeveloperTools","function attachDeveloperTools")+";return DEVELOPER_TOOLS_HTML;")();
 const embedded=await read("prototype/embedded/complex.js");
 const source=new Function(embedded.replace("export default `","return `"))();
 function extractCatalog(name){
