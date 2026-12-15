@@ -35,7 +35,7 @@ test('deployed Render preview serves current app assets and boots in Chromium', 
   const sw = await (await fetch(new URL('/sw.js', base), { cache: 'no-store' })).text();
   assert.match(auth, /tmh-offline-vault-reset-20261211/);
   assert.match(sw, /checklist-cache-v300-stability-preview-workbook-source/);
-  assert.match(sw, /prilogenia-stability-preview\\.onrender\\.com/);
+  assert.ok(sw.includes('prilogenia-stability-preview.onrender.com'));
 
   const browser = await chromium.launch({ headless: true });
   try {
