@@ -25,7 +25,7 @@ test("act upload saves cloud checklist first and persists owner scoped act",asyn
   },
   storage:{from:()=>({upload:async()=>{actions.push("upload");return{error:null}},remove:async()=>({error:null})})}
  }};
- const result=await uploadActFromChecklist({file,getContext:()=>CONTEXT,getApi:async()=>api,
+ const result=await uploadActFromChecklist({file:FILE,getContext:()=>CONTEXT,getApi:async()=>api,
   saveCloud:async()=>{actions.push("save");return{row:{id:CHECKLIST}};}});
  assert.deepEqual(actions,["save","upload","register"]);
  assert.equal(result.checklistId,CHECKLIST);
