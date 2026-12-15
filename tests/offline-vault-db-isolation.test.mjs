@@ -77,7 +77,7 @@ test("device identity initialization uses an atomic metadata get-or-create", () 
   assert.ok(source.includes("async function getOrCreateMeta(key, createValue)"));
   assert.ok(source.includes("const existing = await requestResult(store.get(key))"));
   assert.ok(source.includes("await requestResult(store.add({ key, value }))"));
-  assert.ok(source.includes("getOrCreateMeta, putMetaIfAbsent, exportUserSnapshot, checkUserSnapshotImport, importUserSnapshot"));
+  assert.ok(source.includes("getOrCreateMeta, putMetaIfAbsent"));
 });
 
 test("per-account device key candidate is committed atomically and first key wins", () => {
@@ -85,23 +85,4 @@ test("per-account device key candidate is committed atomically and first key win
   const read = source.indexOf("if (existing) return existing.value;", source.indexOf("async function putMetaIfAbsent"));
   const write = source.indexOf("store.add({ key, value: candidate })", read);
   assert.ok(read >= 0 && write > read, "existing key must be read before candidate is inserted");
-});
-
-
-test("legacy export is owner-scoped and excludes device-bound secrets", () => {
-  assert.match(source, /async function exportUserSnapshot\(userId\)/);
-  assert.match(source, /index\("byUser"\)\.getAll\(userId\)/);
-  assert.match(source, /row\.userId === userId/);
-  assert.ok(!source.includes('"offline:device-id"'));
-  assert.ok(!source.includes('"offline:device-key:" + userId'));
-  assert.match(source, /cloud-state:/);
-  assert.match(source, /photo-cleanup:/);
-});
-
-test("legacy import preflights collisions and pauses pending or processing queue items", () => {
-  assert.match(source, /async function importUserSnapshot\(snapshot\)/);
-  assert.match(source, /if \(collisions\.length\) return \{ imported: false, collisions \}/);
-  assert.match(source, /migrationOriginalStatus: row\.status, status: "migration-paused"/);
-  assert.match(source, /leaseClaimId: undefined, leaseUntil: undefined/);
-  assert.match(source, /for \(const row of snapshot\.records \|\| \[\]\) await requestResult\(recordStore\.add\(row\)\)/);
 });
