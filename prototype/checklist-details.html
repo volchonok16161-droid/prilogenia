@@ -144,11 +144,6 @@ h1{font-size:23px;margin:2px 0 5px}h2{font-size:17px;margin:0 0 12px}.muted{colo
   <p id="scopeLine" class="note"></p>
   <div id="attention" class="attention hidden" role="status"></div>
 </section>
-<section class="overview" aria-label="Сводка осмотра">
- <div class="overview-card" id="overviewProgressCard"><div class="label">Заполнение</div><div class="value" id="overviewProgress">—</div><div class="sub" id="overviewProgressSub">Нет данных</div></div>
- <div class="overview-card" id="overviewDeviationsCard"><div class="label">Несоответствия</div><div class="value" id="overviewDeviations">—</div><div class="sub" id="overviewDeviationsSub">Нет данных</div></div>
- <div class="overview-card" id="overviewActCard"><div class="label">Акт осмотра</div><div class="value" id="overviewAct">—</div><div class="sub" id="overviewActSub">Нет данных</div></div>
-</section>
 <section class="panel" id="timelinePanel">
  <h2>История осмотра</h2>
  <ol class="timeline" id="timeline"></ol>
@@ -320,16 +315,7 @@ function render(row,act){
  $("notificationStatus").dataset.alert=notifications&&(notifications.pending+notifications.notSent+notifications.missingEvidence)>0||notifications?.required===0&&!notifications.verified?"true":"false";
  setText("excel",w.excelRequestedAt?"Запрос "+fmt(w.excelRequestedAt):"Запрос не зафиксирован");
  const actLifecycle=getActLifecycle({preparedAt:w.actPreparedAt,uploadedAct:act});
- setText("overviewProgress",w.percentage===null?"—":w.percentage+"%");
- setText("overviewProgressSub",w.counted?"Заполнено "+w.filled+" из "+w.total+" полей":"Данные заполнения не сохранены");
- $("overviewProgressCard").dataset.tone=w.percentage===100?"green":w.percentage===null?"":"orange";
- setText("overviewDeviations",Number.isSafeInteger(dev)&&dev>=0?String(dev):"—");
- setText("overviewDeviationsSub",Number.isSafeInteger(dev)?(dev?"Требуют внимания":"Несоответствий не отмечено"):"Нет сохранённой статистики");
- $("overviewDeviationsCard").dataset.tone=Number.isSafeInteger(dev)&&dev>0?"red":Number.isSafeInteger(dev)?"green":"";
- setText("overviewAct",actLifecycle.status);
- setText("overviewActSub",actLifecycle.detail);
- $("overviewActCard").dataset.tone=actLifecycle.stage==="uploaded"?"green":actLifecycle.stage==="prepared"?"orange":"";
- const timelineEvents=buildChecklistDetailTimeline(row,w,act);
+const timelineEvents=buildChecklistDetailTimeline(row,w,act);
  const timelineHost=$("timeline");timelineHost.replaceChildren();
  for(const event of timelineEvents){
   const item=document.createElement("li"),title=document.createElement("strong"),time=document.createElement("time"),description=document.createElement("p");

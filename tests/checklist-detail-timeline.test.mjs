@@ -24,11 +24,11 @@ test("timeline never invents Excel, act, or upload events from progress",()=>{
   assert.deepEqual(events.map(x=>x.title),["Чек-лист создан"]);
   assert.deepEqual(buildChecklistDetailTimeline({}, {}, null),[]);
 });
-test("details display overview cards and actual recorded history",async()=>{
+test("details keep one compact progress section and show actual recorded history",async()=>{
   const html=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
-  assert.match(html,/id="overviewProgress"/);
-  assert.match(html,/id="overviewDeviations"/);
-  assert.match(html,/id="overviewAct"/);
+  assert.match(html,/id="percent"/);
+  assert.match(html,/id="deviations"/);
+  assert.match(html,/id="status"/);
   assert.match(html,/id="timeline"/);
   assert.match(html,/buildChecklistDetailTimeline\(row,w,act\)/);
   assert.match(html,/aria-valuenow/);
@@ -44,5 +44,5 @@ test("signed act is displayed in the current details page without opening a new 
 test("offline application caches the inspection timeline dependency",async()=>{
  const sw=await readFile(new URL("../sw.js",import.meta.url),"utf8");
  assert.match(sw,/\.\/prototype\/checklist-detail-timeline\.js/);
- assert.match(sw,/checklist-cache-v290-in-scope-details-viewer/);
+ assert.match(sw,/checklist-cache-v291-details-timeline/);
 });
