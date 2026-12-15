@@ -24,7 +24,7 @@ function fixture() {
   };
   let imported = null;
   const sourceDatabase = { async exportUserSnapshot() { return structuredClone(snapshot); } };
-  const targetDatabase = { async importUserSnapshot(value) { imported = structuredClone(value); return { imported: true, records: value.records.length, queue: value.queue.length, conflicts: value.conflicts.length, meta: value.meta.length, pausedQueueItems: value.queue.filter(row => row.status === "migration-paused").length }; } };
+  const targetDatabase = { async importUserSnapshot(value) { imported = structuredClone({ ...value, queue: value.queue.map(row => ["pending", "processing", "migration-paused"].includes(row.status) ? { ...row, migrationOriginalStatus: row.status, status: "migration-paused" } : row) }); return { imported: true, records: value.records.length, queue: value.queue.length, conflicts: value.conflicts.length, meta: value.meta.length, pausedQueueItems: imported.queue.filter(row => row.status === "migration-paused").length }; } };
   return { snapshot, sourceDatabase, targetDatabase, getImported: () => imported };
 }
 
@@ -49,7 +49,8 @@ test("migration requires confirmation and pauses queued work", async () => {
   assert.equal(result.imported, true);
   assert.equal(result.sourcePreserved, true);
   assert.equal(result.cloudSyncStarted, false);
-  assert.equal(f.getImported().queue[0].status, "pending");
+  assert.equal(f.getImported().queue[0].status, "migration-paused");
+  assert.equal(f.getImported().queue[0].migrationOriginalStatus, "pending");
 });
 
 test("unreadable legacy ciphertext aborts before target write", async () => {
