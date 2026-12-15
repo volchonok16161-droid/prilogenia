@@ -55,4 +55,5 @@ test("legacy entry points do not open new tabs and resolve to the unified detail
   assert.match(index, /target="_blank" rel="noopener noreferrer"/);
   assert.match(legacyDetails, /location\.replace\("\/prototype\/checklist-details\.html"\+location\.search\+location\.hash\)/);
   assert.match(sw, /\.\/checklist-details\.html/);
+  assert.equal(publicLegacyDetails, legacyDetails, "Render-published compatibility route must match the root alias");
 });
