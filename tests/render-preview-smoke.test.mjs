@@ -34,7 +34,8 @@ test('deployed Render preview serves current app assets and boots in Chromium', 
   const auth = await (await fetch(new URL('/prototype/supabase-auth.js', base), { cache: 'no-store' })).text();
   const sw = await (await fetch(new URL('/sw.js', base), { cache: 'no-store' })).text();
   assert.match(auth, /const offlineVault = createOfflineVault\(\)/);
-  assert.match(sw, /checklist-cache-v299-preview-publication-routing/);
+  assert.match(sw, /checklist-cache-v300-stability-preview-workbook-source/);
+  assert.match(sw, /prilogenia-stability-preview\\.onrender\\.com/);
 
   const browser = await chromium.launch({ headless: true });
   try {
@@ -45,6 +46,14 @@ test('deployed Render preview serves current app assets and boots in Chromium', 
     assert.equal(response?.ok(), true, 'Render root document must return HTTP 2xx');
     await page.waitForURL((url) => url.pathname.includes('/prototype/checklist/'), { timeout: 30000 });
     await page.waitForTimeout(5000);
+    await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+    const workbookSource = await page.evaluate(async () => {
+      const response = await fetch('/zona_riska.xlsx', { cache: 'no-store' });
+      return { status: response.status, source: response.headers.get('x-tmh-published-source'), bytes: (await response.arrayBuffer()).byteLength };
+    });
+    assert.equal(workbookSource.status, 200);
+    assert.equal(workbookSource.source, 'github-test', JSON.stringify(workbookSource));
+    assert.ok(workbookSource.bytes > 1000);
     assert.match(await page.title(), /Чек-лист/);
     assert.ok((await page.locator('body').innerText()).trim().length > 0);
     assert.deepEqual(pageErrors, [], 'No uncaught JavaScript exceptions during initial boot');
