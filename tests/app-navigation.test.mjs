@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [navigation, runtime, account, prototypeAccount, details, sw] = await Promise.all([
+const [navigation, runtime, account, prototypeAccount, details, sw, index, legacyDetails] = await Promise.all([
   read("prototype/app-navigation.js"), read("prototype/checklist-runtime-v191.js"),
   read("account.html"), read("prototype/checklist/account.html"),
   read("prototype/checklist-details.html"), read("sw.js")
@@ -44,7 +44,13 @@ test("details opened from cabinet carry a deterministic return context", () => {
   assert.match(navigation, /cameFromCabinet/);
 });
 test("shared navigation assets are included in the required offline shell", () => {
-  assert.match(sw, /checklist-cache-v296-unified-navigation-shell/);
+  assert.match(sw, /checklist-cache-v297-single-tab-navigation/);
   assert.match(sw, /\.\/prototype\/app-navigation\.js/);
   assert.match(sw.slice(sw.indexOf("const REQUIRED_APP_SHELL")), /app-shell\.css/);
+});
+test("legacy entry points do not open new tabs and resolve to the unified detail screen", () => {
+  assert.doesNotMatch(index, /target=["\']_blank|window\.open\s*\(/i);
+  assert.doesNotMatch(index, /prilogenia-password-recovery\.onrender\.com[^\n]*target=/i);
+  assert.match(legacyDetails, /location\.replace\("\/prototype\/checklist-details\.html"\+location\.search\+location\.hash\)/);
+  assert.match(sw, /\.\/checklist-details\.html/);
 });

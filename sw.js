@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v296-unified-navigation-shell';
+const CACHE_VERSION = 'checklist-cache-v297-single-tab-navigation';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -10,6 +10,7 @@ const APP_SHELL = [
   './prototype/checklist/index.html',
   './account.html',
   './prototype/checklist-details.html',
+  './checklist-details.html',
   './prototype/app-navigation.js',
   './prototype/app-shell.css',
   './employee-login.html',
@@ -259,6 +260,7 @@ const CABINET_OFFLINE_FILES = [
 const REQUIRED_APP_SHELL = [...new Set([
   './', './index.html', './prototype/checklist/index.html',
   './prototype/checklist-runtime-v191.js',
+  './checklist-details.html',
   './prototype/app-navigation.js',
   './prototype/app-shell.css',
   './prototype/embedded/tt.js', './prototype/embedded/bi.js',
