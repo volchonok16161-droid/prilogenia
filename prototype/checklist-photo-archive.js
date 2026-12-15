@@ -13,7 +13,7 @@ export async function createPhotoArchive(workbook, values, equipment=[]) {
       // that are currently part of the active equipment definition.
       if(!isAct&&eq&&!fieldEntry)continue;
       if(typeof data!=="string")throw new Error("Фото "+instance+" / "+field+" не является изображением");
-      const match=/^data:image\\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(data);
+      const match=/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(data);
       if(!match)throw new Error("Фото "+instance+" / "+field+" повреждено или имеет неподдерживаемый формат. Экспорт отменён.");
       const base64=match[2];
       if(base64.length<32||base64.length%4!==0)throw new Error("Фото "+instance+" / "+field+" не полностью загружено. Экспорт отменён.");
