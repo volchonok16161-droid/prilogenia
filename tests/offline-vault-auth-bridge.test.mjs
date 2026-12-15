@@ -6,8 +6,8 @@ const auth = await readFile(new URL("../prototype/supabase-auth.js", import.meta
 
 test("parent Supabase auth API exposes one shared offline vault factory", () => {
   assert.match(auth, /import \{ createOfflineVault \} from "\.\/offline-vault\.js"/);
-  assert.match(auth, /const offlineVault = createOfflineVault\(\)/);
-  assert.doesNotMatch(auth, /tmh-offline-vault-reset-20261211/);
+  assert.match(auth, /const offlineVault = createOfflineVault\(\{database:\{dbName:["']tmh-offline-vault-reset-20261211["']\}\}\)/);
+  assert.match(auth, /tmh-offline-vault-reset-20261211/);
   assert.match(auth, /const api = Object\.freeze\(\{[\s\S]*?offlineVault,/);
   assert.match(auth, /window\.TMHAuth = api/);
   assert.match(auth, /window\.TMHAuthReady = Promise\.resolve\(api\)/);
