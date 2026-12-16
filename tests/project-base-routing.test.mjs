@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [sw, risk, center, login, entry, navigation, centerAdmin, review] = await Promise.all([
+const [sw, risk, center, login, entry, navigation, centerAdmin, review, rootIndex] = await Promise.all([
   read("sw.js"),
   read("prototype/checklist-risk-core.js"),
   read("prototype/center-plan.js"),
@@ -11,7 +11,8 @@ const [sw, risk, center, login, entry, navigation, centerAdmin, review] = await 
   read("prototype/checklist/index.html"),
   read("prototype/app-navigation.js"),
   read("prototype/center-plan-admin.html"),
-  read("prototype/developer-native-review.js")
+  read("prototype/developer-native-review.js"),
+  read("index.html")
 ]);
 
 test("service worker derives routes and published data paths from its deployment base", () => {
@@ -23,6 +24,11 @@ test("service worker derives routes and published data paths from its deployment
   assert.match(sw, /path === appPath\('\.\/examples\.json'\)/);
   assert.match(sw, /path === appPath\('\.\/oborudovanie\.json'\)/);
   assert.doesNotMatch(sw, /url\.pathname === '\/prototype\/checklist\//);
+});
+
+test("root entry has a no-script fallback to the same canonical checklist", () => {
+  assert.match(rootIndex, /http-equiv="refresh" content="0;url=\.\/prototype\/checklist\//);
+  assert.match(rootIndex, /location\.replace\("\.\/prototype\/checklist\/"\+location\.search\+location\.hash\)/);
 });
 
 test("risk workbook URL is relative to the application base, not the domain root", () => {
