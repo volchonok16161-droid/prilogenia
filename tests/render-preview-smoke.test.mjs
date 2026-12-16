@@ -8,6 +8,7 @@ test('deployed Render preview serves current app assets and boots in Chromium', 
   const root = new URL('/', base).href;
   const assets = [
     '/prototype/checklist/',
+    '/prototype/app-build-status.js',
     '/prototype/supabase-auth.js',
     '/prototype/developer-tools-runtime.js',
     '/prototype/checklist-risk-core.js',
@@ -39,7 +40,7 @@ test('deployed Render preview serves current app assets and boots in Chromium', 
   assert.doesNotMatch(auth, /deleteDatabase\s*\(/);
   assert.doesNotMatch(auth, /inspectLegacyOfflineVault|migrateLegacyOfflineVault|migrateLegacyChecklist|migrateCustomSnapshot|readCustomChecklistSnapshot|createOfflineVaultMigration/);
   assert.doesNotMatch(store, /migrateLegacySnapshot/);
-  assert.match(sw, /checklist-cache-v302-new-app-offline-smoke/);
+  assert.match(sw, /checklist-cache-v304-single-cabinet-build-status/);
   assert.ok(sw.includes('prilogenia-stability-preview.onrender.com'));
 
   const browser = await chromium.launch({ headless: true });
