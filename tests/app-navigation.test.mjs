@@ -56,8 +56,8 @@ test("app build status displays only online state and the exact loaded app versi
   assert.equal(APP_BUILD_VERSION, "v310");
   assert.deepEqual(describeBuildStatus({ online: true }), { version: "v310", network: "Онлайн" });
   assert.deepEqual(describeBuildStatus({ online: false }), { version: "v310", network: "Офлайн" });
-  assert.match((await read("prototype/app-build-status.js")), /badge\.textContent = state\.network \+ " · Версия " \+ state\.version/);
-  assert.doesNotMatch((await read("prototype/app-build-status.js")), /SW-кэш активен|SW не управляет страницей/);
+  assert.match(appBuild, /badge\.textContent = state\.network \+ " · Версия " \+ state\.version/);
+  assert.doesNotMatch(appBuild, /SW-кэш активен|SW не управляет страницей/);
 });
 
 test("offline shell is deduplicated and contains the one active runtime and build-status module", () => {
