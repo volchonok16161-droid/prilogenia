@@ -22,7 +22,7 @@ test("account dashboard labels each cloud checklist using saved authoritative st
   assert.match(html, /isChecklistComplete\(row\.stats\)/);
   assert.match(html, /✓ Выполнен/);
   assert.match(html, /В работе/);
-  assert.match(html, /status\\.className\\s*=/);
+  assert.match(html, /status\.className\s*=/);
 });
 
 test("account dashboard paginates all owned cloud checklists for accurate totals", () => {
