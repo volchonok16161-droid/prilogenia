@@ -19,7 +19,7 @@ test("shared app navigation only accepts same-origin routes and uses in-app hist
   assert.ok(navigation.includes('cabinet: APP_BASE_PATH + "prototype/checklist/account.html"'));
 });
 
-test("assigned center inspections save nested frames and suppress only intentional navigation warnings", async () => {
+test("developer center modules save the current nested cabinet before replacing its iframe", async () => {\n  const runtime = await readFile(new URL("../prototype/developer-tools-runtime.js", import.meta.url), "utf8");\n  assert.match(runtime, /async function openDeveloperWorkspace/);\n  assert.match(runtime, /await w\\.saveState\\(true\\)/);\n  assert.match(runtime, /await w\\.__tmhOfflineSaveChain/);\n  assert.match(runtime, /frames\\.forEach\\(function\\(w\\)\\{w\\.__TMH_SAVED_NAVIGATION_READY=true/);\n  assert.match(runtime, /openDeveloperWorkspace\\(\\x27\\/prototype\\/center-plan-admin\\.html\\x27/);\n  assert.match(runtime, /openDeveloperWorkspace\\(\\x27\\/account\\.html\\?embedded=1#developerMonitor\\x27/);\n});\n\ntest("assigned center inspections save nested frames and suppress only intentional navigation warnings", async () => {
   const plan = await readFile(new URL("../prototype/center-plan.js", import.meta.url), "utf8");
   assert.match(plan, /event\.preventDefault\(\)/);
   assert.match(plan, /await frame\.saveState\(true\)/);
