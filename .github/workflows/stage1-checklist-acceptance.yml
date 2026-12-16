@@ -1,10 +1,15 @@
-name: Stage 1 checklist acceptance (test branch)
+name: Stage 1 checklist acceptance
 on:
   push:
     branches:
+      - main
+      - release/replace-main-with-new-checklist-2026-12-16
       - feat/cloud-checklist-progress
       - feat/operation-visibility-control
       - work/stability-and-data-safety-2026-12-15
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 jobs:
   photo-excel-save-restore:
