@@ -487,7 +487,7 @@
   }
   function reportNodeIssues(mode,list){if(mode)store.nodeIssues[mode]=list||[];}
   /* ---------- оборудование из конструктора (oborudovanie.json) ---------- */
-  var CUSTOM_FILE='/oborudovanie.json';
+  var CUSTOM_FILE='oborudovanie.json';
   // Built-in definitions stay as a compatibility fallback; the constructor owns
   // field order, additions and per-field configuration without changing stable keys.
   // Shared notification rules for custom and built-in operations.

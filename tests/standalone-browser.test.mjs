@@ -632,7 +632,8 @@ test("standalone checklist mounts developer menu and all three existing tools fo
 for (const [mode, expected] of [
   ["k_mvs2yl66", "РТ-130"],
   ["k_mw4vcb4e", "БЦВ"],
-  ["k_mwdj4ydq", "Контактор"]
+  ["k_mwdj4ydq", "Контактор"],
+  ["k_mk9_lab_testing", "Паспорт"]
 ]) {
   test("published custom checklist renders real operations: " + expected, { timeout: 45000 }, async () => {
     const page = await browser.newPage();
@@ -670,8 +671,8 @@ for (const [mode, expected] of [
 test("published checklist fixes invalidate the offline app shell", async () => {
   const sw=await readFile(resolve(ROOT,"sw.js"),"utf8");
   const html=await readFile(resolve(ROOT,"prototype/checklist/index.html"),"utf8");
-  assert.match(sw,/checklist-cache-v306-exceljs-base-url/);
-  assert.match(html,/checklist-runtime-v191\.js\?v=boot270/);
+  assert.match(sw,/checklist-cache-v307-custom-checklist-base-path/);
+  assert.match(html,/checklist-runtime-v191\.js\?v=boot271/);
 });
 
 test("cabinet action stays in the same browser tab and never opens a popup", async () => {
