@@ -86,6 +86,20 @@ test("store exposes only current checklist save/read operations and no legacy im
   assert.equal("migrateLegacySnapshot" in store, false);
 });
 
+test("listing current encrypted snapshots is read-only and never imports legacy data", async () => {
+  const { store, records, queue, calls } = fixture();
+  const value = { checks: [true], note: "current-vault-only" };
+  records.set("current-checklist", {
+    id: "current-checklist", userId: uid, kind: "checklist",
+    encrypted: { version: 1, iv: "iv", ciphertext: Buffer.from(JSON.stringify(value)).toString("base64") },
+    updatedAt: "2026-11-04T10:00:00.000Z",
+  });
+  const rows = await store.listChecklists();
+  assert.deepEqual(rows.map(row => row.value), [value]);
+  assert.equal(queue.length, 0);
+  assert.deepEqual(calls, []);
+});
+
 test("sync status distinguishes queued work from synchronized state", async () => {
   const { store } = fixture();
   assert.equal((await store.getSyncStatus()).status, "synced");
