@@ -52,15 +52,16 @@ test("legacy employee login URL redirects to the canonical login while preservin
   assert.match(legacyEmployeeLogin, /location\.replace\("\/employee-login\.html"\+location\.search\+location\.hash\)/);
 });
 
-test("app build status reports network and service-worker state without claiming sync success", () => {
-  assert.equal(describeBuildStatus({ online: true, serviceWorkerControlled: true }).network, "Онлайн");
-  assert.equal(describeBuildStatus({ online: false, serviceWorkerControlled: true }).network, "Офлайн");
-  assert.equal(describeBuildStatus({ online: false, serviceWorkerControlled: true }).cache, "SW-кэш активен");
-  assert.equal(describeBuildStatus({ online: true, serviceWorkerControlled: false }).version, APP_BUILD_VERSION);
+test("app build status displays only online state and the exact loaded app version", () => {
+  assert.equal(APP_BUILD_VERSION, "v310");
+  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v310", network: "Онлайн" });
+  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v310", network: "Офлайн" });
+  assert.match((await read("prototype/app-build-status.js")), /badge\.textContent = state\.network \+ " · Версия " \+ state\.version/);
+  assert.doesNotMatch((await read("prototype/app-build-status.js")), /SW-кэш активен|SW не управляет страницей/);
 });
 
 test("offline shell is deduplicated and contains the one active runtime and build-status module", () => {
-  assert.match(sw, /checklist-cache-v309-grouped-cloud-copies/);
+  assert.match(sw, /checklist-cache-v310-online-version-indicator/);
   const appShell = sw.slice(sw.indexOf("const APP_SHELL"), sw.indexOf("const EXCEL_LIB"));
   const paths = [...appShell.matchAll(/'([^']+)'/g)].map(match => match[1]);
   assert.equal(paths.length, new Set(paths).size, "APP_SHELL must not contain duplicate paths");
