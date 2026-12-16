@@ -1095,6 +1095,15 @@ function __tmhStampMileageSnapshot(snapshot){
     clearTimeout(window.__tmhBootTimer);
     window.__tmhBootTimer = null;
   }
+  // document.open()/write() replaces the bootstrap DOM, including the <base>
+  // element from prototype/checklist/index.html. Reinstall a repository-root
+  // base before parsing any relative scripts, styles, images or module imports.
+  // Resolve it from this module URL so GitHub Pages project paths remain intact.
+  const checklistBaseUrl = new URL("../", import.meta.url).href;
+  if (!/<base\\b/i.test(source)) {
+    const escapedBaseUrl = checklistBaseUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    source = source.replace(/<head([^>]*)>/i, '<head$1><base href="' + escapedBaseUrl + '">');
+  }
   // document.write replaces the bootstrap document; retain PWA metadata in the final document
   // so Chrome/Safari continue to associate the standalone checklist with its manifest.
   if (!/<link\b[^>]*rel=["']manifest["']/i.test(source)) {
