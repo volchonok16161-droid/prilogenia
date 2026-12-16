@@ -1044,7 +1044,7 @@ function __tmhStampMileageSnapshot(snapshot){
    if(!api){
      // The document has been rewritten: reload the shared authenticated
      // module before giving up, rather than silently dropping the heartbeat.
-     await import('./supabase-auth.js');
+     await import('prototype/supabase-auth.js');
      api=window.TMHAuth||null;
    }
    if(!api)throw Error('Авторизация формы пока недоступна');
