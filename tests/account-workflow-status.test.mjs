@@ -38,7 +38,7 @@ test("invalid or unverifiable uploaded-act signals stay unconfirmed", () => {
 });
 
 test("personal cabinet renders lifecycle indicators from owner-scoped cloud records", async () => {
-  const html=await readFile(new URL("../account.html",import.meta.url),"utf8");
+  const html=await readFile(new URL("../prototype/checklist/account.html",import.meta.url),"utf8");
   assert.match(html,/workflow:payload->workflow/);
   assert.match(html,/checklist-details\.html\?id=/);
   assert.match(html,/const detailHref="\.\/prototype\/checklist-details\.html\?id="/);
@@ -63,7 +63,7 @@ test("locomotive details read progress and workflow from the saved checklist pay
   assert.match(page,/eq\("owner_id",ownerId\)/);
   assert.match(page,/Количество заполненных полей не сохранено/);
   assert.match(page,/Часть оборудования не входит в этот осмотр/);
-  const cabinet=await readFile(new URL("../account.html",import.meta.url),"utf8");
+  const cabinet=await readFile(new URL("../prototype/checklist/account.html",import.meta.url),"utf8");
   assert.match(cabinet,/open\.textContent = "Открыть"/);
 });
 
@@ -82,7 +82,7 @@ test("details render the checklist even when attachment metadata is unavailable"
 });
 
 test("preview uses the route actually published by Render",async()=>{
- const cabinet=await readFile(new URL("../account.html",import.meta.url),"utf8");
+ const cabinet=await readFile(new URL("../prototype/checklist/account.html",import.meta.url),"utf8");
  const page=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
  const worker=await readFile(new URL("../sw.js",import.meta.url),"utf8");
  assert.match(cabinet,/const detailHref="\.\/prototype\/checklist-details\.html\?id="/);
