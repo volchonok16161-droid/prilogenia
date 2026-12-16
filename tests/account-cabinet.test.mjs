@@ -9,7 +9,7 @@ test("account cabinet uses the shared Supabase Auth module", () => {
   assert.match(html, /prototype\/supabase-auth\.js/);
   assert.match(html, /await window\.TMHAuthReady/);
   assert.match(html, /getCurrentIdentity\(\)/);
-  assert.match(html, /location\.replace\("\.\/prototype\/checklist\/"\)/);
+  assert.ok(html.includes('location.replace(APP_BASE_PATH+"prototype/checklist/")'));
 });
 
 test("account cabinet loads only the signed-in user's cloud checklists", () => {
@@ -30,7 +30,7 @@ test("account cabinet renders database content as text, not injected HTML", () =
 
 test("account cabinet exposes a real Supabase sign-out action", () => {
   assert.match(html, /window\.TMHAuth\.signOut\(\)/);
-  assert.match(html, /location\.replace\("\.\/prototype\/checklist\/"\)/);
+  assert.ok(html.includes('location.replace(APP_BASE_PATH+"prototype/checklist/")'));
 });
 
 test("account cabinet allows deleting only the selected cloud checklist owned by the current user", () => {
