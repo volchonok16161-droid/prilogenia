@@ -2,8 +2,7 @@
 // This file is loaded by the parent page and same-origin srcdoc checklists.
 // Only the publishable key belongs here; never add a service_role/secret key.
 import { createOfflineVault } from "./offline-vault.js";
-import { createOfflineVaultMigration } from "./offline-vault-migration.js";
-import { createFleetMileage } from "./checklist-fleet-mileage.js";
+remove migration importimport { createFleetMileage } from "./checklist-fleet-mileage.js";
 import { createOfflineChecklistStore } from "./offline-checklist-store.js";
 import { createOfflineSyncRunner } from "./offline-sync-runner.js";
 import { mapOfflineChecklistOperation, createOfflineChecklistOperationMapper } from "./offline-cloud-mapper.js";
@@ -24,8 +23,7 @@ const OFFLINE_OWNER_KEY = "tmh-offline-verified-owner-reset-20261211";
 // Preserve legacy local snapshots and the previous encrypted vault. Migration must
 // be explicit and verified before any legacy storage can be retired.
 const offlineVault = createOfflineVault({database:{dbName:"tmh-offline-vault-reset-20261211"}}); // Keep the currently active vault namespace; legacy vault remains preserved for explicit migration.
-const legacyOfflineVault = createOfflineVault({database:{dbName:"tmh-offline-vault"}}); // Read-only source for verified, user-initiated migration.
-const fleetMileage=createFleetMileage({
+remove legacy vault handleconst fleetMileage=createFleetMileage({
  storage:globalThis.localStorage,getClient:()=>getSupabaseClient(),
  onChange(uid){try{window.dispatchEvent(new CustomEvent("tmh-mileage-updated",{detail:{userId:uid}}));}catch{}}
 });
@@ -279,49 +277,6 @@ async function getCurrentIdentity() {
   return { user: data.user, profile: result.profile, error: null };
 }
 
-async function createLegacyVaultMigrationForActiveUser() {
-  const userId = activeOfflineUserId;
-  if (!userId || !activeOfflineVault) throw new Error("The current offline vault must be unlocked first");
-  if (globalThis.navigator?.onLine === false) throw new Error("Connect to the internet before migrating local encrypted data");
-  const identity = await getCurrentIdentity();
-  if (identity?.error || identity?.offline || identity?.user?.id !== userId ||
-      identity?.profile?.id !== userId || !ALLOWED_ROLES.has(identity?.profile?.role)) {
-    throw new Error("A verified online login to the same account is required for migration");
-  }
-  if (typeof globalThis.indexedDB?.databases !== "function") {
-    throw new Error("This browser cannot verify whether the preserved legacy database exists; migration is blocked safely");
-  }
-  const knownDatabases = await globalThis.indexedDB.databases();
-  const legacyDatabaseInfo = knownDatabases.find((entry) => entry.name === "tmh-offline-vault");
-  if (!legacyDatabaseInfo) {
-    throw new Error("The preserved legacy offline database was not found on this device");
-  }
-  if (legacyDatabaseInfo.version !== 2) {
-    throw new Error("The legacy offline database schema is not the audited version; migration is blocked without changing it");
-  }
-  const legacyDeviceId = await legacyOfflineVault.database.getMeta("offline:device-id");
-  const legacyDeviceKey = await legacyOfflineVault.database.getMeta("offline:device-key:" + userId);
-  if (typeof legacyDeviceId !== "string" || !legacyDeviceKey) {
-    throw new Error("The preserved legacy vault has no usable device identity/key for this account");
-  }
-  const sourceSession = await legacyOfflineVault.session.unlockDeviceKey(userId);
-  return createOfflineVaultMigration({
-    sourceDatabase: legacyOfflineVault.database,
-    targetDatabase: offlineVault.database,
-    sourceVault: sourceSession.vault,
-    targetVault: activeOfflineVault,
-  });
-}
-
-async function inspectLegacyOfflineVault() {
-  const migration = await createLegacyVaultMigrationForActiveUser();
-  return migration.inspect(activeOfflineUserId);
-}
-
-async function migrateLegacyOfflineVault({ confirmed = false } = {}) {
-  const migration = await createLegacyVaultMigrationForActiveUser();
-  return migration.migrate(activeOfflineUserId, { confirmed });
-}
 async function activateDeviceVault(identity) {
   if (!identity?.user?.id || !identity?.profile?.id ||
       identity.user.id !== identity.profile.id || !ALLOWED_ROLES.has(identity.profile.role)) {
@@ -815,29 +770,6 @@ async function listOfflineChecklistInstances() {
   return result;
 }
 
-async function migrateLegacyChecklist(storageId, snapshot, confirmed = false) {
-  const userId = activeOfflineUserId, vault = activeOfflineVault;
-  if (!vault || !userId) {
-    throw new Error("Сначала разблокируйте офлайн-хранилище после входа в учётную запись");
-  }
-  getChecklistMode(storageId);
-  if (confirmed !== true) throw new Error("Требуется явное подтверждение переноса");
-  if (!snapshot || typeof snapshot !== "object" || !snapshot.general || typeof snapshot.general !== "object") {
-    throw new TypeError("Некорректный снимок старого чек-листа");
-  }
-  const store = ensureOfflineSync();
-  assertActiveOfflineContext(userId, vault);
-  const result = await store.migrateLegacySnapshot({
-    id: storageId, legacyValue: snapshot, confirmed: true, kind: "checklist-snapshot",
-  });
-  assertActiveOfflineContext(userId, vault);
-  const imported = await store.readChecklist(storageId);
-  assertActiveOfflineContext(userId, vault);
-  if (!imported || JSON.stringify(imported.value) !== JSON.stringify(snapshot)) {
-    throw new Error("Проверка перенесённой копии не пройдена");
-  }
-  return { ...result, verified: true, userId };
-}
 
 async function enableOfflineCloudSync() {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
@@ -1022,9 +954,7 @@ const api = Object.freeze({
   getCabinetIdentity,
   getChecklistIdentity,
   activateDeviceVault,
-  inspectLegacyOfflineVault,
-  migrateLegacyOfflineVault,
-  getCachedOfflineIdentity,
+remove legacy vault API exports  getCachedOfflineIdentity,
   saveOfflineChecklist,
   saveOfflineChecklistForActiveInstance,
   beginNewOfflineChecklistInstance,
@@ -1037,8 +967,7 @@ const api = Object.freeze({
   removeLocalChecklistInstance,
   cleanupLocalChecklistInstances,
   listLocalChecklistCleanupLog,
-  migrateLegacyChecklist,
-  enableOfflineCloudSync,
+remove legacy snapshot API export  enableOfflineCloudSync,
   isOfflineVaultUnlocked() { return Boolean(activeOfflineVault && activeOfflineUserId); },
   loadOfflineChecklist,
   hasOfflineChecklist,
