@@ -28,7 +28,7 @@ test("PWA manifest declares valid-sized same-origin PNG icons for any and maskab
 
 test("declared PWA icon files are real PNGs with their declared dimensions", async () => {
   for (const icon of manifest.icons) {
-    const file = await readFile(new URL("../" + icon.src.slice(1), import.meta.url));
+    const file = await readFile(new URL("../" + icon.src.replace(/^\.\//, ""), import.meta.url));
     assert.deepEqual(file.subarray(0, 8), pngSignature, icon.src + " must have a PNG signature");
     assert.equal(file.readUInt32BE(16), Number(icon.sizes.split("x")[0]), icon.src + " width");
     assert.equal(file.readUInt32BE(20), Number(icon.sizes.split("x")[1]), icon.src + " height");
@@ -36,8 +36,8 @@ test("declared PWA icon files are real PNGs with their declared dimensions", asy
 });
 
 test("checklist entry and final standalone document retain PWA metadata", () => {
-  assert.match(checklistHtml, /<link rel="manifest" href="\/manifest\.json">/);
-  assert.match(checklistHtml, /navigator\.serviceWorker\.register\("\/sw\.js",\{scope:"\/"\}\)/);
+  assert.ok(checklistHtml.includes('<link rel="manifest" href="manifest.json">'));
+  assert.ok(checklistHtml.includes('navigator.serviceWorker.register("sw.js",{scope:"./"})'));
   assert.match(sw, /checklist-cache-v\d+/);
   assert.ok(runtime.includes('<link rel="manifest" href="manifest.json">'));
 });
