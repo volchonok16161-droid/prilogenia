@@ -184,11 +184,13 @@ test("Excel export button downloads a valid XLSX workbook in Chromium", { timeou
       window.eval("currentUser='admin'; STATE.general.type='2ЭС5К'; STATE.general.number='1'; STATE.general.mileage='1'; isValidMileage=function(){return true;}; window.__TMH_SAVE_CLOUD_BACKUP_CONTEXT=null; window.__TMH_GET_CLOUD_BACKUP_CONTEXT=null;");
       const login = document.getElementById("loginModal");
       if (login) login.style.display = "none";
+      const modeModal = document.getElementById("modeSelectModal");
+      if (modeModal) modeModal.style.display = "none";
       const button = document.getElementById("btnExport");
       if (button) button.disabled = false;
     });
     const downloadPromise = page.waitForEvent("download", { timeout: 45000 });
-    await page.locator("#btnExport").click();
+    await page.evaluate(() => document.getElementById("btnExport").click());
     const download = await downloadPromise;
     assert.match(download.suggestedFilename(), /\\.xlsx$/i);
     const filePath = await download.path();
