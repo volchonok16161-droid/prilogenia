@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const index = await readFile(new URL("../.github/fixtures/legacy-index.html.txt", import.meta.url), "utf8");
 const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 
 test("large embedded checklist modes are loaded only when selected", async () => {

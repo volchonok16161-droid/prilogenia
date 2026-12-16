@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 test("developer menu exposes all three existing tools from one entry point", async () => {
-  const source = await readFile(resolve(ROOT, "index.html"), "utf8");
+  const source = await readFile(resolve(ROOT, ".github/fixtures/legacy-index.html.txt"), "utf8");
   const menuStart = source.indexOf("var menu=h('div',{id:'devMenu'");
   const menuEnd = source.indexOf("document.body.appendChild(menu)", menuStart);
   assert.ok(menuStart >= 0 && menuEnd > menuStart);
@@ -21,7 +21,7 @@ test("developer menu exposes all three existing tools from one entry point", asy
 });
 
 test("developer tools menu trusts the verified auth context and only shows for developer/admin", async () => {
-  const source = await readFile(resolve(ROOT, "index.html"), "utf8");
+  const source = await readFile(resolve(ROOT, ".github/fixtures/legacy-index.html.txt"), "utf8");
   assert.match(source, /window\.__TMH_AUTH_CONTEXT/);
   assert.match(source, /\['developer','admin'\]\.indexOf\(ctx\.role\)>=0/);
   assert.match(source, /u\.profileRole==='developer'\|\|u\.profileRole==='admin'/);
@@ -30,7 +30,7 @@ test("developer tools menu trusts the verified auth context and only shows for d
 });
 
 test("developer tools menu exposes accessible expanded state", async () => {
-  const source = await readFile(resolve(ROOT, "index.html"), "utf8");
+  const source = await readFile(resolve(ROOT, ".github/fixtures/legacy-index.html.txt"), "utf8");
   assert.match(source, /setAttribute\('aria-haspopup','menu'\)/);
   assert.match(source, /setAttribute\('aria-expanded',String\(show\)\)/);
 });

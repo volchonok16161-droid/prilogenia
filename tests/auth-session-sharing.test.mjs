@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const main = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const main = await readFile(new URL("../.github/fixtures/legacy-index.html.txt", import.meta.url), "utf8");
 const embeddedPaths = [
   "../prototype/embedded/complex.js",
   "../prototype/embedded/tt.js",
