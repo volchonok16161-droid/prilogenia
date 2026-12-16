@@ -9,6 +9,7 @@ test("runtime restores the repository-root base before parsing embedded template
   assert.ok(baseSetup >= 0, "runtime must derive the project base from the checklist route");
   assert.ok(documentRewrite > baseSetup, "base URL must be restored before document.write parses the template");
   assert.ok(runtime.includes("const escapedBaseUrl = checklistBaseUrl.replace"));
+  assert.ok(runtime.includes("source = source.replace(/<base\\b[^>]*>/ig, \"\""));
   assert.ok(runtime.includes("source = source.replace(/<head([^>]*)>/i"));
   assert.ok(runtime.includes("runtimeHead=document.head||document.createElement(\"head\")"), "runtime must tolerate documents without a parsed head");
 
