@@ -3,14 +3,15 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [sw, risk, center, login, entry, navigation, centerAdmin] = await Promise.all([
+const [sw, risk, center, login, entry, navigation, centerAdmin, review] = await Promise.all([
   read("sw.js"),
   read("prototype/checklist-risk-core.js"),
   read("prototype/center-plan.js"),
   read("prototype/employee-login.html"),
   read("prototype/checklist/index.html"),
   read("prototype/app-navigation.js"),
-  read("prototype/center-plan-admin.html")
+  read("prototype/center-plan-admin.html"),
+  read("prototype/developer-native-review.js")
 ]);
 
 test("service worker derives routes and published data paths from its deployment base", () => {
@@ -44,6 +45,12 @@ test("legacy employee login route redirects relatively and preserves query and h
 test("developer center-plan page returns to the canonical cabinet without a domain-root path", () => {
   assert.match(centerAdmin, /href="\.\/checklist\/account\.html"/);
   assert.doesNotMatch(centerAdmin, /href="\/prototype\/checklist\/account\.html"/);
+});
+
+test("read-only checklist review uses the app base rather than the domain root", () => {
+  assert.match(review, /new URL\("\.\.\/", import\.meta\.url\)\.href/);
+  assert.match(review, /<base href="${appBaseUrl}">/);
+  assert.doesNotMatch(review, /<base href="\/">/);
 });
 
 test("canonical routes resolve correctly on both GitHub Pages and Render", () => {
