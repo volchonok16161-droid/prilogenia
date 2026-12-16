@@ -38,7 +38,7 @@ test("declared PWA icon files are real PNGs with their declared dimensions", asy
 
 test("checklist entry and final standalone document retain PWA metadata", () => {
   assert.ok(checklistHtml.includes('<link rel="manifest" href="manifest.json">'));
-  assert.ok(checklistHtml.includes('navigator.serviceWorker.register("sw.js",{scope:"./"})'));
+  assert.ok(checklistHtml.includes('new URL("sw.js",appBase).href,{scope:appBase.pathname}'));
   assert.match(sw, /checklist-cache-v\d+/);
   assert.ok(activeRuntime.includes('<link rel="manifest" href="manifest.json">'));
 });
