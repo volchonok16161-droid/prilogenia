@@ -173,6 +173,7 @@ test("Excel export button downloads a valid XLSX workbook in Chromium", { timeou
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   await page.route("https://esm.sh/**", (route) => route.abort());
   await page.route("https://fecigiwjtbtabnsfsdym.supabase.co/**", (route) =>
     route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "No user", code: "invalid_token" }) })
@@ -193,9 +194,21 @@ test("Excel export button downloads a valid XLSX workbook in Chromium", { timeou
       if (button) button.disabled = false;
       window.__TMH_DEVELOPER_PREVIEW__ = true;
     });
-    const downloadPromise = page.waitForEvent("download", { timeout: 45000 });
+    const downloadPromise = page.waitForEvent("download", { timeout: 10000 }).catch(() => null);
     await page.evaluate(() => document.getElementById("btnExport").click());
     const download = await downloadPromise;
+    if (!download) {
+      const diagnostics = await page.evaluate(() => ({
+        toast: document.getElementById("toast")?.textContent || "",
+        user: typeof currentUser === "undefined" ? "undefined" : currentUser,
+        type: typeof STATE === "undefined" ? "no-state" : STATE.general?.type,
+        excelGlobal: typeof ExcelJS,
+        excelWindow: typeof window.ExcelJS,
+        exportHandler: typeof document.getElementById("btnExport")?.onclick,
+        cloudReady: typeof __psEnsureCloudReady
+      }));
+      throw new Error("Excel export did not trigger a download: " + JSON.stringify({ diagnostics, errors }));
+    }
     assert.match(download.suggestedFilename(), /\\.xlsx$/i);
     const filePath = await download.path();
     assert.ok(filePath, "Chromium must produce a downloadable file");
