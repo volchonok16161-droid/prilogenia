@@ -1100,7 +1100,7 @@ function __tmhStampMileageSnapshot(snapshot){
   // base before parsing any relative scripts, styles, images or module imports.
   // Resolve it from this module URL so GitHub Pages project paths remain intact.
   const checklistBaseUrl = new URL("../", import.meta.url).href;
-  if (!/<base\\b/i.test(source)) {
+  if (!/<base\b/i.test(source)) {
     const escapedBaseUrl = checklistBaseUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     source = source.replace(/<head([^>]*)>/i, '<head$1><base href="' + escapedBaseUrl + '">');
   }
