@@ -539,7 +539,7 @@
       Object.keys(o.fields||{}).forEach(function(key){
         if(existing[key])return;
         var v=o.fields[key];
-        if(!v||!v.label||v.hidden)return;
+        if(!v||!v.label)return;
         fields.push({key:key,label:v.label,type:v.type==='select'?'select':'text',
           options:Array.isArray(v.options)?v.options:[],ok:Array.isArray(v.ok)?v.ok:[],
           photo:v.photo||'deviation',calc:v.calc!==false,hint:v.hint||'',explain:v.explain||'',exampleButtons:v.exampleButtons||[],notification:cleanNotification(v.notification)});

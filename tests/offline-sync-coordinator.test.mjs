@@ -132,3 +132,23 @@ test("transfer progress starts when the runner starts sending a change", async (
   await coordinator.start();
   assert.deepEqual(statuses.map(item => item.status), ["syncing", "synced"]);
 });
+
+test("auth recovery during an in-flight reconnect queues one follow-up sync", async () => {
+  let coordinator;
+  let syncCalls = 0;
+  const fixtureResult = fixture({
+    sync: async () => {
+      syncCalls += 1;
+      if (syncCalls === 1) {
+        // Models TOKEN_REFRESHED arriving while the first online-event check
+        // is still in flight. The follow-up must not be coalesced away.
+        coordinator.syncNow();
+      }
+      return { status: "synced", processed: 1, synced: 1, conflicts: 0, remaining: 0 };
+    },
+  });
+  coordinator = fixtureResult.coordinator;
+  await coordinator.start();
+  assert.equal(syncCalls, 2);
+  assert.equal(fixtureResult.calls.filter(value => value === "identity").length, 2);
+});

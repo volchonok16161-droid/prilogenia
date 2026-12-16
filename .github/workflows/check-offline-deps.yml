@@ -4,6 +4,7 @@ on:
     branches:
       - feat/cloud-checklist-progress
       - feat/operation-visibility-control
+      - work/stability-and-data-safety-2026-12-15
   workflow_dispatch:
 permissions:
   contents: read

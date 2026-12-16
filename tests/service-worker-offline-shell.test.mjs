@@ -28,6 +28,12 @@ test("offline shell includes all five checklist runtimes and encrypted vault/syn
   ]) assert.ok(sw.includes("'" + path + "'"), "app shell missing " + path);
 });
 
+test("build status module is a required offline asset", () => {
+  const required = sw.slice(sw.indexOf("const REQUIRED_APP_SHELL"));
+  assert.match(required, /app-build-status\.js/);
+  assert.match(sw, /checklist-cache-v304-single-cabinet-build-status/);
+});
+
 test("cache install fails only for required entry pages and reports optional misses", () => {
   assert.ok(sw.includes("const REQUIRED_APP_SHELL = ["));
   assert.ok(sw.includes("Promise.allSettled"));

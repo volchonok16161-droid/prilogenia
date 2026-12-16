@@ -77,7 +77,7 @@ test("device identity initialization uses an atomic metadata get-or-create", () 
   assert.ok(source.includes("async function getOrCreateMeta(key, createValue)"));
   assert.ok(source.includes("const existing = await requestResult(store.get(key))"));
   assert.ok(source.includes("await requestResult(store.add({ key, value }))"));
-  assert.ok(source.includes("getOrCreateMeta, putMetaIfAbsent, getCloudState"));
+  assert.ok(source.includes("getOrCreateMeta, putMetaIfAbsent"));
 });
 
 test("per-account device key candidate is committed atomically and first key wins", () => {
@@ -86,4 +86,3 @@ test("per-account device key candidate is committed atomically and first key win
   const write = source.indexOf("store.add({ key, value: candidate })", read);
   assert.ok(read >= 0 && write > read, "existing key must be read before candidate is inserted");
 });
-

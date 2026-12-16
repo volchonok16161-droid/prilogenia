@@ -239,10 +239,12 @@ html.tmh-account-embedded main{padding-top:0}
 <script type="module" src="./prototype/supabase-auth.js"></script>
 <script type="module">
 import { installAppNavigation } from "./prototype/app-navigation.js";
+import { mountAppBuildStatus } from "./prototype/app-build-status.js";
 import { isChecklistComplete, summarizeChecklistStatuses } from "./prototype/checklist-status.js";
 import { CENTER_PLAN_STYLES } from "./prototype/center-plan.js";
 import { renderDeveloperCenterMonitor, DEVELOPER_MONITOR_CSS } from "./prototype/developer-center-monitor.js";
 installAppNavigation();
+mountAppBuildStatus(window,document);
 const developerStyles=document.createElement("style");developerStyles.textContent=DEVELOPER_MONITOR_CSS+
   ".tmh-monitor-heading{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:8px}.tmh-monitor-heading h2{margin:0}"+
   "#developerMonitorPanel{border-color:var(--blue)}.tmh-monitor-connection{font-size:12px;color:var(--muted);margin:4px 0 11px}.tmh-monitor-connection.connected{color:#17643b}";document.head.append(developerStyles);
@@ -1040,6 +1042,14 @@ async function loadCabinet() {
     rows.push(...page);
     if (page.length < pageSize) break;
   }
+  // payload.stats is the authoritative cloud projection; payload.state.stats is a legacy fallback.
+  // Keep the cabinet aligned with saved editor statistics before calculating filters/statuses.
+  for (const row of rows) {
+    const currentStats = row.stats || row.stateStats || row.stateGeneral?.stats || row.general?.stats;
+    if (currentStats && typeof currentStats === "object" && !Array.isArray(currentStats)) {
+      row.stats = currentStats;
+    }
+  }
   const latestIdentity = await api.getCurrentIdentity();
   if (requestId !== cabinetLoadSequence) return;
   if (latestIdentity?.error) throw latestIdentity.error;
@@ -1148,7 +1158,7 @@ async function loadCabinet() {
       title.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();window.location.href=detailHref;}});
       const revision = document.createElement("span");
       revision.className = "revision";
-      revision.textContent = "Версия " + String(row.revision ?? "—");
+      revision.textContent = "Версия записи " + String(row.revision ?? "—");
       const actions = document.createElement("div");
       actions.style.display = "flex";
       actions.style.gap = "8px";

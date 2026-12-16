@@ -10,16 +10,6 @@ function fixture() {
   const calls = [];
   let nextOpId = 0;
   const database = {
-    async putRecordIfAbsent(value) {
-      if (records.has(value.id)) {
-        const error = new Error("Key already exists");
-        error.name = "ConstraintError";
-        throw error;
-      }
-      records.set(value.id, { id: value.id, userId: value.userId, kind: value.kind, encrypted: value.encrypted, updatedAt: value.updatedAt });
-      calls.push("local-only-import");
-      return value.id;
-    },
     async putRecordAndEnqueue(value) {
       if (value.onlyIfAbsent && records.has(value.id)) {
         const error = new Error("Key already exists");
@@ -89,26 +79,25 @@ test("checklist snapshots are encrypted before atomic snapshot-plus-queue write"
   assert.deepEqual((await store.readChecklist("checklist-1")).value, value);
 });
 
-test("legacy import requires confirmation, encrypts locally, creates no cloud queue, and keeps the source", async () => {
-  const { store, records, queue, calls } = fixture();
-  const legacy = { oldLocalStorageKey: "still-here", checked: [1] };
-  await assert.rejects(store.migrateLegacySnapshot({ id: "legacy-1", legacyValue: legacy }), /Explicit confirmation/);
-  assert.equal(records.has("legacy-1"), false);
-  const result = await store.migrateLegacySnapshot({ id: "legacy-1", legacyValue: legacy, confirmed: true });
-  assert.equal(result.status, "local-only");
-  assert.equal(result.queued, false);
-  assert.equal(result.imported, true);
-  assert.deepEqual((await store.readChecklist("legacy-1")).value, legacy);
-  assert.equal(queue.length, 0);
-  assert.deepEqual(calls, ["local-only-import"]);
-  assert.equal(JSON.stringify(records.get("legacy-1")).includes("still-here"), false);
+test("store exposes only current checklist save/read operations and no legacy importer", () => {
+  const { store } = fixture();
+  assert.equal(typeof store.saveChecklist, "function");
+  assert.equal(typeof store.readChecklist, "function");
+  assert.equal("migrateLegacySnapshot" in store, false);
 });
 
-test("duplicate legacy import is refused rather than overwriting an encrypted snapshot", async () => {
-  const { store } = fixture();
-  await store.migrateLegacySnapshot({ id: "legacy-1", legacyValue: { n: 1 }, confirmed: true });
-  await assert.rejects(store.migrateLegacySnapshot({ id: "legacy-1", legacyValue: { n: 2 }, confirmed: true }), /already exists/);
-  assert.equal((await store.readChecklist("legacy-1")).value.n, 1);
+test("listing current encrypted snapshots is read-only and never imports legacy data", async () => {
+  const { store, records, queue, calls } = fixture();
+  const value = { checks: [true], note: "current-vault-only" };
+  records.set("current-checklist", {
+    id: "current-checklist", userId: uid, kind: "checklist",
+    encrypted: { version: 1, iv: "iv", ciphertext: Buffer.from(JSON.stringify(value)).toString("base64") },
+    updatedAt: "2026-11-04T10:00:00.000Z",
+  });
+  const rows = await store.listChecklists();
+  assert.deepEqual(rows.map(row => row.value), [value]);
+  assert.equal(queue.length, 0);
+  assert.deepEqual(calls, []);
 });
 
 test("sync status distinguishes queued work from synchronized state", async () => {
@@ -156,18 +145,6 @@ test("snapshot store rejects values that cannot be serialized as JSON", async ()
     store.saveChecklist({ id: "undefined-snapshot", value: undefined }),
     /JSON-serializable/,
   );
-});
-
-test("concurrent legacy imports cannot overwrite an existing encrypted snapshot", async () => {
-  const { store, records, queue } = fixture();
-  await store.migrateLegacySnapshot({ id: "legacy-race", legacyValue: { n: 1 }, confirmed: true });
-  const queuedBefore = queue.length;
-  await assert.rejects(
-    store.migrateLegacySnapshot({ id: "legacy-race", legacyValue: { n: 2 }, confirmed: true }),
-    /already exists/,
-  );
-  assert.equal((await store.readChecklist("legacy-race")).value.n, 1);
-  assert.equal(queue.length, queuedBefore);
 });
 
 test("repeated saves coalesce into one pending operation with the newest encrypted snapshot", async () => {

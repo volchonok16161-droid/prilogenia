@@ -2,13 +2,20 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const html = await readFile(new URL("../account.html", import.meta.url), "utf8");
+const html = await readFile(new URL("../prototype/checklist/account.html", import.meta.url), "utf8");
 
 test("account dashboard displays total, completed, and in-progress checklist counters", () => {
   assert.match(html, /id="checklistCount"/);
   assert.match(html, /id="completedCount"/);
   assert.match(html, /id="inProgressCount"/);
   assert.match(html, /summarizeChecklistStatuses\(rows\)/);
+});
+
+test("cloud payload.stats remains authoritative over legacy nested state statistics", () => {
+  const projection = html.match(/const currentStats = ([^;]+);/);
+  assert.ok(projection, "cloud statistics projection must exist");
+  assert.match(projection[1], /^row\.stats \|\| row\.stateStats/);
+  assert.match(html, /stats:payload->stats/);
 });
 
 test("account dashboard labels each cloud checklist using saved authoritative stats", () => {

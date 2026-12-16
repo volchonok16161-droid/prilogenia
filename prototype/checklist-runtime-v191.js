@@ -9,6 +9,7 @@ import { createChecklistCloudBackup } from "./supabase-cloud-backup.js";
 import { createChecklistPhotoSync } from "./supabase-cloud-photos.js";
 import { PHOTO_ARCHIVE_RUNTIME } from "./checklist-photo-archive.js";
 import { mountChecklistConnectionStatus, CONNECTION_STYLES } from "./checklist-connection-status.js";
+import { mountAppBuildStatus } from "./app-build-status.js";
 import { RISK_SELECTION_RUNTIME } from "./checklist-risk-navigation.js";
 import { stampMileageSnapshot } from "./checklist-fleet-mileage.js";
 
@@ -1131,6 +1132,7 @@ function __tmhStampMileageSnapshot(snapshot){
   connectionStyle.textContent=CONNECTION_STYLES;
   document.head.append(connectionStyle);
   mountChecklistConnectionStatus(window,document);
+  mountAppBuildStatus(window,document);
   // document.open/write may reset the document realm and its globals; restore
   // the exact native template for the constructor's isolated preview.
   window.__TMH_NATIVE_PREVIEW_SOURCE__ = nativePreviewSource;

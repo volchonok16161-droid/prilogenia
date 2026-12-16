@@ -12,7 +12,7 @@ const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 const standalonePatchesSource = await readFile(new URL("../prototype/standalone-patches.js", import.meta.url), "utf8");
 const standalonePatches = JSON.parse(standalonePatchesSource.replace(/^export const STANDALONE_PATCHES = /, "").trim().replace(/;$/, ""));
 const manifest = JSON.parse(await readFile(new URL("../manifest.json", import.meta.url), "utf8"));
-const account = await readFile(new URL("../account.html", import.meta.url), "utf8");
+const account = await readFile(new URL("../prototype/checklist/account.html", import.meta.url), "utf8");
 const employeeLogin = await readFile(new URL("../employee-login.html", import.meta.url), "utf8");
 const examples = JSON.parse(await readFile(new URL("../examples.json", import.meta.url), "utf8"));
 const templates = await Promise.all(

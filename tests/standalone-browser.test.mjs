@@ -606,7 +606,7 @@ for (const [mode, expected] of [
 test("published checklist fixes invalidate the offline app shell", async () => {
   const sw=await readFile(resolve(ROOT,"sw.js"),"utf8");
   const html=await readFile(resolve(ROOT,"prototype/checklist/index.html"),"utf8");
-  assert.match(sw,/checklist-cache-v298-navigation-save-guard/);
+  assert.match(sw,/checklist-cache-v304-single-cabinet-build-status/);
   assert.match(html,/checklist-runtime-v191\.js\?v=boot269/);
 });
 
@@ -625,6 +625,9 @@ test("cabinet action stays in the same browser tab and never opens a popup", asy
   }));
   try {
     await page.goto(origin + "/prototype/checklist/?mode=complex", { waitUntil: "domcontentloaded", timeout: 45000 });
+    // This test covers same-tab navigation, not authentication. Keep the
+    // asynchronously initialized sign-in overlay out of the navigation hit target.
+    await page.addStyleTag({ content: "#loginModal { display: none !important; pointer-events: none !important; }" });
     await page.waitForSelector("#tmhAccountTopBtn", { timeout: 45000 });
     await page.evaluate(() => {
       const modal = document.getElementById("loginModal"); if (modal) modal.style.display = "none";

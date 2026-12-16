@@ -20,20 +20,8 @@ const OFFLINE_OWNER_KEY = "tmh-offline-verified-owner-reset-20261211";
 
 // The parent page owns one shared offline vault factory; embedded checklist
 // runtimes access it through parent.TMHAuth without opening separate databases.
-// Start a clean device vault after the explicitly requested reset.
-const offlineVault = createOfflineVault({database:{dbName:"tmh-offline-vault-reset-20261211"}});
-try {
- const resetKey="tmh-reset-cleaned-20261211";
- if(globalThis.localStorage?.getItem(resetKey)!=="true"){
-  const oldKeys=[];
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(/^(?:checklist_(?:2es5k_v1|housings_v4|hydro_v1|tt_v1|msud_v1|custom_k_[a-z0-9_-]+_v1))(?:::user:.*)?$/i.test(k)||k.startsWith("tmh_test_fleet_mileage_v1:")||["tmh-supabase-auth-v1","tmh-offline-verified-owner-v1","tmh-offline-logout-requested"].includes(k)))oldKeys.push(k);}
-  oldKeys.forEach(k=>localStorage.removeItem(k));
-  localStorage.setItem(resetKey,"true");
-  // Old tabs may hold the old DB open; the new namespace is independent.
-  const removal=globalThis.indexedDB?.deleteDatabase("tmh-offline-vault");
-  if(removal)removal.onblocked=()=>console.warn("Закройте старые вкладки для физической очистки прежней локальной базы");
- }
-}catch(e){console.warn("Очистка старого локального хранилища",e);}
+// Keep prior local snapshots and vaults untouched; this standalone app never imports them.
+const offlineVault = createOfflineVault({database:{dbName:"tmh-offline-vault-reset-20261211"}}); // Active namespace for the standalone checklist.
 const fleetMileage=createFleetMileage({
  storage:globalThis.localStorage,getClient:()=>getSupabaseClient(),
  onChange(uid){try{window.dispatchEvent(new CustomEvent("tmh-mileage-updated",{detail:{userId:uid}}));}catch{}}
@@ -84,6 +72,17 @@ function handleCrossTabAuthState(event, session) {
   }
   if (activeOfflineUserId && nextUserId && nextUserId !== activeOfflineUserId) {
     clearActiveOfflineContext();
+    return;
+  }
+  // Connectivity may return before Supabase finishes restoring/refreshing its
+  // session. Resume the encrypted queue on the corresponding auth event too;
+  // the coordinator still performs its own fresh server-side identity check.
+  if (activeOfflineUserId && nextUserId === activeOfflineUserId &&
+      ["INITIAL_SESSION", "SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event) &&
+      offlineSyncCoordinator) {
+    void offlineSyncCoordinator.syncNow().catch((error) => {
+      console.warn("Offline checklist sync will retry after auth recovery", error);
+    });
   }
 }
 
@@ -103,17 +102,6 @@ function getPersistedAuthUserId() {
 
 function isCustomChecklistStorageId(id) {
   return /^checklist_custom_k_[a-z0-9_-]+_v1::user:[0-9a-f-]{36}$/i.test(String(id));
-}
-
-async function readCustomChecklistSnapshot(id) {
-  const userId = activeOfflineUserId, vault = activeOfflineVault;
-  if (!userId || !vault) return null;
-  const row = await offlineVault.database.getRecord(id, userId);
-  assertActiveOfflineContext(userId, vault);
-  if (!row || row.kind !== "checklist-snapshot") return null;
-  const snapshot = await vault.decrypt(row.encrypted);
-  assertActiveOfflineContext(userId, vault);
-  return snapshot;
 }
 
 function getChecklistMode(storageId) {
@@ -544,32 +532,10 @@ async function saveOfflineChecklist(id, snapshot) {
   }
 }
 
-// Migrate old constructor drafts locally, without creating an unsolicited cloud copy.
-async function migrateCustomSnapshot(storageId) {
-  if (!isCustomChecklistStorageId(storageId)) return;
-  const userId=activeOfflineUserId,vault=activeOfflineVault;
-  if (!userId||!vault||!storageId.endsWith("::user:"+userId)) return;
-  const marker="offline:custom-instance-migration:"+userId+":"+storageId;
-  if (await offlineVault.database.getMeta(marker)) return;
-  const snapshot=await readCustomChecklistSnapshot(storageId);
-  if (!snapshot) return;
-  assertActiveOfflineContext(userId,vault);
-  const instanceId=await offlineVault.database.putMetaIfAbsent(marker+":id",crypto.randomUUID());
-  const instances=await getOfflineChecklistInstances();
-  if (!await instances.load(instanceId)) {
-    try { await instances.save(instanceId,getChecklistMode(storageId),snapshot,{create:true,localOnly:true}); }
-    catch(error) { if (!await instances.load(instanceId)) throw error; }
-  }
-  assertActiveOfflineContext(userId,vault);
-  await offlineVault.database.putMetaIfAbsent(activeInstanceMetaKey(storageId,userId),instanceId);
-  await offlineVault.database.setMeta(marker,true);
-}
-
 async function saveOfflineChecklistForActiveInstance(id, snapshot) {
   if (!activeOfflineVault || !activeOfflineUserId) throw new Error("Офлайн-хранилище не разблокировано");
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   const mode = getChecklistMode(id);
-  await migrateCustomSnapshot(id);
   assertActiveOfflineContext(userId,vault);
   const key = activeInstanceMetaKey(id, userId);
   const instances = await getOfflineChecklistInstances();
@@ -622,7 +588,6 @@ async function beginNewOfflineChecklistInstance(storageId) {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   if (!vault || !userId) throw new Error("Офлайн-хранилище не разблокировано");
   const mode = getChecklistMode(storageId);
-  await migrateCustomSnapshot(storageId);
   assertActiveOfflineContext(userId,vault);
   const key = activeInstanceMetaKey(storageId, userId);
   await offlineVault.database.setMeta(key, null);
@@ -769,10 +734,6 @@ async function listLocalChecklistCleanupLog() {
 async function listOfflineChecklistInstances() {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   if (!userId || !vault) throw new Error("Офлайн-хранилище не разблокировано");
-  const legacy=await offlineVault.database.listRecords(userId,"checklist-snapshot");
-  for(const row of legacy) if(isCustomChecklistStorageId(row.id)){
-    try{await migrateCustomSnapshot(row.id);}catch(error){console.warn("Local constructor draft migration deferred",error);}
-  }
   assertActiveOfflineContext(userId,vault);
   const instances = await getOfflineChecklistInstances();
   assertActiveOfflineContext(userId, vault);
@@ -781,29 +742,6 @@ async function listOfflineChecklistInstances() {
   return result;
 }
 
-async function migrateLegacyChecklist(storageId, snapshot, confirmed = false) {
-  const userId = activeOfflineUserId, vault = activeOfflineVault;
-  if (!vault || !userId) {
-    throw new Error("Сначала разблокируйте офлайн-хранилище после входа в учётную запись");
-  }
-  getChecklistMode(storageId);
-  if (confirmed !== true) throw new Error("Требуется явное подтверждение переноса");
-  if (!snapshot || typeof snapshot !== "object" || !snapshot.general || typeof snapshot.general !== "object") {
-    throw new TypeError("Некорректный снимок старого чек-листа");
-  }
-  const store = ensureOfflineSync();
-  assertActiveOfflineContext(userId, vault);
-  const result = await store.migrateLegacySnapshot({
-    id: storageId, legacyValue: snapshot, confirmed: true, kind: "checklist-snapshot",
-  });
-  assertActiveOfflineContext(userId, vault);
-  const imported = await store.readChecklist(storageId);
-  assertActiveOfflineContext(userId, vault);
-  if (!imported || JSON.stringify(imported.value) !== JSON.stringify(snapshot)) {
-    throw new Error("Проверка перенесённой копии не пройдена");
-  }
-  return { ...result, verified: true, userId };
-}
 
 async function enableOfflineCloudSync() {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
@@ -828,7 +766,6 @@ async function enableOfflineCloudSync() {
 async function loadOfflineChecklist(id) {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   if (!vault || !userId) return null;
-  await migrateCustomSnapshot(id);
   const instanceId = await offlineVault.database.getMeta(activeInstanceMetaKey(id, userId));
   assertActiveOfflineContext(userId, vault);
   if (!instanceId) return null;
@@ -840,7 +777,6 @@ async function loadOfflineChecklist(id) {
 async function hasOfflineChecklist(id) {
   const userId = activeOfflineUserId, vault = activeOfflineVault;
   if (!vault || !userId) return false;
-  await migrateCustomSnapshot(id);
   const instanceId = await offlineVault.database.getMeta(activeInstanceMetaKey(id, userId));
   assertActiveOfflineContext(userId, vault);
   if (!instanceId) return false;
@@ -988,7 +924,7 @@ const api = Object.freeze({
   getCabinetIdentity,
   getChecklistIdentity,
   activateDeviceVault,
-  getCachedOfflineIdentity,
+ getCachedOfflineIdentity,
   saveOfflineChecklist,
   saveOfflineChecklistForActiveInstance,
   beginNewOfflineChecklistInstance,
@@ -1001,8 +937,7 @@ const api = Object.freeze({
   removeLocalChecklistInstance,
   cleanupLocalChecklistInstances,
   listLocalChecklistCleanupLog,
-  migrateLegacyChecklist,
-  enableOfflineCloudSync,
+ enableOfflineCloudSync,
   isOfflineVaultUnlocked() { return Boolean(activeOfflineVault && activeOfflineUserId); },
   loadOfflineChecklist,
   hasOfflineChecklist,

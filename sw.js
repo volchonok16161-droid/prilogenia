@@ -1,10 +1,10 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v298-navigation-save-guard';
+const CACHE_VERSION = 'checklist-cache-v304-single-cabinet-build-status';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
-const APP_SHELL = [
+const APP_SHELL = [...new Set([
   './',
   './index.html',
   './prototype/checklist/index.html',
@@ -12,6 +12,7 @@ const APP_SHELL = [
   './prototype/checklist-details.html',
   './checklist-details.html',
   './prototype/app-navigation.js',
+  './prototype/app-build-status.js',
   './prototype/app-shell.css',
   './employee-login.html',
   './examples.json',
@@ -30,8 +31,6 @@ const APP_SHELL = [
   './prototype/embedded/bi.js',
   './prototype/embedded/hydro.js',
   './prototype/embedded/complex.js',
-  './prototype/checklist-runtime.js',
-  './prototype/checklist-runtime-v187.js',
   './prototype/developer-tools-runtime.js',
   './prototype/standalone-patches.js',
   './prototype/checklist-risk-core.js',
@@ -63,12 +62,8 @@ const APP_SHELL = [
   './prototype/checklist-act-in-checklist.js',
   './prototype/checklist-act-excel-status.js',
   './prototype/checklist-runtime-v191.js',
-  './prototype/app-navigation.js',
   './prototype/checklist-photo-archive.js',
   './prototype/checklist-connection-status.js',
-  './prototype/checklist-runtime-v190.js',
-  './prototype/checklist-runtime-v189.js',
-  './prototype/checklist-runtime-v190.js',
   './prototype/vendor/jszip.min.js',
   './prototype/notification-runtime.js',
   './prototype/supabase-cloud-delete.js',
@@ -207,7 +202,7 @@ const APP_SHELL = [
   './examples/e_1r1z11y_ok_mwuu0a3k.jpg',
   './examples/e_1r1z11y_nok_mwuu1wwy.jpg',
   './img/manufacturer_nika.jpg'
-];
+])];
 
 const EXCEL_LIB = './prototype/vendor/exceljs-4.4.0.min.js';
 
@@ -243,6 +238,7 @@ const CABINET_OFFLINE_FILES = [
   './prototype/offline-vault-crypto.js',
   './prototype/offline-vault-db.js',
   './prototype/offline-vault-session.js',
+  './prototype/offline-vault-migration.js',
   './prototype/offline-checklist-store.js',
   './prototype/offline-checklist-instances.js',
   './prototype/offline-checklist-schema.js',
@@ -268,7 +264,7 @@ const REQUIRED_APP_SHELL = [...new Set([
   './prototype/developer-tools-runtime.js', './prototype/tayra-notice-template.js',
   './prototype/standalone-patches.js', './prototype/checklist-act-ready.js',
   './prototype/checklist-system-act.js', './prototype/checklist-technical-report.js', './prototype/checklist-photo-archive.js',
-  './prototype/checklist-connection-status.js', './prototype/checklist-risk-core.js', './prototype/checklist-fleet-mileage.js',
+  './prototype/checklist-connection-status.js', './prototype/app-build-status.js', './prototype/checklist-risk-core.js', './prototype/checklist-fleet-mileage.js',
   './prototype/checklist-risk-assistant.js',
   './prototype/checklist-risk-navigation.js',
   './prototype/checklist-act-in-checklist.js', './prototype/checklist-act-excel-status.js',
@@ -357,7 +353,7 @@ async function fetchPublished(path) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const testWorkbook=path==='/zona_riska.xlsx'&&self.location.hostname==='prilogenia-progress-preview.onrender.com';
+    const testWorkbook=path==='/zona_riska.xlsx'&&['prilogenia-progress-preview.onrender.com','prilogenia-operation-visibility-preview.onrender.com','prilogenia-stability-preview.onrender.com'].includes(self.location.hostname);
     const target=testWorkbook?'https://raw.githubusercontent.com/volchonok16161-droid/prilogenia/feat/cloud-checklist-progress/zona_riska.xlsx?v='+Math.floor(Date.now()/30000):new URL(path,self.location.origin);
     const response = await fetch(target, { cache: 'no-store', signal: controller.signal, credentials:testWorkbook?'omit':'same-origin' });
     if (!response.ok) throw new Error(path + ': HTTP ' + response.status);

@@ -7,6 +7,7 @@ on:
       - fix/srcdoc-signed-out-no-reload
       - feat/cloud-checklist-progress
       - feat/operation-visibility-control
+      - work/stability-and-data-safety-2026-12-15
   pull_request:
     branches:
       - development/account-system
@@ -28,3 +29,5 @@ jobs:
       # prevented the test suite from starting even though npm dependencies installed.
       - run: npx playwright install chromium
       - run: node --test tests/*.test.mjs
+        env:
+          TMH_PREVIEW_URL: https://prilogenia-stability-preview.onrender.com
