@@ -1,10 +1,10 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v303-cloud-cabinet-stats';
+const CACHE_VERSION = 'checklist-cache-v304-single-cabinet-build-status';
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
-const APP_SHELL = [
+const APP_SHELL = [...new Set([
   './',
   './index.html',
   './prototype/checklist/index.html',
@@ -30,8 +30,6 @@ const APP_SHELL = [
   './prototype/embedded/bi.js',
   './prototype/embedded/hydro.js',
   './prototype/embedded/complex.js',
-  './prototype/checklist-runtime.js',
-  './prototype/checklist-runtime-v187.js',
   './prototype/developer-tools-runtime.js',
   './prototype/standalone-patches.js',
   './prototype/checklist-risk-core.js',
@@ -66,8 +64,6 @@ const APP_SHELL = [
   './prototype/app-navigation.js',
   './prototype/checklist-photo-archive.js',
   './prototype/checklist-connection-status.js',
-  './prototype/checklist-runtime-v190.js',
-  './prototype/checklist-runtime-v189.js',
   './prototype/checklist-runtime-v190.js',
   './prototype/vendor/jszip.min.js',
   './prototype/notification-runtime.js',
@@ -207,7 +203,7 @@ const APP_SHELL = [
   './examples/e_1r1z11y_ok_mwuu0a3k.jpg',
   './examples/e_1r1z11y_nok_mwuu1wwy.jpg',
   './img/manufacturer_nika.jpg'
-];
+])];
 
 const EXCEL_LIB = './prototype/vendor/exceljs-4.4.0.min.js';
 
