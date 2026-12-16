@@ -49,7 +49,8 @@ test("all legacy cabinet entry points resolve to one canonical cabinet", () => {
 });
 
 test("legacy employee login URL redirects to the canonical login while preserving query and hash", () => {
-  assert.match(legacyEmployeeLogin, /new URL\("\.\.\/\.\.\/employee-login\.html", location\.href\)/);\n  assert.match(legacyEmployeeLogin, /location\.replace\(destination\.href\)/);
+  assert.match(legacyEmployeeLogin, /new URL\("\.\.\/\.\.\/employee-login\.html", location\.href\)/);
+  assert.match(legacyEmployeeLogin, /location\.replace\(destination\.href\)/);
 });
 
 test("app build status displays only online state and the exact loaded app version", () => {
@@ -80,7 +81,8 @@ test("details opened from cabinet carry a deterministic return context", () => {
 });
 
 test("legacy detail aliases remain compatible and do not open new tabs", () => {
-  assert.doesNotMatch(index, /window\.open\s*\(/i);\n  assert.match(index, /new URL\("\.\/prototype\/checklist\/", location\.href\)/);
+  assert.doesNotMatch(index, /window\.open\s*\(/i);
+  assert.match(index, /new URL\("\.\/prototype\/checklist\/", location\.href\)/);
   assert.ok(legacyDetails.includes('location.replace("prototype/checklist-details.html"+location.search+location.hash)'));
   assert.match(sw, /\.\/checklist-details\.html/);
   assert.equal(publicLegacyDetails, legacyDetails, "Render-published compatibility route must match the root alias");
@@ -89,7 +91,10 @@ test("legacy detail aliases remain compatible and do not open new tabs", () => {
 
 test("GitHub Pages serves the checklist in the repository subpath without Render redirects", () => {
   assert.ok(!index.includes("prilogenia-stability-preview.onrender.com"));
-  assert.ok(index.includes('new URL("./prototype/checklist/", location.href)'));\n  assert.doesNotMatch(index, /__RISK_CORE__|zona_riska\.xlsx|tmhConnectionBadge/);\n  assert.match(centerAdmin, /href="\.\/checklist\/account\.html"/);\n  assert.doesNotMatch(centerAdmin, /href="\/prototype\/checklist\/account\.html"/);
+  assert.ok(index.includes('new URL("./prototype/checklist/", location.href)'));
+  assert.doesNotMatch(index, /__RISK_CORE__|zona_riska\.xlsx|tmhConnectionBadge/);
+  assert.match(centerAdmin, /href="\.\/checklist\/account\.html"/);
+  assert.doesNotMatch(centerAdmin, /href="\/prototype\/checklist\/account\.html"/);
   assert.ok(checklistEntry.includes('<base href="../../">'));
   assert.ok(checklistEntry.includes('new URL("sw.js",appBase).href,{scope:appBase.pathname}'));
   const pwa = JSON.parse(manifest);
