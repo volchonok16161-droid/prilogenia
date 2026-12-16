@@ -1100,10 +1100,12 @@ function __tmhStampMileageSnapshot(snapshot){
   // base before parsing any relative scripts, styles, images or module imports.
   // Resolve it from the checklist route so GitHub Pages project paths remain intact.
   const checklistBaseUrl = new URL("../../", window.location.href).href;
-  if (!/<base\b/i.test(source)) {
-    const escapedBaseUrl = checklistBaseUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-    source = source.replace(/<head([^>]*)>/i, '<head$1><base href="' + escapedBaseUrl + '">');
-  }
+  const escapedBaseUrl = checklistBaseUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  // An older bootstrap inserted <base> at the end of <head>, after ExcelJS's
+  // script tag. The browser resolves that script URL before reaching the late
+  // base element. Move the base to the very first child of <head>.
+  source = source.replace(/<base\b[^>]*>/ig, "");
+  source = source.replace(/<head([^>]*)>/i, '<head$1><base href="' + escapedBaseUrl + '">');
   // document.write replaces the bootstrap document; retain PWA metadata in the final document
   // so Chrome/Safari continue to associate the standalone checklist with its manifest.
   if (!/<link\b[^>]*rel=["']manifest["']/i.test(source)) {
