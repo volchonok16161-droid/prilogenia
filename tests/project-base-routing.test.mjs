@@ -41,7 +41,7 @@ test("legacy employee login route redirects relatively and preserves query and h
   assert.match(login, /target\.hash=location\.hash/);
 });
 
-test("developer center-plan page returns to the canonical cabinet without a domain-root path", () => {\n  assert.match(centerAdmin, /href="\\.\\/checklist\\/account\\.html"/);\n  assert.doesNotMatch(centerAdmin, /href="\\/prototype\\/checklist\\/account\\.html"/);\n});\n\ntest("developer center-plan page returns to the canonical cabinet without a domain-root path", () => {
+test("developer center-plan page returns to the canonical cabinet without a domain-root path", () => {
   assert.match(centerAdmin, /href="\.\/checklist\/account\.html"/);
   assert.doesNotMatch(centerAdmin, /href="\/prototype\/checklist\/account\.html"/);
 });
