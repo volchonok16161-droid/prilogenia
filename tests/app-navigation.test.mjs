@@ -49,7 +49,7 @@ test("all legacy cabinet entry points resolve to one canonical cabinet", () => {
 });
 
 test("legacy employee login URL redirects to the canonical login while preserving query and hash", () => {
-  assert.match(legacyEmployeeLogin, /location\.replace\("\/employee-login\.html"\+location\.search\+location\.hash\)/);
+  assert.match(legacyEmployeeLogin, /new URL\("\.\.\/employee-login\.html",location\.href\)/);\n  assert.match(legacyEmployeeLogin, /target\.search=location\.search/);\n  assert.match(legacyEmployeeLogin, /target\.hash=location\.hash/);
 });
 
 test("app build status displays only online state and the exact loaded app version", () => {
