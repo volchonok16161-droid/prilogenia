@@ -175,7 +175,13 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
             try{
               const top=window.top;
               if(top.location.origin!==location.origin)throw new Error("Переход за пределы приложения запрещён");
-              const frames=[top,...Array.from(top.document.querySelectorAll("iframe")).map(frame=>frame.contentWindow).filter(Boolean)];
+              const frames=[],seen=new Set();
+              const collect=frame=>{
+                if(!frame||seen.has(frame))return;
+                seen.add(frame);frames.push(frame);
+                try{for(const child of frame.document.querySelectorAll("iframe"))collect(child.contentWindow);}catch{}
+              };
+              collect(top);
               for(const frame of frames){
                 try{
                   if(typeof frame.saveState==="function")await frame.saveState(true);
