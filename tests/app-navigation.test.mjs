@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { describeBuildStatus, APP_BUILD_VERSION } from "../prototype/app-build-status.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [navigation, runtime, legacyAccount, account, details, sw, index, legacyDetails, publicLegacyDetails, legacyEmployeeLogin, checklistEntry, manifest, appBuild, centerAdmin] = await Promise.all([
+const [navigation, runtime, legacyAccount, account, details, sw, index, legacyRoot, legacyDetails, publicLegacyDetails, legacyEmployeeLogin, checklistEntry, manifest, appBuild, centerAdmin] = await Promise.all([
   read("prototype/app-navigation.js"), read("prototype/checklist-runtime-v191.js"),
   read("account.html"), read("prototype/checklist/account.html"),
   read("prototype/checklist-details.html"), read("sw.js"), read("index.html"),
