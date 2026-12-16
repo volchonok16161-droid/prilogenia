@@ -177,7 +177,7 @@ test("account cabinet list and actions adapt to narrow screens", () => {
 test("account cabinet opens the selected encrypted local checklist in its matching form", () => {
   assert.match(html, /api\.activateDeviceVault\(identity\)/);
   assert.match(html, /api\.listOfflineChecklistInstances\(\)/);
-  assert.match(html, /open\.href = "\.\/prototype\/checklist\/\?mode=" \+ encodeURIComponent\(entry\.mode\) \+ "&openLocalChecklist=" \+ encodeURIComponent\(entry\.instanceId\)/);
+  assert.ok(html.includes('open.href = APP_BASE_PATH + "prototype/checklist/?mode=" + encodeURIComponent(entry.mode) + "&openLocalChecklist=" + encodeURIComponent(entry.instanceId);'));
   assert.match(html, /open\.textContent = "Открыть"/);
 });
 
