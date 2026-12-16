@@ -30,6 +30,7 @@ export function createOfflineSyncCoordinator({
 
   let started = false;
   let inFlight = null;
+  let rerunRequested = false;
 
   function publish(status) {
     try { onStatus(Object.freeze({ ...status })); } catch {}
@@ -78,8 +79,20 @@ export function createOfflineSyncCoordinator({
   }
 
   function syncNow() {
-    if (inFlight) return inFlight;
-    inFlight = performSync().finally(() => { inFlight = null; });
+    if (inFlight) {
+      // If Auth becomes ready while a reconnect attempt is already checking the
+      // session, remember one follow-up pass instead of losing that event.
+      rerunRequested = true;
+      return inFlight;
+    }
+    inFlight = (async () => {
+      let result;
+      do {
+        rerunRequested = false;
+        result = await performSync();
+      } while (rerunRequested && isOnline());
+      return result;
+    })().finally(() => { inFlight = null; });
     return inFlight;
   }
 
