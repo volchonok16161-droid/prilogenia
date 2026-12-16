@@ -8,7 +8,7 @@ test("account dashboard displays total, completed, and in-progress checklist cou
   assert.match(html, /id="checklistCount"/);
   assert.match(html, /id="completedCount"/);
   assert.match(html, /id="inProgressCount"/);
-  assert.match(html, /summarizeChecklistStatuses\(rows\)/);
+  assert.match(html, /summarizeChecklistStatuses\(cabinetRows\)/);
 });
 
 test("cloud payload.stats remains authoritative over legacy nested state statistics", () => {
@@ -37,7 +37,7 @@ test("account dashboard counters filter the cloud checklist list by status", () 
   assert.match(html, /data-filter="completed"/);
   assert.match(html, /data-filter="inProgress"/);
   assert.match(html, /activeChecklistFilter/);
-  assert.match(html, /visibleRows = rows\.filter/);
+  assert.match(html, /visibleRows = cabinetRows\\.filter/);
   assert.match(html, /aria-pressed/);
 });
 
