@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { describeBuildStatus, APP_BUILD_VERSION } from "../prototype/app-build-status.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [navigation, runtime, legacyAccount, account, details, sw, index, legacyRoot, legacyDetails, publicLegacyDetails, legacyEmployeeLogin, checklistEntry, manifest, appBuild, centerAdmin] = await Promise.all([
+const [navigation, runtime, legacyAccount, account, details, sw, index, legacyRoot, cabinetPreview, legacyDetails, publicLegacyDetails, legacyEmployeeLogin, checklistEntry, manifest, appBuild, centerAdmin] = await Promise.all([
   read("prototype/app-navigation.js"), read("prototype/checklist-runtime-v191.js"),
   read("account.html"), read("prototype/checklist/account.html"),
   read("prototype/checklist-details.html"), read("sw.js"), read("index.html"), read(".github/fixtures/legacy-index.html.txt"),
@@ -44,6 +44,7 @@ test("canonical cabinet and checklist details share the same shell and navigatio
 
 test("all legacy cabinet entry points resolve to one canonical cabinet", () => {
   assert.ok(legacyAccount.includes('location.replace("prototype/checklist/account.html"+location.search+location.hash)'));
+  assert.match(cabinetPreview, /new URL\("\.\/checklist\/account\.html", location\.href\)/);
   assert.match(legacyRoot, /href="\.\/prototype\/checklist\/account\.html"/);
   assert.ok(navigation.includes('cabinet: APP_BASE_PATH + "prototype/checklist/account.html"'));
 });
