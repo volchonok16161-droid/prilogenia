@@ -64,7 +64,6 @@ const APP_SHELL = [...new Set([
   './prototype/checklist-runtime-v191.js',
   './prototype/checklist-photo-archive.js',
   './prototype/checklist-connection-status.js',
-  './prototype/checklist-runtime-v190.js',
   './prototype/vendor/jszip.min.js',
   './prototype/notification-runtime.js',
   './prototype/supabase-cloud-delete.js',
