@@ -6,13 +6,14 @@ test("runtime restores the repository-root base before parsing embedded template
   const runtime = await readFile(new URL("../prototype/checklist-runtime-v191.js", import.meta.url), "utf8");
   const baseSetup = runtime.indexOf('const checklistBaseUrl = new URL("../../", window.location.href).href;');
   const documentRewrite = runtime.indexOf("document.open();");
-  assert.ok(baseSetup >= 0, "runtime must derive the project base from its own module URL");
+  assert.ok(baseSetup >= 0, "runtime must derive the project base from the checklist route");
   assert.ok(documentRewrite > baseSetup, "base URL must be restored before document.write parses the template");
   assert.ok(runtime.includes("const escapedBaseUrl = checklistBaseUrl.replace"));
   assert.ok(runtime.includes("source = source.replace(/<head([^>]*)>/i"));
+  assert.ok(runtime.includes("runtimeHead=document.head||document.createElement(\"head\")"), "runtime must tolerate documents without a parsed head");
 
-  const moduleUrl = "https://volchonok16161-droid.github.io/prilogenia/prototype/checklist-runtime-v191.js";
-  const projectBase = new URL("../", moduleUrl);
+  const checklistUrl = "https://volchonok16161-droid.github.io/prilogenia/prototype/checklist/";
+  const projectBase = new URL("../../", checklistUrl);
   assert.equal(projectBase.href, "https://volchonok16161-droid.github.io/prilogenia/");
 
   for (const mode of ["tt", "bi", "hydro", "complex"]) {
