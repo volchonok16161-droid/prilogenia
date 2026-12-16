@@ -1,7 +1,9 @@
+const APP_BASE_PATH = new URL("../", import.meta.url).pathname;
+
 export const APP_ROUTES = Object.freeze({
-  checklist: "/prototype/checklist/",
-  cabinet: "/prototype/checklist/account.html",
-  details: "/prototype/checklist-details.html"
+  checklist: APP_BASE_PATH + "prototype/checklist/",
+  cabinet: APP_BASE_PATH + "prototype/checklist/account.html",
+  details: APP_BASE_PATH + "prototype/checklist-details.html"
 });
 
 function internalPath(target) {
