@@ -243,6 +243,7 @@ import { mountAppBuildStatus } from "./prototype/app-build-status.js";
 import { isChecklistComplete, summarizeChecklistStatuses } from "./prototype/checklist-status.js";
 import { CENTER_PLAN_STYLES } from "./prototype/center-plan.js";
 import { renderDeveloperCenterMonitor, DEVELOPER_MONITOR_CSS } from "./prototype/developer-center-monitor.js";
+const APP_BASE_PATH = new URL("../../", location.href).pathname;
 installAppNavigation();
 mountAppBuildStatus(window,document);
 const developerStyles=document.createElement("style");developerStyles.textContent=DEVELOPER_MONITOR_CSS+
@@ -385,7 +386,7 @@ function renderDailyCenterPlan(plan){
       try{
        const next=await ctx.api.openPlannedChecklist(Number(t.id));
        if(dailyPlanOwner!==ctx.identity.user.id)throw Error("Аккаунт изменился");
-       const url=new URL("./prototype/checklist/",location.href);url.searchParams.set("mode",next.mode);url.searchParams.set("openLocalChecklist",next.instanceId);url.searchParams.set("assignmentOpen","1");
+       const url=new URL(APP_BASE_PATH+"prototype/checklist/",location.origin);url.searchParams.set("mode",next.mode);url.searchParams.set("openLocalChecklist",next.instanceId);url.searchParams.set("assignmentOpen","1");
        location.assign(url.href);
       }catch(e){b.disabled=false;b.textContent=status==="todo"?"Начать осмотр":"Открыть чек-лист";document.getElementById("dailyCenterPlanMessage").textContent=e.message||"Не удалось открыть осмотр";}finally{dailyPlanOpening=false;}
     };task.append(b);
@@ -394,7 +395,7 @@ function renderDailyCenterPlan(plan){
    if(execution.cloudSaved||execution.liveUpdatedAt){
     const evidence=dailyTag("div","tmh-center-evidence");
     for(const [label,value] of [["Excel",execution.exportedAt?"Да":"Нет"],["Акт",execution.actPreparedAt?"Сформирован":"Нет"],["Подпись",{none:"Без несоответствий",nevs:"НЭВЗ",both:"Обе стороны"}[execution.actStatus]||"—"],["Фото акта",execution.actPhoto?"Да":"Нет"]])evidence.append(dailyTag("small","",label+": "+value));
-    if(execution.cloudSaved&&execution.checklistId){const link=dailyTag("a","tmh-center-open","Сведения");link.href="./prototype/checklist-details.html?id="+encodeURIComponent(execution.checklistId);evidence.append(link);}
+    if(execution.cloudSaved&&execution.checklistId){const link=dailyTag("a","tmh-center-open","Сведения");link.href=APP_BASE_PATH+"prototype/checklist-details.html?id="+encodeURIComponent(execution.checklistId);evidence.append(link);}
     task.append(evidence);
    }
    list.append(task);
@@ -846,11 +847,11 @@ async function renderLocalOfflineChecklists(api, requestId) {
       const open = document.createElement("a");
       open.className = "btn secondary";
       open.textContent = "Продолжить";
-      open.href = "./prototype/checklist/?mode=" + encodeURIComponent(entry.mode) + "&openLocalChecklist=" + encodeURIComponent(entry.instanceId);
+      open.href = APP_BASE_PATH + "prototype/checklist/?mode=" + encodeURIComponent(entry.mode) + "&openLocalChecklist=" + encodeURIComponent(entry.instanceId);
       open.setAttribute("aria-label", "Открыть " + (entry.title || "локальный чек-лист"));
       const details=document.createElement("a");
       details.className="btn secondary";details.textContent="Сведения";
-      details.href="./prototype/checklist-details.html?localId="+encodeURIComponent(entry.instanceId)+"&returnTo=account";
+      details.href=APP_BASE_PATH+"prototype/checklist-details.html?localId="+encodeURIComponent(entry.instanceId)+"&returnTo=account";
       actions.style.flexWrap="wrap";
       actions.append(open,details);
       if(typeof api.removeLocalChecklistInstance==="function"){
@@ -950,7 +951,7 @@ async function loadCabinet() {
   }
   if (identity?.error) throw identity.error;
   if (!identity?.user || !identity?.profile) {
-    location.replace("./prototype/checklist/");
+    location.replace(APP_BASE_PATH+"prototype/checklist/");
     return;
   }
   const { user, profile } = identity;
@@ -1055,7 +1056,7 @@ async function loadCabinet() {
   if (latestIdentity?.error) throw latestIdentity.error;
   if (latestIdentity?.user?.id !== user.id) {
     clearCabinet();
-    location.replace("./prototype/checklist/");
+    location.replace(APP_BASE_PATH+"prototype/checklist/");
     return;
   }
   $("greeting").textContent = profile.display_name ? "Здравствуйте, " + profile.display_name + "!" : "Личный кабинет";
@@ -1149,7 +1150,7 @@ async function loadCabinet() {
         info.append(track);
       }
       // Dedicated overview page contains the full statistics for this specific locomotive.
-      const detailHref="./prototype/checklist-details.html?id="+encodeURIComponent(row.id)+"&returnTo=account";
+      const detailHref=APP_BASE_PATH+"prototype/checklist-details.html?id="+encodeURIComponent(row.id)+"&returnTo=account";
       title.classList.add("checklist-title-linked");
       title.setAttribute("title","Открыть сведения об осмотре");
       title.tabIndex=0;
@@ -1168,7 +1169,7 @@ async function loadCabinet() {
       open.className = "btn";
       open.textContent = "Открыть";
       const mode = typeof row.mode === "string" ? row.mode : "";
-      open.href = "./prototype/checklist/?openChecklist=" + encodeURIComponent(row.id) + (mode ? "&mode=" + encodeURIComponent(mode) : "");
+      open.href = APP_BASE_PATH + "prototype/checklist/?openChecklist=" + encodeURIComponent(row.id) + (mode ? "&mode=" + encodeURIComponent(mode) : "");
       open.style.padding = "8px 12px";
       open.style.fontSize = "13px";
       const remove = document.createElement("button");
@@ -1342,7 +1343,7 @@ window.TMHAuth.onAuthStateChange((event, session) => {
       return;
     }
     clearCabinet();
-    location.replace("./prototype/checklist/");
+    location.replace(APP_BASE_PATH+"prototype/checklist/");
     return;
   }
   if (!session?.user || !["SIGNED_IN", "USER_UPDATED", "TOKEN_REFRESHED"].includes(event)) return;
@@ -1449,7 +1450,7 @@ $("logoutBtn").addEventListener("click", async () => {
     await window.TMHAuthReady;
     const result = await window.TMHAuth.signOut();
     if (result?.error) throw result.error;
-    location.replace("./prototype/checklist/");
+    location.replace(APP_BASE_PATH+"prototype/checklist/");
   } catch (error) {
     button.disabled = false;
     showError(error?.message || "Не удалось завершить сеанс.");
