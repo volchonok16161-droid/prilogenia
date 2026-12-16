@@ -16,14 +16,14 @@ test("shared app navigation only accepts same-origin routes and uses in-app hist
   assert.match(navigation, /url\.origin !== location\.origin/);
   assert.match(navigation, /location\.assign\(path\)/);
   assert.match(navigation, /history\.back\(\)/);
-  assert.match(navigation, /cabinet: "\/prototype\/checklist\/account\.html"/);
+  assert.match(navigation, /cabinet: APP_BASE_PATH \+ "prototype\\/checklist\\/account\\.html"/);
 });
 
 test("checklist runtime uses one active engine and shows the shared build status", () => {
   assert.match(runtime, /mountChecklistConnectionStatus\(window,document\)/);
   assert.match(runtime, /mountAppBuildStatus\(window,document\)/);
   assert.match(runtime, /from "\.\/app-build-status\.js"/);
-  assert.match(runtime, /data-app-navigate="\/prototype\/checklist\/account\.html\?from=checklist"/);
+  assert.match(runtime, /data-app-navigate="prototype\\/checklist\\/account\\.html\\?from=checklist"/);
   assert.doesNotMatch(runtime, /window\.open\s*\(/);
 });
 
@@ -43,9 +43,9 @@ test("canonical cabinet and checklist details share the same shell and navigatio
 });
 
 test("all legacy cabinet entry points resolve to one canonical cabinet", () => {
-  assert.match(legacyAccount, /location\.replace\("\/prototype\/checklist\/account\.html"\+location\.search\+location\.hash\)/);
+  assert.match(legacyAccount, /location\\.replace\\("prototype\\/checklist\\/account\\.html"\\+location\\.search\\+location\\.hash\\)/);
   assert.match(index, /href="\.\/prototype\/checklist\/account\.html"/);
-  assert.match(navigation, /cabinet: "\/prototype\/checklist\/account\.html"/);
+  assert.match(navigation, /cabinet: APP_BASE_PATH \+ "prototype\\/checklist\\/account\\.html"/);
 });
 
 test("legacy employee login URL redirects to the canonical login while preserving query and hash", () => {
@@ -81,7 +81,7 @@ test("details opened from cabinet carry a deterministic return context", () => {
 test("legacy detail aliases remain compatible and do not open new tabs", () => {
   assert.doesNotMatch(index, /window\.open\s*\(/i);
   assert.match(index, /target="_blank" rel="noopener noreferrer"/);
-  assert.match(legacyDetails, /location\.replace\("\/prototype\/checklist-details\.html"\+location\.search\+location\.hash\)/);
+  assert.match(legacyDetails, /location\\.replace\\("prototype\\/checklist-details\\.html"\\+location\\.search\\+location\\.hash\\)/);
   assert.match(sw, /\.\/checklist-details\.html/);
   assert.equal(publicLegacyDetails, legacyDetails, "Render-published compatibility route must match the root alias");
 });
