@@ -45,8 +45,15 @@ test("details opened from cabinet carry a deterministic return context", () => {
   assert.match(account, /checklist-details\.html\?localId=.*returnTo=account/);
   assert.match(navigation, /cameFromCabinet/);
 });
+test("active cloud cabinet uses current state statistics and refreshed offline shell", () => {
+  assert.match(account, /stateStats:payload->state->stats/);
+  assert.match(account, /const currentStats = row\.stateStats \|\| row\.stateGeneral\?\.stats \|\| row\.stats \|\| row\.general\?\.stats/);
+  assert.match(account, /Версия записи/);
+  assert.match(sw, /checklist-cache-v303-cloud-cabinet-stats/);
+  assert.match(sw, /\.\/account\.html/);
+});
 test("shared navigation assets are included in the required offline shell", () => {
-  assert.match(sw, /checklist-cache-v302-new-app-offline-smoke/);
+  assert.match(sw, /checklist-cache-v303-cloud-cabinet-stats/);
   assert.match(sw, /\.\/prototype\/app-navigation\.js/);
   assert.match(sw.slice(sw.indexOf("const REQUIRED_APP_SHELL")), /app-shell\.css/);
 });
