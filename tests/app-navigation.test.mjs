@@ -83,7 +83,7 @@ test("details opened from cabinet carry a deterministic return context", () => {
 test("legacy detail aliases remain compatible and do not open new tabs", () => {
   assert.doesNotMatch(index, /window\.open\s*\(/i);
   assert.match(index, /new URL\("\.\/prototype\/checklist\/", location\.href\)/);
-  assert.doesNotMatch(index, /__RISK_CORE__|zona_riska\\.xlsx|tmhConnectionBadge/);
+  assert.doesNotMatch(index, /__RISK_CORE__|zona_riska\.xlsx|tmhConnectionBadge/);
   assert.ok(index.length < 5000, "root entry must remain a small redirect, not a second checklist implementation");
   assert.ok(legacyDetails.includes('location.replace("prototype/checklist-details.html"+location.search+location.hash)'));
   assert.match(sw, /\.\/checklist-details\.html/);
