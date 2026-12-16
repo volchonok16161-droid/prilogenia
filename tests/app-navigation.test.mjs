@@ -7,7 +7,7 @@ const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const [navigation, runtime, legacyAccount, account, details, sw, index, legacyRoot, cabinetPreview, legacyDetails, publicLegacyDetails, legacyEmployeeLogin, checklistEntry, manifest, appBuild, centerAdmin] = await Promise.all([
   read("prototype/app-navigation.js"), read("prototype/checklist-runtime-v191.js"),
   read("account.html"), read("prototype/checklist/account.html"),
-  read("prototype/checklist-details.html"), read("sw.js"), read("index.html"), read(".github/fixtures/legacy-index.html.txt"),
+  read("prototype/checklist-details.html"), read("sw.js"), read("index.html"), read(".github/fixtures/legacy-index.html.txt"), read("prototype/account-cabinet-preview.html"),
   read("checklist-details.html"), read("public/checklist-details.html"), read("prototype/employee-login.html"), read("prototype/checklist/index.html"), read("manifest.json"), read("prototype/app-build-status.js"), read("prototype/center-plan-admin.html")
 ]);
 
