@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [sw, risk, center, login, entry, navigation] = await Promise.all([
+const [sw, risk, center, login, entry, navigation, centerAdmin] = await Promise.all([
   read("sw.js"),
   read("prototype/checklist-risk-core.js"),
   read("prototype/center-plan.js"),
@@ -40,7 +40,7 @@ test("legacy employee login route redirects relatively and preserves query and h
   assert.match(login, /target\.hash=location\.hash/);
 });
 
-test("canonical routes resolve correctly on both GitHub Pages and Render", () => {
+test("developer center-plan page returns to the canonical cabinet without a domain-root path", () => {\n  assert.match(centerAdmin, /href="\\.\\/checklist\\/account\\.html"/);\n  assert.doesNotMatch(centerAdmin, /href="\\/prototype\\/checklist\\/account\\.html"/);\n});\n\ntest("canonical routes resolve correctly on both GitHub Pages and Render", () => {
   const pagesBase = new URL("./", "https://volchonok16161-droid.github.io/prilogenia/sw.js");
   const renderBase = new URL("./", "https://prilogenia.onrender.com/sw.js");
   assert.equal(new URL("./prototype/checklist/", pagesBase).pathname, "/prilogenia/prototype/checklist/");
