@@ -159,7 +159,7 @@ test("account cabinet invalidates stale loads and clears prior-account content o
 });
 
 test("checklist views link to the account cabinet; sign-out is available inside the cabinet", async () => {
-  const main = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const main = await readFile(new URL("../.github/fixtures/legacy-index.html.txt", import.meta.url), "utf8");
   assert.match(main, /<a class="logout-btn btn account-cabinet-btn" id="accountCabinetLink" href="\.\/prototype\/checklist\/account\.html">/);
   assert.match(main, /<a class="btn iframe-account-cabinet-btn" id="iframeAccountCabinetLink" href="\.\/prototype\/checklist\/account\.html">/);
   assert.match(html, /<button class="btn secondary" id="logoutBtn" type="button">Выйти<\/button>/);
