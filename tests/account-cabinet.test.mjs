@@ -226,7 +226,7 @@ test("developer cabinet identifies transferred employee archive copies and prese
 test("cabinet hides restore safety snapshots from the ordinary cloud checklist list", () => {
   assert.match(html, /function isRestoreSafetyCopy\(row\)/);
   assert.match(html, /row\.title\.startsWith\("Автокопия перед восстановлением"\)/);
-  assert.match(html, /const cabinetRows = rows\.filter\(\(row\) => !isRestoreSafetyCopy\(row\)\)/);
+  assert.match(html, /const cabinetRows = groupCloudChecklistRows\(rows\.filter\(\(row\) => !isRestoreSafetyCopy\(row\)\)\)/);
   assert.match(html, /summarizeChecklistStatuses\(cabinetRows\)/);
 });
 
@@ -241,4 +241,14 @@ test("missing progress is not misrepresented as 0 percent", () => {
   assert.match(html, /stats\.completionPercent !== null && stats\.completionPercent !== undefined/);
   assert.match(html, /Прогресс не рассчитан/);
   assert.match(html, /Черновик · прогресс не рассчитан/);
+});
+
+
+test("same-title cloud copies are grouped without deleting their separate saved states", () => {
+  assert.match(html, /function groupCloudChecklistRows\(rows\)/);
+  assert.match(html, /const key = \[row\.equipment_type \|\| "", row\.mode \|\| "", row\.title \|\| ""\]/);
+  assert.match(html, /existing\.olderCopies\.push\(row\)/);
+  assert.match(html, /groupCloudChecklistRows\(rows\.filter\(\(row\) => !isRestoreSafetyCopy\(row\)\)\)/);
+  assert.match(html, /Ещё сохранений с таким названием:/);
+  assert.match(html, /Открыть сохранение · /);
 });
