@@ -1042,8 +1042,8 @@ async function loadCabinet() {
     rows.push(...page);
     if (page.length < pageSize) break;
   }
-  // The checklist editor stores its current statistics under payload.state.stats.
-  // Keep the cabinet projection aligned with the local view before calculating filters/statuses.
+  // payload.stats is the authoritative cloud projection; payload.state.stats is a legacy fallback.
+  // Keep the cabinet aligned with saved editor statistics before calculating filters/statuses.
   for (const row of rows) {
     const currentStats = row.stats || row.stateStats || row.stateGeneral?.stats || row.general?.stats;
     if (currentStats && typeof currentStats === "object" && !Array.isArray(currentStats)) {
