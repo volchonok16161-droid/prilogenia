@@ -221,3 +221,24 @@ test("developer cabinet identifies transferred employee archive copies and prese
   assert.match(html, /Архив сотрудника · исходная ревизия/);
   assert.match(html, /formatDate\(row\.archive\.sourceUpdatedAt\)/);
 });
+
+
+test("cabinet hides restore safety snapshots from the ordinary cloud checklist list", () => {
+  assert.match(html, /function isRestoreSafetyCopy\(row\)/);
+  assert.match(html, /row\.title\.startsWith\("Автокопия перед восстановлением"\)/);
+  assert.match(html, /const cabinetRows = rows\.filter\(\(row\) => !isRestoreSafetyCopy\(row\)\)/);
+  assert.match(html, /summarizeChecklistStatuses\(cabinetRows\)/);
+});
+
+test("online cabinet does not show synced local copies twice; offline cabinet can still show them", () => {
+  assert.match(html, /renderLocalOfflineChecklists\(api, requestId, \{ showSynced = false \} = \{\}\)/);
+  assert.match(html, /entry\.sync !== "synced" \|\| Boolean\(entry\.state\?\.__tmhPlanAssignment\)/);
+  assert.match(html, /Все локальные копии уже синхронизированы и показаны в разделе облачных чек-листов/);
+  assert.match(html, /renderLocalOfflineChecklists\(api, requestId, \{ showSynced: true \}\)/);
+});
+
+test("missing progress is not misrepresented as 0 percent", () => {
+  assert.match(html, /stats\.completionPercent !== null && stats\.completionPercent !== undefined/);
+  assert.match(html, /Прогресс не рассчитан/);
+  assert.match(html, /Черновик · прогресс не рассчитан/);
+});

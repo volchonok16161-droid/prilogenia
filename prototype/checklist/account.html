@@ -448,6 +448,9 @@ async function showCenterPlan(api,identity,localEntries=[],cloudEntries=[]){
 import { deleteCloudChecklist } from "./prototype/supabase-cloud-delete.js";
 const $ = (id) => document.getElementById(id);
 const roleLabels = { employee: "Сотрудник", assistant: "Помощник", admin: "Администратор", developer: "Разработчик" };
+function isRestoreSafetyCopy(row) {
+  return typeof row?.title === "string" && row.title.startsWith("Автокопия перед восстановлением");
+}
 const formatDate = (value) => {
   if (!value) return "—";
   const date = new Date(value);
@@ -733,7 +736,7 @@ async function loadEmployees(api, requestId = cabinetLoadSequence) {
     status.className = "error";
   }
 }
-async function renderLocalOfflineChecklists(api, requestId) {
+async function renderLocalOfflineChecklists(api, requestId, { showSynced = false } = {}) {
   const host = $("localOfflineChecklists");
   host.replaceChildren();
   if (typeof api.isOfflineVaultUnlocked !== "function" || !api.isOfflineVaultUnlocked() ||
@@ -769,12 +772,17 @@ async function renderLocalOfflineChecklists(api, requestId) {
       }
     }
     if (requestId !== cabinetLoadSequence) return;
-    if (!entries.length) {
+    const visibleEntries = showSynced ? entries : entries.filter((entry) =>
+      entry.sync !== "synced" || Boolean(entry.state?.__tmhPlanAssignment)
+    );
+    if (!visibleEntries.length) {
       const empty = document.createElement("div");
       empty.className = "empty";
-      empty.textContent = "На этом устройстве пока нет локальных чек-листов.";
+      empty.textContent = entries.length
+        ? "Все локальные копии уже синхронизированы и показаны в разделе облачных чек-листов."
+        : "На этом устройстве пока нет локальных чек-листов.";
       host.append(empty);
-      return;
+      return entries;
     }
     if(typeof api.cleanupLocalChecklistInstances==="function"){
       const clean=document.createElement("button");clean.type="button";clean.className="btn secondary";clean.textContent="Очистить завершённые копии";
@@ -790,7 +798,7 @@ async function renderLocalOfflineChecklists(api, requestId) {
     }
     const labels = { complex: "Комплексный чек-лист", housings: "КМБ", tt: "ТТ", bi: "БИ", hydro: "Гидродемпферы" };
     try{for(const mode of JSON.parse(localStorage.getItem("custom_modes_v1")||"[]"))if(/^k_/.test(mode.id))labels[mode.id]=mode.title;}catch{}
-    const filteredEntries = entries.filter((entry) => activeChecklistFilter === "all" ||
+    const filteredEntries = visibleEntries.filter((entry) => activeChecklistFilter === "all" ||
       (activeChecklistFilter === "completed" ? isChecklistComplete(entry.state?.stats || entry.state?.general?.stats) :
         !isChecklistComplete(entry.state?.stats || entry.state?.general?.stats)));
     if (!filteredEntries.length) {
@@ -821,10 +829,10 @@ async function renderLocalOfflineChecklists(api, requestId) {
 
       info.append(title, meta, status);
       const stats = entry.state?.stats || entry.state?.general?.stats || null;
-      const percent = stats && Number.isFinite(Number(stats.completionPercent))
-        ? Math.max(0, Math.min(100, Number(stats.completionPercent))) : null;
-      const deviations = stats && Number.isFinite(Number(stats.deviations))
-        ? Math.max(0, Number(stats.deviations)) : null;
+      const hasPercent = stats && stats.completionPercent !== null && stats.completionPercent !== undefined && String(stats.completionPercent).trim() !== "" && Number.isFinite(Number(stats.completionPercent));
+      const hasDeviations = stats && stats.deviations !== null && stats.deviations !== undefined && String(stats.deviations).trim() !== "" && Number.isFinite(Number(stats.deviations));
+      const percent = hasPercent ? Math.max(0, Math.min(100, Number(stats.completionPercent))) : null;
+      const deviations = hasDeviations ? Math.max(0, Number(stats.deviations)) : null;
       if (percent !== null || deviations !== null) {
         const progress = document.createElement("small");
         progress.className = "checklist-category";
@@ -895,7 +903,7 @@ async function renderOfflineCabinet(api, identity, requestId) {
   $("adminPanel").classList.add("hidden");
   developerMonitorApi=null;
   $("developerMonitorPanel").classList.add("hidden");
-  const entries = await renderLocalOfflineChecklists(api, requestId);
+  const entries = await renderLocalOfflineChecklists(api, requestId, { showSynced: true });
   if (requestId !== cabinetLoadSequence) return;
   const safeEntries = Array.isArray(entries) ? entries : [];
   await showCenterPlan(api,identity,safeEntries,[]);
@@ -1078,17 +1086,18 @@ async function loadCabinet() {
   if (requestId !== cabinetLoadSequence) return;
   await showCenterPlan(api,identity,Array.isArray(localCenterEntries)?localCenterEntries:[],rows);
   if(requestId!==cabinetLoadSequence)return;
-  const checklistSummary = summarizeChecklistStatuses(rows);
+  const cabinetRows = rows.filter((row) => !isRestoreSafetyCopy(row));
+  const checklistSummary = summarizeChecklistStatuses(cabinetRows);
   $("checklistCount").textContent = String(checklistSummary.total);
   $("completedCount").textContent = String(checklistSummary.completed);
   $("inProgressCount").textContent = String(checklistSummary.inProgress);
-  $("lastSaved").textContent = rows.length ? formatDate(rows[0].updated_at) : "Пока нет";
+  $("lastSaved").textContent = cabinetRows.length ? formatDate(cabinetRows[0].updated_at) : "Пока нет";
   const list = $("checklists");
   list.replaceChildren();
-  const visibleRows = rows.filter((row) => activeChecklistFilter === "all" ||
+  const visibleRows = cabinetRows.filter((row) => activeChecklistFilter === "all" ||
     (activeChecklistFilter === "completed" ? isChecklistComplete(row.stats) : !isChecklistComplete(row.stats)));
   document.querySelectorAll(".stat-filter").forEach((card) => card.setAttribute("aria-pressed", String(card.dataset.filter === activeChecklistFilter)));
-  if (!rows.length) {
+  if (!cabinetRows.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
     empty.textContent = "Облачных копий пока нет. Откройте чек-лист и нажмите «Сохранить в облако».";
@@ -1129,12 +1138,15 @@ async function loadCabinet() {
       stateLine.append(status);
       info.append(title, category, stateLine, meta);
       const stats = row.stats && typeof row.stats === "object" ? row.stats : null;
+      const hasPercent = stats && stats.completionPercent !== null && stats.completionPercent !== undefined && String(stats.completionPercent).trim() !== "" && Number.isFinite(Number(stats.completionPercent));
+      const hasDeviations = stats && stats.deviations !== null && stats.deviations !== undefined && String(stats.deviations).trim() !== "" && Number.isFinite(Number(stats.deviations));
+      const percent = hasPercent ? Math.max(0, Math.min(100, Number(stats.completionPercent))) : null;
+      const deviations = hasDeviations ? Math.max(0, Number(stats.deviations)) : null;
+      status.textContent = completed ? "✓ Выполнен" : hasPercent ? "В работе" : "Черновик · прогресс не рассчитан";
       const progress = document.createElement("div");
       progress.className = "progress-meta";
-      const percent = Number.isFinite(Number(stats?.completionPercent)) ? Math.max(0, Math.min(100, Number(stats.completionPercent))) : null;
-      const deviations = Number.isFinite(Number(stats?.deviations)) ? Math.max(0, Number(stats.deviations)) : null;
       const progressLabel = document.createElement("span");
-      progressLabel.textContent = percent === null ? "Заполнение: —" : "Заполнение: " + percent + "%";
+      progressLabel.textContent = percent === null ? "Прогресс не рассчитан" : "Заполнение: " + percent + "%";
       const deviationLabel = document.createElement("span");
       deviationLabel.className = "deviation-count";
       deviationLabel.textContent = deviations === null ? "Несоответствия: —" : "Несоответствия: " + deviations;
