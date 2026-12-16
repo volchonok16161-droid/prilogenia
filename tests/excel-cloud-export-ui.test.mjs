@@ -46,3 +46,13 @@ test("Excel export success messaging distinguishes the local workbook from the c
   assert.match(main, /Резервная копия чек-листа и фото сохранена в облако; Excel скачан/);
   assert.match(main, /Excel скачан, но облачная копия чек-листа не обновлена/);
 });
+
+test("all embedded checklists load ExcelJS through the GitHub Pages project base", async () => {
+  const runtime = await readFile(new URL("../prototype/checklist-runtime-v191.js", import.meta.url), "utf8");
+  assert.match(runtime, /head \.+= '<base href="\.\.\/\.\.\/">'/);
+  for (const file of modes) {
+    const source = await readFile(new URL("../prototype/embedded/" + file, import.meta.url), "utf8");
+    assert.match(source, /<script src="prototype\/vendor\/exceljs-4\.4\.0\.min\.js"/);
+    assert.doesNotMatch(source, /<script src="\/prototype\/vendor\/exceljs-4\.4\.0\.min\.js"/);
+  }
+});
