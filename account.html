@@ -1039,10 +1039,10 @@ async function loadCabinet() {
     rows.push(...page);
     if (page.length < pageSize) break;
   }
-  // Prefer the editor's current state statistics for the cloud cabinet projection.
-  // Keep the legacy top-level fields as fallbacks for older cloud checklist records.
+  // The cloud editor writes its authoritative statistics to payload.stats.
+  // Nested state/general statistics are legacy fallbacks and must never mask that value.
   for (const row of rows) {
-    const currentStats = row.stateStats || row.stateGeneral?.stats || row.stats || row.general?.stats;
+    const currentStats = row.stats || row.stateStats || row.stateGeneral?.stats || row.general?.stats;
     if (currentStats && typeof currentStats === "object" && !Array.isArray(currentStats)) {
       row.stats = currentStats;
     }
