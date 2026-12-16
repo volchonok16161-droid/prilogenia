@@ -7,7 +7,7 @@ export const APP_ROUTES = Object.freeze({
 });
 
 function internalPath(target) {
-  const url = new URL(String(target || APP_ROUTES.checklist), location.origin);
+  const url = new URL(String(target || APP_ROUTES.checklist), new URL(APP_BASE_PATH, location.origin));
   if (url.origin !== location.origin) throw new TypeError("Переход за пределы приложения запрещён");
   return url.pathname + url.search + url.hash;
 }
