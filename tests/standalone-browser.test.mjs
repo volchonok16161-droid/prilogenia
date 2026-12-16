@@ -168,6 +168,36 @@ for (const mode of ["complex", "housings", "tt", "bi", "hydro"]) {
   });
 }
 
+test("Excel export button downloads a valid XLSX workbook in Chromium", { timeout: 90000 }, async () => {
+  const context = await browser.newContext({ acceptDownloads: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.route("https://esm.sh/**", (route) => route.abort());
+  await page.route("https://fecigiwjtbtabnsfsdym.supabase.co/**", (route) =>
+    route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "No user", code: "invalid_token" }) })
+  );
+  try {
+    await page.goto(origin + "/prototype/checklist/?mode=complex", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.waitForSelector("#btnExport", { state: "attached", timeout: 45000 });
+    await page.evaluate(() => {
+      window.eval("currentUser='admin'; STATE.general.type='2ЭС5К'; STATE.general.number='1'; STATE.general.mileage='1'; isValidMileage=function(){return true;};");
+    });
+    const downloadPromise = page.waitForEvent("download", { timeout: 45000 });
+    await page.locator("#btnExport").click();
+    const download = await downloadPromise;
+    assert.match(download.suggestedFilename(), /\\.xlsx$/i);
+    const filePath = await download.path();
+    assert.ok(filePath, "Chromium must produce a downloadable file");
+    const bytes = await readFile(filePath);
+    assert.ok(bytes.length > 1000, "XLSX must contain workbook data");
+    assert.equal(bytes.subarray(0, 2).toString("ascii"), "PK", "XLSX must be a ZIP-based OOXML workbook");
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test("service worker reopens the standalone checklist after network loss", { timeout: 120000 }, async () => {
   const context = await browser.newContext();
   const page = await context.newPage();
