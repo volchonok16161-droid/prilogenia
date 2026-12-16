@@ -34,6 +34,19 @@ test("developer center modules save before navigating without triggering the cab
   assert.match(runtime, /centerPlanLink\.addEventListener\('click'/);
 });
 
+test("developer module pages are wired to the installed Supabase APIs and refreshed app shell", async () => {
+  const monitor = await readFile(new URL("../prototype/developer-center-monitor.js", import.meta.url), "utf8");
+  assert.match(centerAdmin, /rpc\("tmh_test_center_plan_dashboard"/);
+  assert.match(centerAdmin, /rpc\("tmh_test_center_plan_import_mapped"/);
+  assert.match(centerAdmin, /rpc\("tmh_test_center_plan_membership_overview"/);
+  assert.match(monitor, /rpc\("tmh_test_center_plan_monitor_history"/);
+  assert.match(monitor, /functions\.invoke\("developer-checklist-monitor"/);
+  assert.match(account, /import \{ renderDeveloperCenterMonitor/);
+  assert.match(account, /developerMonitorApi=profile\.role==="developer"\?api:null/);
+  assert.match(sw, /checklist-cache-v313-developer-modules-navigation/);
+  assert.match(sw, /'\.\/prototype\/checklist\/account\.html'/);
+});
+
 test("assigned center inspections save nested frames and suppress only intentional navigation warnings", async () => {
   const plan = await readFile(new URL("../prototype/center-plan.js", import.meta.url), "utf8");
   assert.match(plan, /event\.preventDefault\(\)/);
