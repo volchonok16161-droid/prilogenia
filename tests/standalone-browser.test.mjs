@@ -632,7 +632,8 @@ test("standalone checklist mounts developer menu and all three existing tools fo
 for (const [mode, expected] of [
   ["k_mvs2yl66", "РТ-130"],
   ["k_mw4vcb4e", "БЦВ"],
-  ["k_mwdj4ydq", "Контактор"]
+  ["k_mwdj4ydq", "Контактор"],
+  ["k_mk9_lab_testing", "Паспорт"]
 ]) {
   test("published custom checklist renders real operations: " + expected, { timeout: 45000 }, async () => {
     const page = await browser.newPage();
