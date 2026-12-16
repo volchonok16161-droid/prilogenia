@@ -91,7 +91,7 @@ test("GitHub Pages serves the checklist in the repository subpath without Render
   assert.ok(!index.includes("prilogenia-stability-preview.onrender.com"));
   assert.ok(index.includes('location.replace("./prototype/checklist/"+location.search+location.hash)'));
   assert.ok(checklistEntry.includes('<base href="../../">'));
-  assert.ok(checklistEntry.includes('navigator.serviceWorker.register("sw.js",{scope:"./"})'));
+  assert.ok(checklistEntry.includes('new URL("sw.js",appBase).href,{scope:appBase.pathname}'));
   const pwa = JSON.parse(manifest);
   assert.equal(pwa.id, "./prototype/checklist/");
   assert.equal(pwa.scope, "./");
