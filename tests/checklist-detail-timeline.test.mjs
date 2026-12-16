@@ -43,5 +43,5 @@ test("signed act is displayed in the current details page without opening a new 
 test("offline application caches the inspection timeline dependency",async()=>{
  const sw=await readFile(new URL("../sw.js",import.meta.url),"utf8");
  assert.match(sw,/\.\/prototype\/checklist-detail-timeline\.js/);
- assert.match(sw,/checklist-cache-v303-cloud-cabinet-stats/);
+ assert.match(sw,/checklist-cache-v304-single-cabinet-build-status/);
 });
