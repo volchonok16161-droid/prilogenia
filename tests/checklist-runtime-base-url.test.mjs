@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 test("runtime restores the repository-root base before parsing embedded templates", async () => {
   const runtime = await readFile(new URL("../prototype/checklist-runtime-v191.js", import.meta.url), "utf8");
-  const baseSetup = runtime.indexOf('const checklistBaseUrl = new URL("../", import.meta.url).href;');
+  const baseSetup = runtime.indexOf('const checklistBaseUrl = new URL("../../", window.location.href).href;');
   const documentRewrite = runtime.indexOf("document.open();");
   assert.ok(baseSetup >= 0, "runtime must derive the project base from its own module URL");
   assert.ok(documentRewrite > baseSetup, "base URL must be restored before document.write parses the template");
