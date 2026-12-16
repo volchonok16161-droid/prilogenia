@@ -1098,7 +1098,7 @@ function __tmhStampMileageSnapshot(snapshot){
   // document.open()/write() replaces the bootstrap DOM, including the <base>
   // element from prototype/checklist/index.html. Reinstall a repository-root
   // base before parsing any relative scripts, styles, images or module imports.
-  // Resolve it from this module URL so GitHub Pages project paths remain intact.
+  // Resolve it from the checklist route so GitHub Pages project paths remain intact.
   const checklistBaseUrl = new URL("../../", window.location.href).href;
   if (!/<base\b/i.test(source)) {
     const escapedBaseUrl = checklistBaseUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
