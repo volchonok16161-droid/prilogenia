@@ -173,7 +173,7 @@ test("Excel export button downloads a valid XLSX workbook in Chromium", { timeou
   const page = await context.newPage();
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => { if (message.type() === "error" && !message.text().includes("Failed to load resource") && !message.text().includes("401 (Unauthorized)")) errors.push(message.text()); });
+  page.on("console", (message) => { if (message.type() === "error" && !message.text().includes("Failed to load resource") && !message.text().includes("401 (Unauthorized)") && !message.text().includes("Excel export cloud backup failed")) errors.push(message.text()); });
   await page.route("https://esm.sh/**", (route) => route.abort());
   await page.route("https://fecigiwjtbtabnsfsdym.supabase.co/**", (route) =>
     route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "No user", code: "invalid_token" }) })
