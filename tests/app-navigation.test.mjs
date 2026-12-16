@@ -61,7 +61,7 @@ test("app build status displays only online state and the exact loaded app versi
 });
 
 test("offline shell is deduplicated and contains the one active runtime and build-status module", () => {
-  assert.match(sw, /checklist-cache-v310-online-version-indicator/);
+  assert.match(sw, /checklist-cache-v311-single-canonical-entry/);
   const appShell = sw.slice(sw.indexOf("const APP_SHELL"), sw.indexOf("const EXCEL_LIB"));
   const paths = [...appShell.matchAll(/'([^']+)'/g)].map(match => match[1]);
   assert.equal(paths.length, new Set(paths).size, "APP_SHELL must not contain duplicate paths");
