@@ -242,3 +242,13 @@ test("missing progress is not misrepresented as 0 percent", () => {
   assert.match(html, /Прогресс не рассчитан/);
   assert.match(html, /Черновик · прогресс не рассчитан/);
 });
+
+
+test("same-title cloud copies are grouped without deleting their separate saved states", () => {
+  assert.match(html, /function groupCloudChecklistRows\(rows\)/);
+  assert.match(html, /const key = \[row\.equipment_type \|\| "", row\.mode \|\| "", row\.title \|\| ""\]/);
+  assert.match(html, /existing\.olderCopies\.push\(row\)/);
+  assert.match(html, /groupCloudChecklistRows\(rows\.filter\(\(row\) => !isRestoreSafetyCopy\(row\)\)\)/);
+  assert.match(html, /Ещё сохранений с таким названием:/);
+  assert.match(html, /Открыть сохранение · /);
+});
