@@ -15,7 +15,7 @@ test("custom checklist registry resolves inside a GitHub Pages project base", as
     "https://example.github.io/prilogenia/oborudovanie.json"
   );
   assert.equal(
-    new URL(match[2], "https://example.github.io/prilogenia/prototype/checklist/").href,
+    new URL(match[2], new URL("../../", "https://example.github.io/prilogenia/prototype/checklist/")).href,
     "https://example.github.io/prilogenia/oborudovanie.json"
   );
 });
