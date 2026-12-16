@@ -5,23 +5,24 @@ import { readFile } from "node:fs/promises";
 const manifest = JSON.parse(await readFile(new URL("../manifest.json", import.meta.url), "utf8"));
 const checklistHtml = await readFile(new URL("../prototype/checklist/index.html", import.meta.url), "utf8");
 const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
-const runtime = await readFile(new URL("../prototype/checklist-runtime.js", import.meta.url), "utf8");
+const runtime = await readFile(new URL("../prototype/checklist-runtime-v191.js", import.meta.url), "utf8");
 const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 test("PWA manifest has explicit install identity, checklist scope and checklist launch URL", () => {
-  assert.equal(manifest.id, "/prototype/checklist/");
-  assert.equal(manifest.start_url, "/prototype/checklist/?source=pwa");
-  assert.equal(manifest.scope, "/");
-  for (const route of ["/account.html", "/prototype/checklist/account.html", "/prototype/checklist-details.html"]) {
-    assert.ok(new URL(route, "https://tmh.test").pathname.startsWith(new URL(manifest.scope, "https://tmh.test").pathname));
+  assert.equal(manifest.id, "./prototype/checklist/");
+  assert.equal(manifest.start_url, "./prototype/checklist/?source=pwa");
+  assert.equal(manifest.scope, "./");
+  for (const route of ["./", "./prototype/checklist/account.html", "./prototype/checklist-details.html"]) {
+    const appBase = "https://tmh.test/prilogenia/";
+    assert.ok(new URL(route, appBase).pathname.startsWith(new URL(manifest.scope, appBase).pathname));
   }
   assert.equal(manifest.display, "standalone");
 });
 
 test("PWA manifest declares valid-sized same-origin PNG icons for any and maskable", () => {
   for (const size of [192, 512]) {
-    assert.ok(manifest.icons.some(icon => icon.sizes === size + "x" + size && icon.purpose === "any" && icon.type === "image/png" && icon.src === "/icon-" + size + ".png"));
-    assert.ok(manifest.icons.some(icon => icon.sizes === size + "x" + size && icon.purpose === "maskable" && icon.type === "image/png" && icon.src === "/icon-maskable-" + size + ".png"));
+    assert.ok(manifest.icons.some(icon => icon.sizes === size + "x" + size && icon.purpose === "any" && icon.type === "image/png" && icon.src === "./icon-" + size + ".png"));
+    assert.ok(manifest.icons.some(icon => icon.sizes === size + "x" + size && icon.purpose === "maskable" && icon.type === "image/png" && icon.src === "./icon-maskable-" + size + ".png"));
   }
 });
 
@@ -38,7 +39,7 @@ test("checklist entry and final standalone document retain PWA metadata", () => 
   assert.match(checklistHtml, /<link rel="manifest" href="\/manifest\.json">/);
   assert.match(checklistHtml, /navigator\.serviceWorker\.register\("\/sw\.js",\{scope:"\/"\}\)/);
   assert.match(sw, /checklist-cache-v\d+/);
-  assert.ok(runtime.includes('<link rel="manifest" href="/manifest.json">'));
+  assert.ok(runtime.includes('<link rel="manifest" href="manifest.json">'));
 });
 
 test("service worker maps the clean checklist URL to its own offline entry point", () => {
