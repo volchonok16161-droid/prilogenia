@@ -83,6 +83,14 @@ for (const mode of ["complex", "housings", "tt", "bi", "hydro"]) {
       const state = await page.evaluate(async (ids) => ({
         selectedMode: document.querySelector("#modeSelectModal [data-tmh-mode][aria-current=\"page\"]")?.getAttribute("data-tmh-mode") || null,
         baseURI: document.baseURI,
+        excelJsProbe: await (async () => {
+          if (!window.ExcelJS || typeof window.ExcelJS.Workbook !== "function") return { available: false };
+          const workbook = new window.ExcelJS.Workbook();
+          workbook.addWorksheet("Проверка").addRow(["ExcelJS загружен"]);
+          const buffer = await workbook.xlsx.writeBuffer();
+          const bytes = new Uint8Array(buffer);
+          return { available: true, bytes: bytes.length, zipSignature: String.fromCharCode(bytes[0], bytes[1]) };
+        })().catch((error) => ({ available: false, error: error.message })),
         examplePhotoChecks: await (async () => {
           const response = await fetch("/examples.json");
           if (!response.ok) return [{ path: "/examples.json", status: response.status }];
@@ -118,6 +126,9 @@ for (const mode of ["complex", "housings", "tt", "bi", "hydro"]) {
       }), PATCH_IDS);
       assert.equal(state.selectedMode, mode);
       assert.equal(state.baseURI, origin + "/");
+      assert.equal(state.excelJsProbe.available, true, JSON.stringify(state.excelJsProbe));
+      assert.ok(state.excelJsProbe.bytes > 100, JSON.stringify(state.excelJsProbe));
+      assert.equal(state.excelJsProbe.zipSignature, "PK", JSON.stringify(state.excelJsProbe));
       assert.ok(state.examplePhotoChecks.length > 0);
       assert.ok(state.examplePhotoChecks.every((item) => item.status === 200), JSON.stringify(state.examplePhotoChecks));
       assert.equal(state.iframes, 0);
