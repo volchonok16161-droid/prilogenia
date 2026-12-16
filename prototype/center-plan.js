@@ -169,9 +169,9 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
           if(window.parent===window)return; // ordinary account page: native link
           try{
             const destination=new URL(open.href,location.href);
-            if(destination.origin!==location.origin||destination.pathname!=="/prototype/checklist/")return;
+            if(destination.origin!==location.origin||!destination.pathname.endsWith("/prototype/checklist/"))return;
             if(window.top.location.origin!==location.origin)return;
-            window.top.location.assign(destination.pathname+destination.search);
+            window.top.location.assign(destination.pathname+destination.search+destination.hash);
             event.preventDefault();
           }catch(error){
             console.warn("Не удалось открыть форму в основном окне",error);
