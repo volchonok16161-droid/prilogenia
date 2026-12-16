@@ -19,6 +19,15 @@ test("shared app navigation only accepts same-origin routes and uses in-app hist
   assert.ok(navigation.includes('cabinet: APP_BASE_PATH + "prototype/checklist/account.html"'));
 });
 
+test("assigned center inspections save nested frames and suppress only intentional navigation warnings", async () => {
+  const plan = await readFile(new URL("../prototype/center-plan.js", import.meta.url), "utf8");
+  assert.match(plan, /event\.preventDefault\(\)/);
+  assert.match(plan, /await frame\.saveState\(true\)/);
+  assert.match(plan, /await frame\.__tmhOfflineSaveChain/);
+  assert.match(plan, /frame\.__TMH_SAVED_NAVIGATION_READY=true/);
+  assert.match(plan, /top\.location\.assign/);
+});
+
 test("checklist runtime uses one active engine and shows the shared build status", () => {
   assert.match(runtime, /mountChecklistConnectionStatus\(window,document\)/);
   assert.match(runtime, /mountAppBuildStatus\(window,document\)/);
