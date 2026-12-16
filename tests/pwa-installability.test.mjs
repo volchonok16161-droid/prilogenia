@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 const manifest = JSON.parse(await readFile(new URL("../manifest.json", import.meta.url), "utf8"));
 const checklistHtml = await readFile(new URL("../prototype/checklist/index.html", import.meta.url), "utf8");
 const sw = await readFile(new URL("../sw.js", import.meta.url), "utf8");
-const runtime = await readFile(new URL("../prototype/checklist-runtime-v191.js", import.meta.url), "utf8");
+const runtime = await readFile(new URL("../prototype/checklist-runtime.js", import.meta.url), "utf8");
+const activeRuntime = await readFile(new URL("../prototype/checklist-runtime-v191.js", import.meta.url), "utf8");
 const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 test("PWA manifest has explicit install identity, checklist scope and checklist launch URL", () => {
@@ -39,7 +40,7 @@ test("checklist entry and final standalone document retain PWA metadata", () => 
   assert.ok(checklistHtml.includes('<link rel="manifest" href="manifest.json">'));
   assert.ok(checklistHtml.includes('navigator.serviceWorker.register("sw.js",{scope:"./"})'));
   assert.match(sw, /checklist-cache-v\d+/);
-  assert.ok(runtime.includes('<link rel="manifest" href="manifest.json">'));
+  assert.ok(activeRuntime.includes('<link rel="manifest" href="manifest.json">'));
 });
 
 test("service worker maps the clean checklist URL to its own offline entry point", () => {
