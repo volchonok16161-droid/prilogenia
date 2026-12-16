@@ -47,7 +47,7 @@ test("details opened from cabinet carry a deterministic return context", () => {
 });
 test("active cloud cabinet uses current state statistics and refreshed offline shell", () => {
   assert.match(account, /stateStats:payload->state->stats/);
-  assert.match(account, /const currentStats = row\.stateStats \|\| row\.stateGeneral\?\.stats \|\| row\.stats \|\| row\.general\?\.stats/);
+  assert.match(account, /const currentStats = row\.stats \\|\\| row\.stateStats \|\| row\.stateGeneral\?\.stats \|\| row\.stats \|\| row\.general\?\.stats/);
   assert.match(account, /Версия записи/);
   assert.match(sw, /checklist-cache-v303-cloud-cabinet-stats/);
   assert.match(sw, /\.\/account\.html/);
