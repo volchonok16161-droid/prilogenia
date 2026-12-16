@@ -181,7 +181,7 @@ test("Excel export button downloads a valid XLSX workbook in Chromium", { timeou
     await page.goto(origin + "/prototype/checklist/?mode=complex", { waitUntil: "domcontentloaded", timeout: 45000 });
     await page.waitForSelector("#btnExport", { state: "attached", timeout: 45000 });
     await page.evaluate(() => {
-      window.eval("currentUser='admin'; STATE.general.type='2ЭС5К'; STATE.general.number='1'; STATE.general.mileage='1'; isValidMileage=function(){return true;}; window.__TMH_SAVE_CLOUD_BACKUP_CONTEXT=null; window.__TMH_GET_CLOUD_BACKUP_CONTEXT=null;");
+      window.eval("currentUser='admin'; STATE.general.type='2ЭС5К'; STATE.general.number='1'; STATE.general.mileage='1'; isValidMileage=function(){return true;}; __psEnsureCloudReady=async function(){return true;}; window.__TMH_SAVE_CLOUD_BACKUP_CONTEXT=null; window.__TMH_GET_CLOUD_BACKUP_CONTEXT=null;");
       const login = document.getElementById("loginModal");
       if (login) login.style.display = "none";
       const modeModal = document.getElementById("modeSelectModal");
