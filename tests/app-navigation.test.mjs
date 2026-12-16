@@ -60,7 +60,7 @@ test("app build status reports network and service-worker state without claiming
 });
 
 test("offline shell is deduplicated and contains the one active runtime and build-status module", () => {
-  assert.match(sw, /checklist-cache-v307-custom-checklist-base-path/);
+  assert.match(sw, /checklist-cache-v308-account-dedup/);
   const appShell = sw.slice(sw.indexOf("const APP_SHELL"), sw.indexOf("const EXCEL_LIB"));
   const paths = [...appShell.matchAll(/'([^']+)'/g)].map(match => match[1]);
   assert.equal(paths.length, new Set(paths).size, "APP_SHELL must not contain duplicate paths");
