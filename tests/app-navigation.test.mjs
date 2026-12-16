@@ -19,14 +19,19 @@ test("shared app navigation only accepts same-origin routes and uses in-app hist
   assert.ok(navigation.includes('cabinet: APP_BASE_PATH + "prototype/checklist/account.html"'));
 });
 
-test("developer center modules save the current nested cabinet before replacing its iframe", async () => {
+test("developer center modules save before navigating without triggering the cabinet button", async () => {
   const runtime = await readFile(new URL("../prototype/developer-tools-runtime.js", import.meta.url), "utf8");
   assert.match(runtime, /async function openDeveloperWorkspace/);
-  assert.match(runtime, /await w\.saveState\(true\)/);
-  assert.match(runtime, /await w\.__tmhOfflineSaveChain/);
-  assert.match(runtime, /frames\.forEach\(function\(w\)\{w\.__TMH_SAVED_NAVIGATION_READY=true/);
-  assert.match(runtime, /openDeveloperWorkspace\(\x27\/prototype\/center-plan-admin\.html\x27/);
-  assert.match(runtime, /openDeveloperWorkspace\(\x27\/account\.html\?embedded=1#developerMonitor\x27/);
+  assert.match(runtime, /await saveState\(true\)/);
+  assert.match(runtime, /await __PS\.chain/);
+  assert.match(runtime, /await __tmhOfflineSaveChain/);
+  assert.match(runtime, /__tmhOfflinePendingWrites>0/);
+  assert.match(runtime, /window\.__TMH_SAVED_NAVIGATION_READY=true/);
+  assert.doesNotMatch(runtime, /var btn=document\.getElementById\('tmhAccountTopBtn'\);if\(btn\)btn\.click\(\)/);
+  assert.doesNotMatch(runtime, /var fr=document\.getElementById\('tmhCabinetFrame'\)/);
+  assert.match(runtime, /openDeveloperWorkspace\('\/prototype\/center-plan-admin\.html'/);
+  assert.match(runtime, /openDeveloperWorkspace\('\/prototype\/checklist\/account\.html#developerMonitor'/);
+  assert.match(runtime, /centerPlanLink\.addEventListener\('click'/);
 });
 
 test("assigned center inspections save nested frames and suppress only intentional navigation warnings", async () => {
