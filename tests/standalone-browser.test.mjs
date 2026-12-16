@@ -671,8 +671,8 @@ for (const [mode, expected] of [
 test("published checklist fixes invalidate the offline app shell", async () => {
   const sw=await readFile(resolve(ROOT,"sw.js"),"utf8");
   const html=await readFile(resolve(ROOT,"prototype/checklist/index.html"),"utf8");
-  assert.match(sw,/checklist-cache-v311-single-canonical-entry/);
-  assert.match(html,/checklist-runtime-v191\.js\?v=boot271/);
+  assert.match(sw,/checklist-cache-v312-unified-project-routes/);
+  assert.match(html,/checklist-runtime-v191\.js\?v=boot272/);
 });
 
 test("cabinet action stays in the same browser tab and never opens a popup", async () => {
