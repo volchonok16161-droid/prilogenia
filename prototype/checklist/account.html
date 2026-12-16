@@ -1097,7 +1097,7 @@ async function loadCabinet() {
   const visibleRows = cabinetRows.filter((row) => activeChecklistFilter === "all" ||
     (activeChecklistFilter === "completed" ? isChecklistComplete(row.stats) : !isChecklistComplete(row.stats)));
   document.querySelectorAll(".stat-filter").forEach((card) => card.setAttribute("aria-pressed", String(card.dataset.filter === activeChecklistFilter)));
-  if (!rows.length) {
+  if (!cabinetRows.length) {
     const empty = document.createElement("div");
     empty.className = "empty";
     empty.textContent = "Облачных копий пока нет. Откройте чек-лист и нажмите «Сохранить в облако».";
