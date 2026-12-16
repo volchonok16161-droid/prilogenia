@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const html = await readFile(new URL("../account.html", import.meta.url), "utf8");
+const html = await readFile(new URL("../prototype/checklist/account.html", import.meta.url), "utf8");
 const deleteHelper = await readFile(new URL("../prototype/supabase-cloud-delete.js", import.meta.url), "utf8");
 
 test("account cabinet uses the shared Supabase Auth module", () => {
