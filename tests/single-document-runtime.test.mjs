@@ -31,7 +31,7 @@ test("the unified checklist has a top-level document entry and no nested browsin
 test("all five built-in modes share one top-level runtime and one mode switcher", () => {
   for (const mode of ["complex", "housings", "tt", "bi", "hydro"]) assert.ok(runtime.includes(mode), "runtime registers " + mode);
   assert.doesNotMatch(runtime, /tmhUnifiedModeSelect/);
-  assert.match(runtime, /<base href=\"\/\">/);
+  assert.ok(runtime.includes('<base href="../../">'));
   assert.match(runtime, /account\.html/);
   assert.match(runtime, /checklist_mode_v2/);
 });
@@ -248,7 +248,7 @@ test("root entry, account, employee login and installed PWA open the unified che
   assert.match(rootHtml, /location\.pathname==="\/"\|\|location\.pathname\.endsWith\("\/index\.html"\)/);
   assert.match(rootHtml, /location\.replace\("\.\/prototype\/checklist\/"\+location\.search\+location\.hash\)/);
   assert.equal(manifest.start_url, "./prototype/checklist/?source=pwa");
-  assert.match(account, /data-app-navigate="\/prototype\/checklist\//);
+  assert.ok(account.includes('data-app-navigate="prototype/checklist/'));
   assert.match(employeeLogin, /href="\.\/prototype\/checklist\//);
   assert.match(employeeLogin, /location\.replace\("\.\/prototype\/checklist\/"\)/);
 });
