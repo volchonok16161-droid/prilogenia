@@ -28,6 +28,7 @@ jobs:
             tests/checklist-risk-assistant.test.mjs \
             tests/checklist-risk-navigation.test.mjs \
             tests/photo-excel-export-integrity.test.mjs \
+            tests/checklist-runtime-base-url.test.mjs \
             tests/phase1-export-completion-acceptance.test.mjs \
             tests/pilot-15-centers-notices-paused.test.mjs \
             tests/checklist-status.test.mjs \
