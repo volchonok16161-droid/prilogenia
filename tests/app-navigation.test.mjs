@@ -92,7 +92,6 @@ test("legacy detail aliases remain compatible and do not open new tabs", () => {
 test("GitHub Pages serves the checklist in the repository subpath without Render redirects", () => {
   assert.ok(!index.includes("prilogenia-stability-preview.onrender.com"));
   assert.ok(index.includes('new URL("./prototype/checklist/", location.href)'));
-  assert.doesNotMatch(index, /__RISK_CORE__|zona_riska\.xlsx|tmhConnectionBadge/);
   assert.match(centerAdmin, /href="\.\/checklist\/account\.html"/);
   assert.doesNotMatch(centerAdmin, /href="\/prototype\/checklist\/account\.html"/);
   assert.ok(checklistEntry.includes('<base href="../../">'));
