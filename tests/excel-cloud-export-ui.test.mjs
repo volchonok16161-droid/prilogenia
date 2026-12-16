@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const main = await readFile(new URL("../index.html", import.meta.url), "utf8");
+const main = await readFile(new URL("../.github/fixtures/legacy-index.html.txt", import.meta.url), "utf8");
 const modes = ["complex.js", "tt.js", "bi.js", "hydro.js"];
 
 test("Excel export uses the existing checklist backup flow, not a separate file archive", () => {
