@@ -78,7 +78,7 @@ function handleCrossTabAuthState(event, session) {
   // session. Resume the encrypted queue on the corresponding auth event too;
   // the coordinator still performs its own fresh server-side identity check.
   if (activeOfflineUserId && nextUserId === activeOfflineUserId &&
-      ["SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event) &&
+      ["INITIAL_SESSION", "SIGNED_IN", "TOKEN_REFRESHED", "USER_UPDATED"].includes(event) &&
       offlineSyncCoordinator) {
     void offlineSyncCoordinator.syncNow().catch((error) => {
       console.warn("Offline checklist sync will retry after auth recovery", error);
