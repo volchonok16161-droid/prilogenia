@@ -180,6 +180,9 @@ test("Excel export button downloads a valid XLSX workbook in Chromium", { timeou
   try {
     await page.goto(origin + "/prototype/checklist/?mode=complex", { waitUntil: "domcontentloaded", timeout: 45000 });
     await page.waitForSelector("#btnExport", { state: "attached", timeout: 45000 });
+    await page.waitForFunction(() => document.readyState === "complete" &&
+      typeof document.getElementById("btnExport")?.onclick === "function" &&
+      typeof window.ExcelJS?.Workbook === "function", { timeout: 45000 });
     await page.evaluate(() => {
       window.eval("currentUser='admin'; STATE.general.type='2ЭС5К'; STATE.general.number='1'; STATE.general.mileage='1'; isValidMileage=function(){return true;}; __psEnsureCloudReady=async function(){return true;}; window.__TMH_SAVE_CLOUD_BACKUP_CONTEXT=null; window.__TMH_GET_CLOUD_BACKUP_CONTEXT=null;");
       const login = document.getElementById("loginModal");
@@ -188,6 +191,7 @@ test("Excel export button downloads a valid XLSX workbook in Chromium", { timeou
       if (modeModal) modeModal.style.display = "none";
       const button = document.getElementById("btnExport");
       if (button) button.disabled = false;
+      window.__TMH_DEVELOPER_PREVIEW__ = true;
     });
     const downloadPromise = page.waitForEvent("download", { timeout: 45000 });
     await page.evaluate(() => document.getElementById("btnExport").click());
