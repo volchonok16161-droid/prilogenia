@@ -9,7 +9,8 @@ const [sw, risk, center, login, entry, navigation, centerAdmin] = await Promise.
   read("prototype/center-plan.js"),
   read("prototype/employee-login.html"),
   read("prototype/checklist/index.html"),
-  read("prototype/app-navigation.js")
+  read("prototype/app-navigation.js"),
+  read("prototype/center-plan-admin.html")
 ]);
 
 test("service worker derives routes and published data paths from its deployment base", () => {
@@ -40,7 +41,12 @@ test("legacy employee login route redirects relatively and preserves query and h
   assert.match(login, /target\.hash=location\.hash/);
 });
 
-test("developer center-plan page returns to the canonical cabinet without a domain-root path", () => {\n  assert.match(centerAdmin, /href="\\.\\/checklist\\/account\\.html"/);\n  assert.doesNotMatch(centerAdmin, /href="\\/prototype\\/checklist\\/account\\.html"/);\n});\n\ntest("canonical routes resolve correctly on both GitHub Pages and Render", () => {
+test("developer center-plan page returns to the canonical cabinet without a domain-root path", () => {\n  assert.match(centerAdmin, /href="\\.\\/checklist\\/account\\.html"/);\n  assert.doesNotMatch(centerAdmin, /href="\\/prototype\\/checklist\\/account\\.html"/);\n});\n\ntest("developer center-plan page returns to the canonical cabinet without a domain-root path", () => {
+  assert.match(centerAdmin, /href="\.\/checklist\/account\.html"/);
+  assert.doesNotMatch(centerAdmin, /href="\/prototype\/checklist\/account\.html"/);
+});
+
+test("canonical routes resolve correctly on both GitHub Pages and Render", () => {
   const pagesBase = new URL("./", "https://volchonok16161-droid.github.io/prilogenia/sw.js");
   const renderBase = new URL("./", "https://prilogenia.onrender.com/sw.js");
   assert.equal(new URL("./prototype/checklist/", pagesBase).pathname, "/prilogenia/prototype/checklist/");
