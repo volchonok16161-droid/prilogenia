@@ -2667,7 +2667,7 @@ var __tmhOfflineSaveChain = Promise.resolve(true);
 var __tmhOfflinePendingWrites = 0;
 var __tmhOfflineSaveError = null;
 window.addEventListener('beforeunload', function(event) {
-  if (__tmhOfflinePendingWrites > 0) {
+  if (__tmhOfflinePendingWrites > 0 && window.__TMH_SAVED_NAVIGATION_READY !== true) {
     event.preventDefault();
     event.returnValue = '';
     return '';
