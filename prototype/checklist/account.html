@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<base href="/">
+<base href="../../">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0a5eb0">
@@ -144,7 +144,7 @@ html.tmh-account-embedded main{padding-top:0}
 <div class="app">
 <header class="top tmh-app-shell-header">
  <div class="brand"><div class="logo">ЧК</div><div>Рабочая система<br><span class="muted">Личный кабинет</span></div></div>
- <div class="actions"><button class="btn secondary" type="button" data-app-navigate="/prototype/checklist/">К чек-листам</button><button class="btn secondary" id="refreshBtn" type="button">Обновить</button><button class="btn secondary" id="logoutBtn" type="button">Выйти</button></div>
+ <div class="actions"><button class="btn secondary" type="button" data-app-navigate="prototype/checklist/">К чек-листам</button><button class="btn secondary" id="refreshBtn" type="button">Обновить</button><button class="btn secondary" id="logoutBtn" type="button">Выйти</button></div>
 </header>
 <main>
  <section class="welcome"><div class="welcome-top"><h1 id="greeting">Личный кабинет</h1><span id="connectionState" class="connection-pill">Проверка</span></div><div class="muted" id="subtitle">Загрузка данных аккаунта…</div></section>
@@ -1471,7 +1471,7 @@ $("refreshBtn").addEventListener("click", async () => {
 // The checklist remains mounted behind this view. Closing must not navigate away
 // or reset unsaved answers; the parent owns the workspace.
 if (new URLSearchParams(location.search).get("embedded") === "1") {
-  const backToChecklist=document.querySelector('[data-app-navigate="/prototype/checklist/"]');
+  const backToChecklist=document.querySelector('[data-app-navigate="prototype/checklist/"]');
   if (backToChecklist) backToChecklist.addEventListener("click",event=>{
     event.preventDefault();
     event.stopPropagation();
