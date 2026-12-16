@@ -83,6 +83,14 @@ for (const mode of ["complex", "housings", "tt", "bi", "hydro"]) {
       const state = await page.evaluate(async (ids) => ({
         selectedMode: document.querySelector("#modeSelectModal [data-tmh-mode][aria-current=\"page\"]")?.getAttribute("data-tmh-mode") || null,
         baseURI: document.baseURI,
+        excelJsProbe: await (async () => {
+          if (!window.ExcelJS || typeof window.ExcelJS.Workbook !== "function") return { available: false };
+          const workbook = new window.ExcelJS.Workbook();
+          workbook.addWorksheet("Проверка").addRow(["ExcelJS загружен"]);
+          const buffer = await workbook.xlsx.writeBuffer();
+          const bytes = new Uint8Array(buffer);
+          return { available: true, bytes: bytes.length, zipSignature: String.fromCharCode(bytes[0], bytes[1]) };
+        })().catch((error) => ({ available: false, error: error.message })),
         examplePhotoChecks: await (async () => {
           const response = await fetch("/examples.json");
           if (!response.ok) return [{ path: "/examples.json", status: response.status }];
@@ -118,6 +126,9 @@ for (const mode of ["complex", "housings", "tt", "bi", "hydro"]) {
       }), PATCH_IDS);
       assert.equal(state.selectedMode, mode);
       assert.equal(state.baseURI, origin + "/");
+      assert.equal(state.excelJsProbe.available, true, JSON.stringify(state.excelJsProbe));
+      assert.ok(state.excelJsProbe.bytes > 100, JSON.stringify(state.excelJsProbe));
+      assert.equal(state.excelJsProbe.zipSignature, "PK", JSON.stringify(state.excelJsProbe));
       assert.ok(state.examplePhotoChecks.length > 0);
       assert.ok(state.examplePhotoChecks.every((item) => item.status === 200), JSON.stringify(state.examplePhotoChecks));
       assert.equal(state.iframes, 0);
@@ -156,6 +167,59 @@ for (const mode of ["complex", "housings", "tt", "bi", "hydro"]) {
     }
   });
 }
+
+test("Excel export button downloads a valid XLSX workbook in Chromium", { timeout: 90000 }, async () => {
+  const context = await browser.newContext({ acceptDownloads: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error" && !message.text().includes("Failed to load resource") && !message.text().includes("401 (Unauthorized)") && !message.text().includes("Excel export cloud backup failed")) errors.push(message.text()); });
+  await page.route("https://esm.sh/**", (route) => route.abort());
+  await page.route("https://fecigiwjtbtabnsfsdym.supabase.co/**", (route) =>
+    route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ message: "No user", code: "invalid_token" }) })
+  );
+  try {
+    await page.goto(origin + "/prototype/checklist/?mode=complex", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.waitForSelector("#btnExport", { state: "attached", timeout: 45000 });
+    await page.waitForFunction(() => document.readyState === "complete" &&
+      typeof document.getElementById("btnExport")?.onclick === "function" &&
+      typeof window.ExcelJS?.Workbook === "function", { timeout: 45000 });
+    await page.evaluate(() => {
+      window.eval("currentUser='admin'; STATE.general.type='2ЭС5К'; STATE.general.number='1'; STATE.general.mileage='1'; isValidMileage=function(){return true;}; computeStats=function(){return {percent:100,totalInstances:1,totalFields:10,systemActValid:true,technicalPercent:100,okInstances:1,badInstances:0};}; __psEnsureCloudReady=async function(){return true;}; window.__TMH_INSPECT_ACT_FOR_EXCEL__=async function(){return {status:'none',uploadedAt:'',checklistId:''};}; window.__TMH_SAVE_CLOUD_BACKUP_CONTEXT=null; window.__TMH_GET_CLOUD_BACKUP_CONTEXT=null;");
+      const login = document.getElementById("loginModal");
+      if (login) login.style.display = "none";
+      const modeModal = document.getElementById("modeSelectModal");
+      if (modeModal) modeModal.style.display = "none";
+      const button = document.getElementById("btnExport");
+      if (button) button.disabled = false;
+      window.__TMH_DEVELOPER_PREVIEW__ = true;
+    });
+    const downloadPromise = page.waitForEvent("download", { timeout: 10000 }).catch(() => null);
+    await page.evaluate(() => document.getElementById("btnExport").click());
+    const download = await downloadPromise;
+    if (!download) {
+      const diagnostics = await page.evaluate(() => ({
+        toast: document.getElementById("toast")?.textContent || "",
+        user: typeof currentUser === "undefined" ? "undefined" : currentUser,
+        type: typeof STATE === "undefined" ? "no-state" : STATE.general?.type,
+        excelGlobal: typeof ExcelJS,
+        excelWindow: typeof window.ExcelJS,
+        exportHandler: typeof document.getElementById("btnExport")?.onclick,
+        cloudReady: typeof __psEnsureCloudReady
+      }));
+      throw new Error("Excel export did not trigger a download: " + JSON.stringify({ diagnostics, errors }));
+    }
+    assert.match(download.suggestedFilename(), /\.xlsx$/i);
+    const filePath = await download.path();
+    assert.ok(filePath, "Chromium must produce a downloadable file");
+    const bytes = await readFile(filePath);
+    assert.ok(bytes.length > 1000, "XLSX must contain workbook data");
+    assert.equal(bytes.subarray(0, 2).toString("ascii"), "PK", "XLSX must be a ZIP-based OOXML workbook");
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
 
 test("service worker reopens the standalone checklist after network loss", { timeout: 120000 }, async () => {
   const context = await browser.newContext();
@@ -606,8 +670,8 @@ for (const [mode, expected] of [
 test("published checklist fixes invalidate the offline app shell", async () => {
   const sw=await readFile(resolve(ROOT,"sw.js"),"utf8");
   const html=await readFile(resolve(ROOT,"prototype/checklist/index.html"),"utf8");
-  assert.match(sw,/checklist-cache-v305-github-pages-subpath/);
-  assert.match(html,/checklist-runtime-v191\.js\?v=boot269/);
+  assert.match(sw,/checklist-cache-v306-exceljs-base-url/);
+  assert.match(html,/checklist-runtime-v191\.js\?v=boot270/);
 });
 
 test("cabinet action stays in the same browser tab and never opens a popup", async () => {
