@@ -4,11 +4,11 @@ import { readFile } from "node:fs/promises";
 import { describeBuildStatus, APP_BUILD_VERSION } from "../prototype/app-build-status.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [navigation, runtime, legacyAccount, account, details, sw, index, legacyDetails, publicLegacyDetails] = await Promise.all([
+const [navigation, runtime, legacyAccount, account, details, sw, index, legacyDetails, publicLegacyDetails, legacyEmployeeLogin] = await Promise.all([
   read("prototype/app-navigation.js"), read("prototype/checklist-runtime-v191.js"),
   read("account.html"), read("prototype/checklist/account.html"),
   read("prototype/checklist-details.html"), read("sw.js"), read("index.html"),
-  read("checklist-details.html"), read("public/checklist-details.html")
+  read("checklist-details.html"), read("public/checklist-details.html"), read("prototype/employee-login.html")
 ]);
 
 test("shared app navigation only accepts same-origin routes and uses in-app history", () => {
@@ -46,6 +46,10 @@ test("all legacy cabinet entry points resolve to one canonical cabinet", () => {
   assert.match(legacyAccount, /location\.replace\("\/prototype\/checklist\/account\.html"\+location\.search\+location\.hash\)/);
   assert.match(index, /href="\.\/prototype\/checklist\/account\.html"/);
   assert.match(navigation, /cabinet: "\/prototype\/checklist\/account\.html"/);
+});
+
+test("legacy employee login URL redirects to the canonical login while preserving query and hash", () => {
+  assert.match(legacyEmployeeLogin, /location\.replace\("\/employee-login\.html"\+location\.search\+location\.hash\)/);
 });
 
 test("app build status reports network and service-worker state without claiming sync success", () => {
