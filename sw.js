@@ -303,7 +303,7 @@ function offlineModuleDependencies(source, path) {
     for (const match of source.matchAll(/<script\b[^>]*\bsrc=["']([^"']+\.m?js(?:\?[^"']*)?)["']/gi)) refs.push(match[1]);
   }
   return [...new Set(refs.map((ref) => {
-    const target = new URL(!page && ref.startsWith('./prototype/') ? ref.slice(2) : ref, documentBase);
+    const target = new URL(!page && ref.startsWith('./prototype/') ? ref.slice(2) : ref, !page && ref.startsWith('./prototype/') ? APP_BASE_URL : documentBase);
     return target.origin === self.location.origin ? target.pathname : null;
   }).filter(Boolean))];
 }
@@ -387,8 +387,8 @@ async function ensureReferenceImages(cache, index) {
   return paths.length;
 }
 async function validatePublished(cache, path, response) {
-  if (path === '/examples.json') return ensureReferenceImages(cache, await response.clone().json());
-  if (path === '/oborudovanie.json') {
+  if (path === appPath('./examples.json')) return ensureReferenceImages(cache, await response.clone().json());
+  if (path === appPath('./oborudovanie.json')) {
     const data = await response.clone().json();
     if (!Array.isArray(data) && (!data || !Array.isArray(data.equipment))) throw new Error('Invalid equipment catalog');
   } else if (path.endsWith('.json')) {
@@ -448,7 +448,7 @@ self.addEventListener('install', (event) => {
     // Preserve the most recent validated workbook when installing a new shell.
     // The bundled Render copy can lag a developer publication.
     if(self.location.hostname==='prilogenia-progress-preview.onrender.com'){
-      const path='/zona_riska.xlsx';
+      const path=appPath('./zona_riska.xlsx');
       try{
         const previous=await caches.match(path);
         if(previous?.headers.get('x-tmh-published-source')==='github-test'){await validatePublished(cache,path,previous);await cache.put(path,previous);}
@@ -589,7 +589,7 @@ self.addEventListener('fetch', (event) => {
         if (response.ok) await cache.put(cacheRequest, response.clone());
         return response;
       } catch {
-        return new Response(req.mode === 'navigate' ? '<!doctype html><meta charset="utf-8"><h1>Страница не загружена на устройство</h1><p>Откройте её при наличии интернета.</p><a href="/">В приложение</a>' : 'Offline resource unavailable', {status:503,headers:{'Content-Type':req.mode === 'navigate'?'text/html; charset=utf-8':'text/plain'}});
+        return new Response(req.mode === 'navigate' ? `<!doctype html><meta charset="utf-8"><h1>Страница не загружена на устройство</h1><p>Откройте её при наличии интернета.</p><a href="${APP_BASE_PATH}">В приложение</a>` : 'Offline resource unavailable', {status:503,headers:{'Content-Type':req.mode === 'navigate'?'text/html; charset=utf-8':'text/plain'}});
       }
     })());
     return;
@@ -665,7 +665,7 @@ self.addEventListener('fetch', (event) => {
           if (req.mode === 'navigate') {
             // Keep the unified checklist route on its own cached entry point.
             // Falling back to the legacy root page would silently reopen the old iframe app.
-            if (url.pathname === '/prototype/checklist/' || url.pathname === '/prototype/checklist') {
+            if (url.pathname === appPath('./prototype/checklist/') || url.pathname === appPath('./prototype/checklist')) {
               return (await caches.match('./prototype/checklist/index.html')) ||
                 caches.match('./index.html');
             }
