@@ -32,9 +32,13 @@ test('deployed Render preview serves current app assets and boots in Chromium', 
   assert.equal(ready, true, JSON.stringify(responses.map(({ path, status, body }) => ({ path, status, bytes: body.byteLength }))));
 
   const auth = await (await fetch(new URL('/prototype/supabase-auth.js', base), { cache: 'no-store' })).text();
+  const store = await (await fetch(new URL('/prototype/offline-checklist-store.js', base), { cache: 'no-store' })).text();
   const sw = await (await fetch(new URL('/sw.js', base), { cache: 'no-store' })).text();
   assert.match(auth, /dbName:\s*["']tmh-offline-vault-reset-20261211["']/);
+  assert.match(auth, /window\.TMHAuth = api/);
   assert.doesNotMatch(auth, /deleteDatabase\s*\(/);
+  assert.doesNotMatch(auth, /inspectLegacyOfflineVault|migrateLegacyOfflineVault|migrateLegacyChecklist|migrateCustomSnapshot|readCustomChecklistSnapshot|createOfflineVaultMigration/);
+  assert.doesNotMatch(store, /migrateLegacySnapshot/);
   assert.match(sw, /checklist-cache-v302-new-app-offline-smoke/);
   assert.ok(sw.includes('prilogenia-stability-preview.onrender.com'));
 
