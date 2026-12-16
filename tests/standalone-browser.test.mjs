@@ -209,7 +209,7 @@ test("Excel export button downloads a valid XLSX workbook in Chromium", { timeou
       }));
       throw new Error("Excel export did not trigger a download: " + JSON.stringify({ diagnostics, errors }));
     }
-    assert.match(download.suggestedFilename(), /\\.xlsx$/i);
+    assert.match(download.suggestedFilename(), /\.xlsx$/i);
     const filePath = await download.path();
     assert.ok(filePath, "Chromium must produce a downloadable file");
     const bytes = await readFile(filePath);
