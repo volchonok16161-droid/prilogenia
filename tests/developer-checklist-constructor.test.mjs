@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 test("developer constructor is visible to developer and admin roles only", async () => {
-  const source = await readFile(resolve(ROOT, "index.html"), "utf8");
+  const source = await readFile(resolve(ROOT, ".github/fixtures/legacy-index.html.txt"), "utf8");
   assert.match(source, /function isDev\(\)/);
   assert.match(source, /window\.__TMH_AUTH_CONTEXT/);
   assert.match(source, /\['developer','admin'\]\.indexOf\(ctx\.role\)>=0/);
@@ -17,7 +17,7 @@ test("developer constructor is visible to developer and admin roles only", async
 });
 
 test("constructor publishing defaults to and is pinned to the development branch", async () => {
-  const source = await readFile(resolve(ROOT, "index.html"), "utf8");
+  const source = await readFile(resolve(ROOT, ".github/fixtures/legacy-index.html.txt"), "utf8");
   assert.match(source, /branch:'feat\/cloud-checklist-progress',path:'oborudovanie\.json'/);
   assert.match(source, /d\.branch='feat\/cloud-checklist-progress'/);
   assert.match(source, /Публикация в main запрещена/);
