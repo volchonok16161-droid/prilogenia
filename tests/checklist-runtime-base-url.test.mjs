@@ -8,7 +8,8 @@ test("runtime restores the repository-root base before parsing embedded template
   const documentRewrite = runtime.indexOf("document.open();");
   assert.ok(baseSetup >= 0, "runtime must derive the project base from its own module URL");
   assert.ok(documentRewrite > baseSetup, "base URL must be restored before document.write parses the template");
-  assert.match(runtime, /source\.replace\(\/<head\(\[\^\]\*\)>\/i, '<head\$1><base href='/);
+  assert.ok(runtime.includes("const escapedBaseUrl = checklistBaseUrl.replace"));
+  assert.ok(runtime.includes("source = source.replace(/<head([^>]*)>/i"));
 
   const moduleUrl = "https://volchonok16161-droid.github.io/prilogenia/prototype/checklist-runtime-v191.js";
   const projectBase = new URL("../", moduleUrl);
