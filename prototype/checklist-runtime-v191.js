@@ -496,8 +496,8 @@ function injectUnifiedChrome(source, mode) {
   const headCloseIndex = source.lastIndexOf("</head>", bodyStart >= 0 ? bodyStart : source.length);
   if (headCloseIndex >= 0) {
     let head = source.slice(0, headCloseIndex);
-    if (/<base\b/i.test(head)) head = head.replace(/<base\b[^>]*>/i, '<base href="/">');
-    else head += '<base href="/">';
+    if (/<base\b/i.test(head)) head = head.replace(/<base\b[^>]*>/i, '<base href="../../">');
+    else head += '<base href="../../">';
     source = head + style + source.slice(headCloseIndex);
   }
   source = source.replace(/<button class="mode-picker-btn" id="modePickerBtn"[\s\S]*?<\/button>\s*/i, "");
@@ -509,7 +509,7 @@ function injectUnifiedChrome(source, mode) {
   // Build the cabinet on demand. Some Android browsers omit the injected
   // iframe from parsed template HTML; a native DOM-built workspace is robust.
   source = source.replace(/(<button class="logout-btn"[^>]*>)/i,
-    '<button class="tmh-account-link" type="button" id="tmhAccountTopBtn" data-app-navigate="/prototype/checklist/account.html?from=checklist">Личный кабинет</button>$1');
+    '<button class="tmh-account-link" type="button" id="tmhAccountTopBtn" data-app-navigate="prototype/checklist/account.html?from=checklist">Личный кабинет</button>$1');
   const userInfoPattern = /(<div class="user-info"[^>]*>)/i;
   const topbarPattern = /<\/div>\s*(<div class="stat-bar")/i;
   if (userInfoPattern.test(source)) source = source.replace(userInfoPattern, chrome + "$1");
@@ -583,9 +583,9 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
     'function closeModeDialog(){if(!modal)return;modal.style.display="none";modal.setAttribute("aria-hidden","true");if(switchButton)switchButton.focus();}',
     'function openModeDialog(){if(!modal)return;modal.style.display="flex";modal.setAttribute("aria-hidden","false");var first=modal.querySelector("[data-tmh-mode]");if(first)first.focus();}',
     'if(switchButton)switchButton.addEventListener("click",openModeDialog);',
-    'var accountButton=document.getElementById("tmhAccountTopBtn");if(accountButton)accountButton.addEventListener("click",async function(event){event.preventDefault();try{var context=typeof window.__TMH_GET_CLOUD_BACKUP_CONTEXT==="function"?window.__TMH_GET_CLOUD_BACKUP_CONTEXT():null,activeState=context&&context.state;var hasData=!!(activeState&&activeState.general&&(activeState.general.type||activeState.general.number||Object.keys(activeState.values||{}).length||(activeState.selectedSections||[]).length||(activeState.selected||[]).length));if(hasData){if(typeof saveState!=="function")throw new Error("Функция сохранения чек-листа недоступна");if(saveState(true)===false)throw new Error("Не удалось сохранить текущий чек-лист. Переход отменён.");}if(typeof __PS!=="undefined"&&__PS.chain){var photoResult=await __PS.chain;if(photoResult===false)throw new Error("Не удалось завершить сохранение фотографий. Переход отменён.");}if(typeof _photoMigrationPromise!=="undefined"&&_photoMigrationPromise)await _photoMigrationPromise;if(typeof _photoWriteChain!=="undefined"&&_photoWriteChain)await _photoWriteChain;if(typeof __tmhOfflineSaveChain!=="undefined"&&__tmhOfflineSaveChain)await __tmhOfflineSaveChain;if(typeof __tmhOfflineSaveError!=="undefined"&&__tmhOfflineSaveError)throw new Error("Не удалось завершить локальное сохранение. Переход отменён.");window.location.assign("/prototype/checklist/account.html?from=checklist");}catch(error){console.error("Cabinet navigation save failed",error);if(typeof showToast==="function")showToast(error&&error.message||"Не удалось сохранить чек-лист перед переходом");}});',
+    'var accountButton=document.getElementById("tmhAccountTopBtn");if(accountButton)accountButton.addEventListener("click",async function(event){event.preventDefault();try{var context=typeof window.__TMH_GET_CLOUD_BACKUP_CONTEXT==="function"?window.__TMH_GET_CLOUD_BACKUP_CONTEXT():null,activeState=context&&context.state;var hasData=!!(activeState&&activeState.general&&(activeState.general.type||activeState.general.number||Object.keys(activeState.values||{}).length||(activeState.selectedSections||[]).length||(activeState.selected||[]).length));if(hasData){if(typeof saveState!=="function")throw new Error("Функция сохранения чек-листа недоступна");if(saveState(true)===false)throw new Error("Не удалось сохранить текущий чек-лист. Переход отменён.");}if(typeof __PS!=="undefined"&&__PS.chain){var photoResult=await __PS.chain;if(photoResult===false)throw new Error("Не удалось завершить сохранение фотографий. Переход отменён.");}if(typeof _photoMigrationPromise!=="undefined"&&_photoMigrationPromise)await _photoMigrationPromise;if(typeof _photoWriteChain!=="undefined"&&_photoWriteChain)await _photoWriteChain;if(typeof __tmhOfflineSaveChain!=="undefined"&&__tmhOfflineSaveChain)await __tmhOfflineSaveChain;if(typeof __tmhOfflineSaveError!=="undefined"&&__tmhOfflineSaveError)throw new Error("Не удалось завершить локальное сохранение. Переход отменён.");window.location.assign(new URL("prototype/checklist/account.html?from=checklist",document.baseURI).href);}catch(error){console.error("Cabinet navigation save failed",error);if(typeof showToast==="function")showToast(error&&error.message||"Не удалось сохранить чек-лист перед переходом");}});',
     'if(cancelButton)cancelButton.addEventListener("click",closeModeDialog);',
-    'var instructionButton=document.getElementById("modeModalInstruction");if(instructionButton)instructionButton.addEventListener("click",function(){window.location.assign("/instruction.html");});',
+    'var instructionButton=document.getElementById("modeModalInstruction");if(instructionButton)instructionButton.addEventListener("click",function(){window.location.assign(new URL("instruction.html",document.baseURI).href);});',
     'if(modal){modal.addEventListener("click",function(event){if(event.target===modal)closeModeDialog();});document.addEventListener("keydown",function(event){if(event.key==="Escape"&&modal.getAttribute("aria-hidden")==="false")closeModeDialog();});',
     'modal.querySelectorAll("[data-tmh-mode]").forEach(function(button){button.addEventListener("click",async function(){',
     'var nextMode=button.getAttribute("data-tmh-mode");if(!nextMode)return;if(nextMode===currentMode){closeModeDialog();return;}',
@@ -1044,7 +1044,7 @@ function __tmhStampMileageSnapshot(snapshot){
    if(!api){
      // The document has been rewritten: reload the shared authenticated
      // module before giving up, rather than silently dropping the heartbeat.
-     await import('/prototype/supabase-auth.js');
+     await import(new URL('prototype/supabase-auth.js',document.baseURI).href);
      api=window.TMHAuth||null;
    }
    if(!api)throw Error('Авторизация формы пока недоступна');
@@ -1098,7 +1098,7 @@ function __tmhStampMileageSnapshot(snapshot){
   // document.write replaces the bootstrap document; retain PWA metadata in the final document
   // so Chrome/Safari continue to associate the standalone checklist with its manifest.
   if (!/<link\b[^>]*rel=["']manifest["']/i.test(source)) {
-    source = source.replace(/<head([^>]*)>/i, '<head$1><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#0a5eb0"><link rel="apple-touch-icon" href="/icon-192.png">');
+    source = source.replace(/<head([^>]*)>/i, '<head$1><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0a5eb0"><link rel="apple-touch-icon" href="icon-192.png">');
   }
   // Preserve authenticated Supabase bridge across the old template's
   // document.open/write replacement. Progress reports must use the same

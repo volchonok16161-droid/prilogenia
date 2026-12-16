@@ -1,11 +1,13 @@
+const APP_BASE_PATH = new URL("../", import.meta.url).pathname;
+
 export const APP_ROUTES = Object.freeze({
-  checklist: "/prototype/checklist/",
-  cabinet: "/prototype/checklist/account.html",
-  details: "/prototype/checklist-details.html"
+  checklist: APP_BASE_PATH + "prototype/checklist/",
+  cabinet: APP_BASE_PATH + "prototype/checklist/account.html",
+  details: APP_BASE_PATH + "prototype/checklist-details.html"
 });
 
 function internalPath(target) {
-  const url = new URL(String(target || APP_ROUTES.checklist), location.origin);
+  const url = new URL(String(target || APP_ROUTES.checklist), new URL(APP_BASE_PATH, location.origin));
   if (url.origin !== location.origin) throw new TypeError("Переход за пределы приложения запрещён");
   return url.pathname + url.search + url.hash;
 }

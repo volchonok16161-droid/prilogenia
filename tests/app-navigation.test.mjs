@@ -4,11 +4,11 @@ import { readFile } from "node:fs/promises";
 import { describeBuildStatus, APP_BUILD_VERSION } from "../prototype/app-build-status.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [navigation, runtime, legacyAccount, account, details, sw, index, legacyDetails, publicLegacyDetails, legacyEmployeeLogin] = await Promise.all([
+const [navigation, runtime, legacyAccount, account, details, sw, index, legacyDetails, publicLegacyDetails, legacyEmployeeLogin, checklistEntry, manifest] = await Promise.all([
   read("prototype/app-navigation.js"), read("prototype/checklist-runtime-v191.js"),
   read("account.html"), read("prototype/checklist/account.html"),
   read("prototype/checklist-details.html"), read("sw.js"), read("index.html"),
-  read("checklist-details.html"), read("public/checklist-details.html"), read("prototype/employee-login.html")
+  read("checklist-details.html"), read("public/checklist-details.html"), read("prototype/employee-login.html"), read("prototype/checklist/index.html"), read("manifest.json")
 ]);
 
 test("shared app navigation only accepts same-origin routes and uses in-app history", () => {
@@ -16,14 +16,14 @@ test("shared app navigation only accepts same-origin routes and uses in-app hist
   assert.match(navigation, /url\.origin !== location\.origin/);
   assert.match(navigation, /location\.assign\(path\)/);
   assert.match(navigation, /history\.back\(\)/);
-  assert.match(navigation, /cabinet: "\/prototype\/checklist\/account\.html"/);
+  assert.ok(navigation.includes('cabinet: APP_BASE_PATH + "prototype/checklist/account.html"'));
 });
 
 test("checklist runtime uses one active engine and shows the shared build status", () => {
   assert.match(runtime, /mountChecklistConnectionStatus\(window,document\)/);
   assert.match(runtime, /mountAppBuildStatus\(window,document\)/);
   assert.match(runtime, /from "\.\/app-build-status\.js"/);
-  assert.match(runtime, /data-app-navigate="\/prototype\/checklist\/account\.html\?from=checklist"/);
+  assert.ok(runtime.includes('data-app-navigate="prototype/checklist/account.html?from=checklist"'));
   assert.doesNotMatch(runtime, /window\.open\s*\(/);
 });
 
@@ -43,9 +43,9 @@ test("canonical cabinet and checklist details share the same shell and navigatio
 });
 
 test("all legacy cabinet entry points resolve to one canonical cabinet", () => {
-  assert.match(legacyAccount, /location\.replace\("\/prototype\/checklist\/account\.html"\+location\.search\+location\.hash\)/);
+  assert.ok(legacyAccount.includes('location.replace("prototype/checklist/account.html"+location.search+location.hash)'));
   assert.match(index, /href="\.\/prototype\/checklist\/account\.html"/);
-  assert.match(navigation, /cabinet: "\/prototype\/checklist\/account\.html"/);
+  assert.ok(navigation.includes('cabinet: APP_BASE_PATH + "prototype/checklist/account.html"'));
 });
 
 test("legacy employee login URL redirects to the canonical login while preserving query and hash", () => {
@@ -60,7 +60,7 @@ test("app build status reports network and service-worker state without claiming
 });
 
 test("offline shell is deduplicated and contains the one active runtime and build-status module", () => {
-  assert.match(sw, /checklist-cache-v304-single-cabinet-build-status/);
+  assert.match(sw, /checklist-cache-v305-github-pages-subpath/);
   const appShell = sw.slice(sw.indexOf("const APP_SHELL"), sw.indexOf("const EXCEL_LIB"));
   const paths = [...appShell.matchAll(/'([^']+)'/g)].map(match => match[1]);
   assert.equal(paths.length, new Set(paths).size, "APP_SHELL must not contain duplicate paths");
@@ -81,7 +81,19 @@ test("details opened from cabinet carry a deterministic return context", () => {
 test("legacy detail aliases remain compatible and do not open new tabs", () => {
   assert.doesNotMatch(index, /window\.open\s*\(/i);
   assert.match(index, /target="_blank" rel="noopener noreferrer"/);
-  assert.match(legacyDetails, /location\.replace\("\/prototype\/checklist-details\.html"\+location\.search\+location\.hash\)/);
+  assert.ok(legacyDetails.includes('location.replace("prototype/checklist-details.html"+location.search+location.hash)'));
   assert.match(sw, /\.\/checklist-details\.html/);
   assert.equal(publicLegacyDetails, legacyDetails, "Render-published compatibility route must match the root alias");
+});
+
+
+test("GitHub Pages serves the checklist in the repository subpath without Render redirects", () => {
+  assert.ok(!index.includes("prilogenia-stability-preview.onrender.com"));
+  assert.ok(index.includes('location.replace("./prototype/checklist/"+location.search+location.hash)'));
+  assert.ok(checklistEntry.includes('<base href="../../">'));
+  assert.ok(checklistEntry.includes('new URL("sw.js",appBase).href,{scope:appBase.pathname}'));
+  const pwa = JSON.parse(manifest);
+  assert.equal(pwa.id, "./prototype/checklist/");
+  assert.equal(pwa.scope, "./");
+  assert.equal(pwa.start_url, "./prototype/checklist/?source=pwa");
 });

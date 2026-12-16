@@ -41,7 +41,7 @@ test("personal cabinet renders lifecycle indicators from owner-scoped cloud reco
   const html=await readFile(new URL("../prototype/checklist/account.html",import.meta.url),"utf8");
   assert.match(html,/workflow:payload->workflow/);
   assert.match(html,/checklist-details\.html\?id=/);
-  assert.match(html,/const detailHref="\.\/prototype\/checklist-details\.html\?id="/);
+  assert.ok(html.includes('const detailHref=APP_BASE_PATH+"prototype/checklist-details.html?id="'));
   assert.doesNotMatch(html,/info.append\(detailLink\)/);
   const page=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
   assert.match(page,/buildChecklistWorkflowView\(\{stats,workflow\}\)/);
@@ -70,7 +70,7 @@ test("locomotive details read progress and workflow from the saved checklist pay
 test("details render the checklist even when attachment metadata is unavailable",async()=>{
  const legacy=await readFile(new URL("../checklist-details.html",import.meta.url),"utf8");
  const html=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
- assert.match(legacy,/location\.replace\("\/prototype\/checklist-details\.html"/);
+ assert.ok(legacy.includes('location.replace("prototype/checklist-details.html"'));
  const renderAt=html.indexOf("render(current,null)");
  const attachmentsAt=html.indexOf("const acts=await listChecklistActs(api,ownerId)");
  assert.ok(renderAt>0&&attachmentsAt>renderAt,"checklist renders before optional act request");
@@ -85,7 +85,7 @@ test("preview uses the route actually published by Render",async()=>{
  const cabinet=await readFile(new URL("../prototype/checklist/account.html",import.meta.url),"utf8");
  const page=await readFile(new URL("../prototype/checklist-details.html",import.meta.url),"utf8");
  const worker=await readFile(new URL("../sw.js",import.meta.url),"utf8");
- assert.match(cabinet,/const detailHref="\.\/prototype\/checklist-details\.html\?id="/);
+  assert.ok(cabinet.includes('const detailHref=APP_BASE_PATH+"prototype/checklist-details.html?id="'));
  assert.match(page,/<base href="\.\.\/">/);
  assert.match(page,/buildChecklistWorkflowView\(\{stats,workflow\}\)/);
  assert.match(worker,/\.\/prototype\/checklist-details\.html/);
