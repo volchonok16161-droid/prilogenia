@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v311-single-canonical-entry';
+const CACHE_VERSION = 'checklist-cache-v312-project-base-routing';
 
 // Resolve every application route against the deployment root. GitHub Pages
 // serves this project below /prilogenia/, while Render serves it at /.
