@@ -30,7 +30,7 @@ test("the existing pending-write unload guard remains in every checklist runtime
 });
 
 test("intentional saved navigation bypasses only the pending-write unload prompt", () => {
-  assert.equal(occurrences(html, /__tmhOfflinePendingWrites > 0 && window\\.__TMH_SAVED_NAVIGATION_READY !== true/g), 4);
+  assert.equal(occurrences(html, /__tmhOfflinePendingWrites > 0 && window\.__TMH_SAVED_NAVIGATION_READY !== true/g), 4);
 });
 
 test("offline saves synchronously persist the account-scoped local snapshot before encrypted IndexedDB writes", () => {
