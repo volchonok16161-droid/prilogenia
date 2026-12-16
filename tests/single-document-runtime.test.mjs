@@ -245,8 +245,8 @@ test("the unified route is a required offline entry and offline navigation stays
 
 
 test("root entry, account, employee login and installed PWA open the unified checklist route", () => {
-  assert.match(rootHtml, /location\.pathname==="\/"\|\|location\.pathname\.endsWith\("\/index\.html"\)/);
-  assert.match(rootHtml, /location\.replace\("\.\/prototype\/checklist\/"\+location\.search\+location\.hash\)/);
+  assert.match(rootHtml, /new URL\("\.\/prototype\/checklist\/", location\.href\)/);
+  assert.match(rootHtml, /location\.replace\(destination\.href\)/);
   assert.equal(manifest.start_url, "./prototype/checklist/?source=pwa");
   assert.ok(account.includes('data-app-navigate="prototype/checklist/'));
   assert.match(employeeLogin, /href="\.\/prototype\/checklist\//);
