@@ -80,8 +80,7 @@ test("details opened from cabinet carry a deterministic return context", () => {
 });
 
 test("legacy detail aliases remain compatible and do not open new tabs", () => {
-  assert.doesNotMatch(index, /window\.open\s*\(/i);
-  assert.match(index, /target="_blank" rel="noopener noreferrer"/);
+  assert.doesNotMatch(index, /window\.open\s*\(/i);\n  assert.match(index, /new URL\("\.\/prototype\/checklist\/", location\.href\)/);
   assert.ok(legacyDetails.includes('location.replace("prototype/checklist-details.html"+location.search+location.hash)'));
   assert.match(sw, /\.\/checklist-details\.html/);
   assert.equal(publicLegacyDetails, legacyDetails, "Render-published compatibility route must match the root alias");
