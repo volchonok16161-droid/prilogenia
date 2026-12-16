@@ -88,10 +88,10 @@ test("legacy detail aliases remain compatible and do not open new tabs", () => {
 
 
 test("GitHub Pages serves the checklist in the repository subpath without Render redirects", () => {
-  assert.doesNotMatch(index, /prilogenia-stability-preview\\.onrender\\.com/);
-  assert.match(index, /location\\.replace\\("\\.\\/prototype\\/checklist\\/"/);
-  assert.match(checklistEntry, /<base href="\\.\\.\\/\\.\\.\\/">/);
-  assert.match(checklistEntry, /serviceWorker\\.register\\("sw\\.js",\\{scope:"\\.\\/"\\}\\)/);
+  assert.ok(!index.includes("prilogenia-stability-preview.onrender.com"));
+  assert.ok(index.includes('location.replace("./prototype/checklist/"+location.search+location.hash)'));
+  assert.ok(checklistEntry.includes('<base href="../../">'));
+  assert.ok(checklistEntry.includes('navigator.serviceWorker.register("sw.js",{scope:"./"})'));
   const pwa = JSON.parse(manifest);
   assert.equal(pwa.scope, "./");
   assert.equal(pwa.start_url, "./prototype/checklist/?source=pwa");
