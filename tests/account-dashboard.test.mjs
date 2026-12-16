@@ -11,6 +11,13 @@ test("account dashboard displays total, completed, and in-progress checklist cou
   assert.match(html, /summarizeChecklistStatuses\(rows\)/);
 });
 
+test("cloud payload.stats remains authoritative over legacy nested state statistics", () => {
+  const projection = html.match(/const currentStats = ([^;]+);/);
+  assert.ok(projection, "cloud statistics projection must exist");
+  assert.match(projection[1], /^row\.stats \|\| row\.stateStats/);
+  assert.match(html, /stats:payload->stats/);
+});
+
 test("account dashboard labels each cloud checklist using saved authoritative stats", () => {
   assert.match(html, /isChecklistComplete\(row\.stats\)/);
   assert.match(html, /✓ Выполнен/);
