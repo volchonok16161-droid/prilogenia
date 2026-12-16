@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const admin = await readFile(new URL("../supabase/functions/account-admin/index.ts", import.meta.url), "utf8");
-const cabinet = await readFile(new URL("../account.html", import.meta.url), "utf8");
+const cabinet = await readFile(new URL("../prototype/checklist/account.html", import.meta.url), "utf8");
 
 test("only developers can delete employee and assistant accounts", () => {
   assert.match(admin, /body\.action === "delete_employee"/);
