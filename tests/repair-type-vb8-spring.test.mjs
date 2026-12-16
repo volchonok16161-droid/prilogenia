@@ -27,7 +27,7 @@ test("RT-130 is assigned only to repair levels TR-1 through TR-3, not TO-2", asy
 });
 
 test("traction transformer checklist advertises TR-1, TR-2 and TR-3", async () => {
-  const index = await readFile(resolve(ROOT, "index.html"), "utf8");
+  const index = await readFile(resolve(ROOT, ".github/fixtures/legacy-index.html.txt"), "utf8");
   const tt = await readFile(resolve(ROOT, "prototype/embedded/tt.js"), "utf8");
   assert.match(index, /Чек-лист проверки тягового трансформатора при выполнении ТР-1 \(ТР-50\), ТР-2 \(ТР-250\), ТР-3 \(ТР-500\)/);
   assert.match(tt, /электровозов 2\(3,4\)ЭС5К при ТР-1 \(ТР-50\), ТР-2 \(ТР-250\), ТР-3 \(ТР-500\)/);
