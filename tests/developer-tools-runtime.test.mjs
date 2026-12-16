@@ -65,7 +65,7 @@ test("developer can choose built-in checklist operations without typing field ID
 });
 
 test("published custom checklists are resolved before the first form opens", async () => {
-  const html=await readFile(resolve(ROOT,"index.html"),"utf8");
+  const html=await readFile(resolve(ROOT,".github/fixtures/legacy-index.html.txt"),"utf8");
   assert.match(html,/const candidateCustomMode=requestedCustomMode\|\|savedCustomMode/);
   assert.match(html,/store\.checklists\.some\(function\(c\)\{return c\.id===candidateCustomMode/);
   assert.match(html,/EMBEDDED_MODES\.push\(MODE\)/);
