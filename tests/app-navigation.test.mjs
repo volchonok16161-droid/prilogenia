@@ -4,11 +4,11 @@ import { readFile } from "node:fs/promises";
 import { describeBuildStatus, APP_BUILD_VERSION } from "../prototype/app-build-status.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [navigation, runtime, legacyAccount, account, details, sw, index, legacyDetails, publicLegacyDetails, legacyEmployeeLogin, checklistEntry, manifest, appBuild] = await Promise.all([
+const [navigation, runtime, legacyAccount, account, details, sw, index, legacyDetails, publicLegacyDetails, legacyEmployeeLogin, checklistEntry, manifest, appBuild, centerAdmin] = await Promise.all([
   read("prototype/app-navigation.js"), read("prototype/checklist-runtime-v191.js"),
   read("account.html"), read("prototype/checklist/account.html"),
   read("prototype/checklist-details.html"), read("sw.js"), read("index.html"),
-  read("checklist-details.html"), read("public/checklist-details.html"), read("prototype/employee-login.html"), read("prototype/checklist/index.html"), read("manifest.json"), read("prototype/app-build-status.js")
+  read("checklist-details.html"), read("public/checklist-details.html"), read("prototype/employee-login.html"), read("prototype/checklist/index.html"), read("manifest.json"), read("prototype/app-build-status.js"), read("prototype/center-plan-admin.html")
 ]);
 
 test("shared app navigation only accepts same-origin routes and uses in-app history", () => {
@@ -49,19 +49,19 @@ test("all legacy cabinet entry points resolve to one canonical cabinet", () => {
 });
 
 test("legacy employee login URL redirects to the canonical login while preserving query and hash", () => {
-  assert.match(legacyEmployeeLogin, /location\.replace\("\/employee-login\.html"\+location\.search\+location\.hash\)/);
+  assert.match(legacyEmployeeLogin, /new URL\("\.\.\/\.\.\/employee-login\.html", location\.href\)/);\n  assert.match(legacyEmployeeLogin, /location\.replace\(destination\.href\)/);
 });
 
 test("app build status displays only online state and the exact loaded app version", () => {
-  assert.equal(APP_BUILD_VERSION, "v310");
-  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v310", network: "Онлайн" });
-  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v310", network: "Офлайн" });
+  assert.equal(APP_BUILD_VERSION, "v311");
+  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v311", network: "Онлайн" });
+  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v311", network: "Офлайн" });
   assert.match(appBuild, /badge\.textContent = state\.network \+ " · Версия " \+ state\.version/);
   assert.doesNotMatch(appBuild, /SW-кэш активен|SW не управляет страницей/);
 });
 
 test("offline shell is deduplicated and contains the one active runtime and build-status module", () => {
-  assert.match(sw, /checklist-cache-v311-single-canonical-entry/);
+  assert.match(sw, /checklist-cache-v312-unified-project-routes/);
   const appShell = sw.slice(sw.indexOf("const APP_SHELL"), sw.indexOf("const EXCEL_LIB"));
   const paths = [...appShell.matchAll(/'([^']+)'/g)].map(match => match[1]);
   assert.equal(paths.length, new Set(paths).size, "APP_SHELL must not contain duplicate paths");
@@ -90,7 +90,7 @@ test("legacy detail aliases remain compatible and do not open new tabs", () => {
 
 test("GitHub Pages serves the checklist in the repository subpath without Render redirects", () => {
   assert.ok(!index.includes("prilogenia-stability-preview.onrender.com"));
-  assert.ok(index.includes('location.replace("./prototype/checklist/"+location.search+location.hash)'));
+  assert.ok(index.includes('new URL("./prototype/checklist/", location.href)'));\n  assert.doesNotMatch(index, /__RISK_CORE__|zona_riska\.xlsx|tmhConnectionBadge/);\n  assert.match(centerAdmin, /href="\.\/checklist\/account\.html"/);\n  assert.doesNotMatch(centerAdmin, /href="\/prototype\/checklist\/account\.html"/);
   assert.ok(checklistEntry.includes('<base href="../../">'));
   assert.ok(checklistEntry.includes('new URL("sw.js",appBase).href,{scope:appBase.pathname}'));
   const pwa = JSON.parse(manifest);
