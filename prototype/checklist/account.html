@@ -1040,6 +1040,14 @@ async function loadCabinet() {
     rows.push(...page);
     if (page.length < pageSize) break;
   }
+  // The checklist editor stores its current statistics under payload.state.stats.
+  // Keep the cabinet projection aligned with the local view before calculating filters/statuses.
+  for (const row of rows) {
+    const currentStats = row.stateStats || row.stateGeneral?.stats || row.stats || row.general?.stats;
+    if (currentStats && typeof currentStats === "object" && !Array.isArray(currentStats)) {
+      row.stats = currentStats;
+    }
+  }
   const latestIdentity = await api.getCurrentIdentity();
   if (requestId !== cabinetLoadSequence) return;
   if (latestIdentity?.error) throw latestIdentity.error;
@@ -1148,7 +1156,7 @@ async function loadCabinet() {
       title.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();window.location.href=detailHref;}});
       const revision = document.createElement("span");
       revision.className = "revision";
-      revision.textContent = "Версия " + String(row.revision ?? "—");
+      revision.textContent = "Версия записи " + String(row.revision ?? "—");
       const actions = document.createElement("div");
       actions.style.display = "flex";
       actions.style.gap = "8px";
