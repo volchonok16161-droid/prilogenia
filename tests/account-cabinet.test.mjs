@@ -226,7 +226,7 @@ test("developer cabinet identifies transferred employee archive copies and prese
 test("cabinet hides restore safety snapshots from the ordinary cloud checklist list", () => {
   assert.match(html, /function isRestoreSafetyCopy\(row\)/);
   assert.match(html, /row\.title\.startsWith\("Автокопия перед восстановлением"\)/);
-  assert.match(html, /const cabinetRows = rows\.filter\(\(row\) => !isRestoreSafetyCopy\(row\)\)/);
+  assert.match(html, /const cabinetRows = groupCloudChecklistRows\(rows\.filter\(\(row\) => !isRestoreSafetyCopy\(row\)\)\)/);
   assert.match(html, /summarizeChecklistStatuses\(cabinetRows\)/);
 });
 
