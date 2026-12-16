@@ -185,7 +185,7 @@ test("Excel export button downloads a valid XLSX workbook in Chromium", { timeou
       typeof document.getElementById("btnExport")?.onclick === "function" &&
       typeof window.ExcelJS?.Workbook === "function", { timeout: 45000 });
     await page.evaluate(() => {
-      window.eval("currentUser='admin'; STATE.general.type='2ЭС5К'; STATE.general.number='1'; STATE.general.mileage='1'; isValidMileage=function(){return true;}; __psEnsureCloudReady=async function(){return true;}; window.__TMH_SAVE_CLOUD_BACKUP_CONTEXT=null; window.__TMH_GET_CLOUD_BACKUP_CONTEXT=null;");
+      window.eval("currentUser='admin'; STATE.general.type='2ЭС5К'; STATE.general.number='1'; STATE.general.mileage='1'; isValidMileage=function(){return true;}; computeStats=function(){return {percent:100,totalInstances:1,totalFields:10,systemActValid:true,technicalPercent:100,okInstances:1,badInstances:0};}; __psEnsureCloudReady=async function(){return true;}; window.__TMH_INSPECT_ACT_FOR_EXCEL__=async function(){return {status:'none',uploadedAt:'',checklistId:''};}; window.__TMH_SAVE_CLOUD_BACKUP_CONTEXT=null; window.__TMH_GET_CLOUD_BACKUP_CONTEXT=null;");
       const login = document.getElementById("loginModal");
       if (login) login.style.display = "none";
       const modeModal = document.getElementById("modeSelectModal");
