@@ -20,7 +20,7 @@ test('Excel workbook remains on its separate source branch and is refreshed by b
 });
 
 test('isolated stability preview uses the test GitHub workbook source', () => {
-  assert.match(sw, /checklist-cache-v304-single-cabinet-build-status/);
+  assert.match(sw, /checklist-cache-v305-github-pages-subpath/);
   assert.ok(sw.includes("testWorkbook=path==='/zona_riska.xlsx'"));
   assert.ok(sw.includes("'prilogenia-stability-preview.onrender.com'"));
 });
