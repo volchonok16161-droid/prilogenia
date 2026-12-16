@@ -93,6 +93,7 @@ test("GitHub Pages serves the checklist in the repository subpath without Render
   assert.ok(checklistEntry.includes('<base href="../../">'));
   assert.ok(checklistEntry.includes('navigator.serviceWorker.register("sw.js",{scope:"./"})'));
   const pwa = JSON.parse(manifest);
+  assert.equal(pwa.id, "./prototype/checklist/");
   assert.equal(pwa.scope, "./");
   assert.equal(pwa.start_url, "./prototype/checklist/?source=pwa");
 });
