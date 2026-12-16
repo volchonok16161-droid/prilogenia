@@ -81,7 +81,7 @@ test("unified header uses the native main-style mode modal without an inner chec
   assert.ok(runtime.includes("})();<" + String.fromCharCode(92) + "/script>"), "injected route script closes with a real script tag");
   assert.match(runtime, /<button class="logout-btn"[^>]*>/);
   assert.ok(runtime.includes('id="tmhAccountTopBtn"'));
-  assert.ok(runtime.includes('data-app-navigate="/prototype/checklist/account.html?from=checklist"'));
+  assert.ok(runtime.includes('data-app-navigate="prototype/checklist/account.html?from=checklist"'));
   assert.match(runtime, /accountButton.*location\.assign/);
   assert.ok(runtime.includes('if (userInfoPattern.test(source)) source = source.replace(userInfoPattern, chrome + "$1")'));
   assert.match(runtime, /#tmhUnifiedModeSwitch\{display:flex/);
@@ -247,7 +247,7 @@ test("the unified route is a required offline entry and offline navigation stays
 test("root entry, account, employee login and installed PWA open the unified checklist route", () => {
   assert.match(rootHtml, /location\.pathname==="\/"\|\|location\.pathname\.endsWith\("\/index\.html"\)/);
   assert.match(rootHtml, /location\.replace\("\.\/prototype\/checklist\/"\+location\.search\+location\.hash\)/);
-  assert.equal(manifest.start_url, "/prototype/checklist/?source=pwa");
+  assert.equal(manifest.start_url, "./prototype/checklist/?source=pwa");
   assert.match(account, /data-app-navigate="\/prototype\/checklist\//);
   assert.match(employeeLogin, /href="\.\/prototype\/checklist\//);
   assert.match(employeeLogin, /location\.replace\("\.\/prototype\/checklist\/"\)/);
