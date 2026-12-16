@@ -1099,7 +1099,7 @@ function __tmhStampMileageSnapshot(snapshot){
   // element from prototype/checklist/index.html. Reinstall a repository-root
   // base before parsing any relative scripts, styles, images or module imports.
   // Resolve it from this module URL so GitHub Pages project paths remain intact.
-  const checklistBaseUrl = new URL("../", import.meta.url).href;
+  const checklistBaseUrl = new URL("../../", window.location.href).href;
   if (!/<base\b/i.test(source)) {
     const escapedBaseUrl = checklistBaseUrl.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
     source = source.replace(/<head([^>]*)>/i, '<head$1><base href="' + escapedBaseUrl + '">');
@@ -1135,7 +1135,7 @@ function __tmhStampMileageSnapshot(snapshot){
     #generalGrid>*{min-width:0}#generalGrid input,#generalGrid select{max-width:100%;box-sizing:border-box}
     @media(max-width:640px){#generalGrid input,#generalGrid select,#generalGrid textarea{font-size:16px;min-width:0}.rz-advisor-top{padding:10px}.rz-advisor-fields{gap:6px}.rz-advisor-result{padding:9px;gap:6px;min-width:0;grid-template-columns:minmax(0,1fr)}.rz-advisor-result>.btn{min-height:42px;width:100%;box-sizing:border-box;white-space:normal}.rz-advisor-result-main strong{overflow-wrap:anywhere}#tmhConnectionBadge{max-width:130px}.tmh-footer-main>.btn,.tmh-footer-main>#btnFindUnfilled{min-height:46px;font-size:11px;line-height:1.2}.tmh-footer-more-grid>.btn{min-height:44px}}
     @media(max-width:350px){.rz-advisor-fields{grid-template-columns:minmax(0,1fr)}}
-  `;document.head.append(responsiveStyle);
+  `;const runtimeHead=document.head||document.createElement("head");if(!runtimeHead.parentNode)document.documentElement.insertBefore(runtimeHead,document.documentElement.firstChild);runtimeHead.append(responsiveStyle);
   const connectionStyle=document.createElement("style");
   connectionStyle.id="tmhStandaloneConnectionStyle";
   connectionStyle.textContent=CONNECTION_STYLES;
