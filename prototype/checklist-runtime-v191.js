@@ -1139,7 +1139,7 @@ function __tmhStampMileageSnapshot(snapshot){
   const connectionStyle=document.createElement("style");
   connectionStyle.id="tmhStandaloneConnectionStyle";
   connectionStyle.textContent=CONNECTION_STYLES;
-  document.head.append(connectionStyle);
+  runtimeHead.append(connectionStyle);
   mountChecklistConnectionStatus(window,document);
   mountAppBuildStatus(window,document);
   // document.open/write may reset the document realm and its globals; restore
