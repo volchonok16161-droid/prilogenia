@@ -2,7 +2,7 @@
 // This file is loaded by the parent page and same-origin srcdoc checklists.
 // Only the publishable key belongs here; never add a service_role/secret key.
 import { createOfflineVault } from "./offline-vault.js";
-remove migration importimport { createFleetMileage } from "./checklist-fleet-mileage.js";
+import { createFleetMileage } from "./checklist-fleet-mileage.js";
 import { createOfflineChecklistStore } from "./offline-checklist-store.js";
 import { createOfflineSyncRunner } from "./offline-sync-runner.js";
 import { mapOfflineChecklistOperation, createOfflineChecklistOperationMapper } from "./offline-cloud-mapper.js";
@@ -20,10 +20,9 @@ const OFFLINE_OWNER_KEY = "tmh-offline-verified-owner-reset-20261211";
 
 // The parent page owns one shared offline vault factory; embedded checklist
 // runtimes access it through parent.TMHAuth without opening separate databases.
-// Preserve legacy local snapshots and the previous encrypted vault. Migration must
-// be explicit and verified before any legacy storage can be retired.
-const offlineVault = createOfflineVault({database:{dbName:"tmh-offline-vault-reset-20261211"}}); // Keep the currently active vault namespace; legacy vault remains preserved for explicit migration.
-remove legacy vault handleconst fleetMileage=createFleetMileage({
+// Keep prior local snapshots and vaults untouched; this standalone app never imports them.
+const offlineVault = createOfflineVault({database:{dbName:"tmh-offline-vault-reset-20261211"}}); // Active namespace for the standalone checklist.
+const fleetMileage=createFleetMileage({
  storage:globalThis.localStorage,getClient:()=>getSupabaseClient(),
  onChange(uid){try{window.dispatchEvent(new CustomEvent("tmh-mileage-updated",{detail:{userId:uid}}));}catch{}}
 });
@@ -954,7 +953,7 @@ const api = Object.freeze({
   getCabinetIdentity,
   getChecklistIdentity,
   activateDeviceVault,
-remove legacy vault API exports  getCachedOfflineIdentity,
+ getCachedOfflineIdentity,
   saveOfflineChecklist,
   saveOfflineChecklistForActiveInstance,
   beginNewOfflineChecklistInstance,
@@ -967,7 +966,7 @@ remove legacy vault API exports  getCachedOfflineIdentity,
   removeLocalChecklistInstance,
   cleanupLocalChecklistInstances,
   listLocalChecklistCleanupLog,
-remove legacy snapshot API export  enableOfflineCloudSync,
+ enableOfflineCloudSync,
   isOfflineVaultUnlocked() { return Boolean(activeOfflineVault && activeOfflineUserId); },
   loadOfflineChecklist,
   hasOfflineChecklist,
