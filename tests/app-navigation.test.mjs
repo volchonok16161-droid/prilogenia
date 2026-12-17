@@ -4,11 +4,11 @@ import { readFile } from "node:fs/promises";
 import { describeBuildStatus, APP_BUILD_VERSION } from "../prototype/app-build-status.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
-const [navigation, runtime, legacyAccount, account, details, sw, index, legacyRoot, cabinetPreview, legacyDetails, publicLegacyDetails, legacyEmployeeLogin, checklistEntry, manifest, appBuild, centerAdmin, developerTools] = await Promise.all([
+const [navigation, runtime, legacyAccount, account, details, sw, index, legacyRoot, cabinetPreview, legacyDetails, publicLegacyDetails, legacyEmployeeLogin, checklistEntry, manifest, appBuild, centerAdmin, developerTools, core, examples] = await Promise.all([
   read("prototype/app-navigation.js"), read("prototype/checklist-runtime-v191.js"),
   read("account.html"), read("prototype/checklist/account.html"),
   read("prototype/checklist-details.html"), read("sw.js"), read("index.html"), read(".github/fixtures/legacy-index.html.txt"), read("prototype/account-cabinet-preview.html"),
-  read("checklist-details.html"), read("public/checklist-details.html"), read("prototype/employee-login.html"), read("prototype/checklist/index.html"), read("manifest.json"), read("prototype/app-build-status.js"), read("prototype/center-plan-admin.html"), read("prototype/developer-tools-runtime.js")
+  read("checklist-details.html"), read("public/checklist-details.html"), read("prototype/employee-login.html"), read("prototype/checklist/index.html"), read("manifest.json"), read("prototype/app-build-status.js"), read("prototype/center-plan-admin.html"), read("prototype/developer-tools-runtime.js"), read("prototype/checklist-risk-core.js"), read("examples.json")
 ]);
 
 test("shared app navigation only accepts same-origin routes and uses in-app history", () => {
@@ -55,15 +55,28 @@ test("legacy employee login URL redirects to the canonical login while preservin
 });
 
 test("app build status displays only online state and the exact loaded app version", () => {
-  assert.equal(APP_BUILD_VERSION, "v313");
-  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v313", network: "Онлайн" });
-  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v313", network: "Офлайн" });
+  assert.equal(APP_BUILD_VERSION, "v314");
+  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v314", network: "Сеть доступна" });
+  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v314", network: "Офлайн" });
   assert.match(appBuild, /badge\.textContent = state\.network \+ " · Версия " \+ state\.version/);
   assert.doesNotMatch(appBuild, /SW-кэш активен|SW не управляет страницей/);
 });
 
+test("published data and service-worker routing preserve the GitHub Pages project base", () => {
+  assert.match(sw, /const APP_BASE_URL = new URL\('\.\/', self\.location\.href\)/);
+  assert.match(sw, /PUBLISHED_FILES = \['oborudovanie\.json', 'examples\.json', 'zona_riska\.xlsx'/);
+  assert.match(sw, /new URL\(item\[side\], APP_BASE_URL\)/);
+  assert.match(sw, /appPath\('prototype\/checklist\/'\)/);
+  assert.doesNotMatch(sw, /self\.location\.origin \+ '\/'/);
+  assert.ok(core.includes("var FILE='./zona_riska.xlsx';"));
+  const exampleIndex = JSON.parse(examples);
+  for (const item of Object.values(exampleIndex.items)) {
+    for (const side of ['ok', 'nok']) if (item[side]) assert.ok(item[side].startsWith('./examples/'));
+  }
+});
+
 test("offline shell is deduplicated and contains the one active runtime and build-status module", () => {
-  assert.match(sw, /checklist-cache-v313-github-pages-module-navigation/);
+  assert.match(sw, /checklist-cache-v314-project-base-path-fix/);
   const appShell = sw.slice(sw.indexOf("const APP_SHELL"), sw.indexOf("const EXCEL_LIB"));
   const paths = [...appShell.matchAll(/'([^']+)'/g)].map(match => match[1]);
   assert.equal(paths.length, new Set(paths).size, "APP_SHELL must not contain duplicate paths");
