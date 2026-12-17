@@ -113,7 +113,7 @@ test("main checklist content and reference photos are imported without replacing
   assert.equal(contactor.fields.find(field => field.key === "f2").type, "text", "keep development edits instead of main code/data overwrite");
   for (const key of ["cx|c_mwdj7akm|f10", "cx|c_mwejasz2|f1"]) {
     const photo = photos.items[key]?.ok;
-    assert.ok(photo?.startsWith("/examples/"), key + " must have a usable absolute photo URL");
-    await access(resolve(ROOT, photo.slice(1)));
+    assert.ok(photo?.startsWith("./examples/"), key + " must have a usable absolute photo URL");
+    await access(resolve(ROOT, photo.slice(2)));
   }
 });
