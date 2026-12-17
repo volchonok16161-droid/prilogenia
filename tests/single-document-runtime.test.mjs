@@ -239,7 +239,7 @@ test("all runtime templates are standalone documents without iframe elements", (
 test("the unified route is a required offline entry and offline navigation stays on that route", () => {
   assert.ok(sw.includes("'./prototype/checklist/index.html'"));
   assert.match(sw, /const REQUIRED_APP_SHELL\s*=\s*\[[\s\S]*?\];/);
-  assert.ok(sw.includes("url.pathname === '/prototype/checklist/'"));
+  assert.ok(sw.includes("url.pathname === appPath('prototype/checklist/')"));
   assert.ok(sw.includes("caches.match('./prototype/checklist/index.html')"));
 });
 
@@ -287,7 +287,8 @@ test("standalone runtime restores the legacy feature patches and includes them i
 test("all reference example photos exist in the offline app shell", () => {
   const paths = [...new Set(Object.values(examples.items).flatMap((item) => Object.values(item)))];
   for (const path of paths) {
-    assert.ok(sw.includes("'./" + (path.startsWith("/") ? path.slice(1) : path) + "'"), "offline shell caches " + path);
+    const asset = path.startsWith("./") ? path.slice(2) : path.startsWith("/") ? path.slice(1) : path;
+    assert.ok(sw.includes("'./" + asset + "'"), "offline shell caches " + path);
   }
 });
 
