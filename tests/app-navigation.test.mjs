@@ -25,7 +25,9 @@ test("checklist runtime uses one active engine and shows the shared build status
   assert.match(runtime, /from "\.\/app-build-status\.js"/);
   assert.ok(runtime.includes('data-app-navigate="prototype/checklist/account.html?from=checklist"'));
   assert.doesNotMatch(runtime, /window\.open\s*\(/);
-  assert.match(runtime, /const riskReady = typeof risk\.readyReferences === "function"/);\n  assert.match(runtime, /const customReady = typeof risk\.loadCustom === "function"/);\n  assert.match(runtime, /await customReady;/);
+  assert.match(runtime, /const riskReady = typeof risk\.readyReferences === "function"/);
+  assert.match(runtime, /const customReady = typeof risk\.loadCustom === "function"/);
+  assert.match(runtime, /await customReady;/);
   assert.match(runtime, /Promise\.all\(\[templatePromise, riskReady\]\)/);
 });
 
