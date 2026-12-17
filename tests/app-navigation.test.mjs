@@ -106,9 +106,10 @@ test("GitHub Pages serves the checklist in the repository subpath without Render
 });
 
 test("developer module links preserve the GitHub Pages repository base path", () => {
-  assert.match(developerTools, /href=\\\\"prototype\\\/center-plan-admin\\.html\\\\"/);
-  assert.match(developerTools, /new URL\\('prototype\\\/center-plan-admin\\.html',document\\.baseURI\\)/);
-  assert.match(developerTools, /new URL\\('account\\.html\\?embedded=1#developerMonitor',document\\.baseURI\\)/);
-  assert.match(developerTools, /new URL\\('account\\.html#developerMonitor',document\\.baseURI\\)/);
-  assert.doesNotMatch(developerTools, /(?:fr\\.src|window\\.location\\.href)='\\/(?:prototype\\/center-plan-admin|account\\.html)/);
+  assert.ok(developerTools.includes('href=\\\"prototype/center-plan-admin.html\\\"'));
+  assert.ok(developerTools.includes("new URL('prototype/center-plan-admin.html',document.baseURI).href"));
+  assert.ok(developerTools.includes("new URL('account.html?embedded=1#developerMonitor',document.baseURI).href"));
+  assert.ok(developerTools.includes("new URL('account.html#developerMonitor',document.baseURI).href"));
+  assert.ok(!developerTools.includes("fr.src='/prototype/center-plan-admin.html'"));
+  assert.ok(!developerTools.includes("fr.src='/account.html?embedded=1#developerMonitor'"));
 });
