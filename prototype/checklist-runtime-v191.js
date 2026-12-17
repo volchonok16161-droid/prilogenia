@@ -579,19 +579,18 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
   const routeScript = [
     '<script>(function(){',
     'var currentMode=' + JSON.stringify(mode) + ';',
-    'var requireModeChoice=window.__TMH_REQUIRE_MODE_CHOICE__===true;',
     'var switchButton=document.getElementById("modePickerBtn"),modal=document.getElementById("modeSelectModal"),cancelButton=document.getElementById("modeModalCancel");',
-    'function closeModeDialog(){if(!modal||requireModeChoice)return;modal.style.display="none";modal.setAttribute("aria-hidden","true");if(switchButton)switchButton.focus();}',
-    'function openModeDialog(){if(!modal)return;var cancel=document.getElementById("modeModalCancel");if(cancel)cancel.style.display=requireModeChoice?"none":"inline-block";if(requireModeChoice){var t=document.getElementById("modeModalTitle"),p=document.getElementById("modeModalSubtitle");if(t)t.textContent="📋 Выберите чек-лист";if(p)p.textContent="После выбора можно продолжить сохранённую проверку или начать новую.";}modal.style.display="flex";modal.setAttribute("aria-hidden","false");var first=modal.querySelector("[data-tmh-mode]");if(first)first.focus();}',
+    'function closeModeDialog(){if(!modal)return;modal.style.display="none";modal.setAttribute("aria-hidden","true");if(switchButton)switchButton.focus();}',
+    'function openModeDialog(){if(!modal)return;modal.style.display="flex";modal.setAttribute("aria-hidden","false");var first=modal.querySelector("[data-tmh-mode]");if(first)first.focus();}',
     'if(switchButton)switchButton.addEventListener("click",openModeDialog);',
     'var accountButton=document.getElementById("tmhAccountTopBtn");if(accountButton)accountButton.addEventListener("click",async function(event){event.preventDefault();try{var context=typeof window.__TMH_GET_CLOUD_BACKUP_CONTEXT==="function"?window.__TMH_GET_CLOUD_BACKUP_CONTEXT():null,activeState=context&&context.state;var hasData=!!(activeState&&activeState.general&&(activeState.general.type||activeState.general.number||Object.keys(activeState.values||{}).length||(activeState.selectedSections||[]).length||(activeState.selected||[]).length));if(hasData){if(typeof saveState!=="function")throw new Error("Функция сохранения чек-листа недоступна");if(saveState(true)===false)throw new Error("Не удалось сохранить текущий чек-лист. Переход отменён.");}if(typeof __PS!=="undefined"&&__PS.chain){var photoResult=await __PS.chain;if(photoResult===false)throw new Error("Не удалось завершить сохранение фотографий. Переход отменён.");}if(typeof _photoMigrationPromise!=="undefined"&&_photoMigrationPromise)await _photoMigrationPromise;if(typeof _photoWriteChain!=="undefined"&&_photoWriteChain)await _photoWriteChain;if(typeof __tmhOfflineSaveChain!=="undefined"&&__tmhOfflineSaveChain)await __tmhOfflineSaveChain;if(typeof __tmhOfflineSaveError!=="undefined"&&__tmhOfflineSaveError)throw new Error("Не удалось завершить локальное сохранение. Переход отменён.");window.location.assign(new URL("prototype/checklist/account.html?from=checklist",document.baseURI).href);}catch(error){console.error("Cabinet navigation save failed",error);if(typeof showToast==="function")showToast(error&&error.message||"Не удалось сохранить чек-лист перед переходом");}});',
     'if(cancelButton)cancelButton.addEventListener("click",closeModeDialog);',
     'var instructionButton=document.getElementById("modeModalInstruction");if(instructionButton)instructionButton.addEventListener("click",function(){window.location.assign(new URL("instruction.html",document.baseURI).href);});',
     'if(modal){modal.addEventListener("click",function(event){if(event.target===modal)closeModeDialog();});document.addEventListener("keydown",function(event){if(event.key==="Escape"&&modal.getAttribute("aria-hidden")==="false")closeModeDialog();});',
     'modal.querySelectorAll("[data-tmh-mode]").forEach(function(button){button.addEventListener("click",async function(){',
-    'var nextMode=button.getAttribute("data-tmh-mode");if(!nextMode)return;if(nextMode===currentMode){var wasRequired=requireModeChoice;if(wasRequired){requireModeChoice=false;window.__TMH_REQUIRE_MODE_CHOICE__=false;}closeModeDialog();if(wasRequired&&typeof original==="function")await original.apply(window,[]);return;}',
+    'var nextMode=button.getAttribute("data-tmh-mode");if(!nextMode)return;if(nextMode===currentMode){closeModeDialog();return;}',
     'var label=button.querySelector(".tmh-mode-copy b"),nextName=label?label.textContent:nextMode;',
-    'if(!requireModeChoice&&!window.confirm("Переключить чек-лист на «"+nextName+"»? Текущие данные и фотографии будут сохранены на этом устройстве."))return;',
+    'if(!window.confirm("Переключить чек-лист на «"+nextName+"»? Текущие данные и фотографии будут сохранены на этом устройстве."))return;',
     'modal.querySelectorAll("[data-tmh-mode]").forEach(function(item){item.disabled=true;});button.classList.add("saving");',
     'try{',
     'var context=typeof window.__TMH_GET_CLOUD_BACKUP_CONTEXT==="function"?window.__TMH_GET_CLOUD_BACKUP_CONTEXT():null,activeState=context&&context.state;',
@@ -605,7 +604,7 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
     'var query=params.toString(),target=location.pathname+(query?"?"+query:"")+location.hash;location.replace(target);',
     '}catch(error){console.error("Checklist mode switch failed",error);button.classList.remove("saving");modal.querySelectorAll("[data-tmh-mode]").forEach(function(item){item.disabled=false;});if(typeof showToast==="function")showToast(error&&error.message||"Не удалось переключить чек-лист");}',
     '});});}',
-    'var original=window.showContinueDialogOrStart;if(typeof original==="function"&&!window.__TMH_ROUTE_START_WRAPPED){window.__TMH_ROUTE_START_WRAPPED=true;window.showContinueDialogOrStart=async function(){if(requireModeChoice){openModeDialog();return true;}',
+    'var original=window.showContinueDialogOrStart;if(typeof original==="function"&&!window.__TMH_ROUTE_START_WRAPPED){window.__TMH_ROUTE_START_WRAPPED=true;window.showContinueDialogOrStart=async function(){',
     'var params=new URLSearchParams(location.search),localId=params.get("openLocalChecklist");',
     'if(localId&&!window.__TMH_ROUTE_LOCAL_ACTIVATED){var api=window.TMHAuthReady?await window.TMHAuthReady:window.TMHAuth;if(!api||typeof api.activateOfflineChecklistInstance!=="function")throw new Error("Офлайн-запись недоступна");await api.activateOfflineChecklistInstance(LS_KEY,localId);window.__TMH_ROUTE_LOCAL_ACTIVATED=true;if(params.get("assignmentOpen")==="1"){await startApp(false);return true;}}',
     'if(params.get("openChecklist")&&!window.__TMH_ROUTE_CLOUD_RESTORE_TRIGGERED){window.__TMH_ROUTE_CLOUD_RESTORE_TRIGGERED=true;try{if(typeof startApp!=="function")throw new Error("Не удалось загрузить состояние чек-листа");await startApp(false);',
@@ -626,40 +625,31 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
 async function main() {
   const risk = window.__RISK_CORE__;
   if (!risk || typeof risk.ready !== "function") throw new Error("Не удалось загрузить справочник режимов");
-  // Load the selected template and Excel reference in parallel. Custom
-  // checklist definitions refresh in the background so a slow catalog
-  // refresh does not hold up the employee's first screen.
-  const riskReady = typeof risk.readyReferences === "function"
-    ? risk.readyReferences(1500)
-    : risk.ready(1500);
-  const customReady = typeof risk.loadCustom === "function"
-    ? risk.loadCustom().catch(function(){ return []; })
-    : Promise.resolve([]);
+  // Custom checklist definitions must be ready before route validation.
+  // The legacy 2.5s timeout may otherwise silently redirect k_* modes to complex.
+  await risk.ready(2500);
   const params = new URLSearchParams(window.location.search);
   const requestedMode = params.get("mode");
-  // When opened as a normal app entry, require a checklist choice after auth.
-  // Explicit deep links (cloud/local restore) keep their direct-open behavior.
-  window.__TMH_REQUIRE_MODE_CHOICE__ = !requestedMode && !params.has("openChecklist") && !params.has("openLocalChecklist");
-  let storedMode = null;
-  try { storedMode = localStorage.getItem("checklist_mode_v2"); } catch (_) {}
-  let mode = params.get("mode") || storedMode || "complex";
-  // All custom modes use the complex renderer; built-in modes keep their own template.
-  const templatePromise = mode === "tt" ? import("./embedded/tt.js")
-    : mode === "bi" ? import("./embedded/bi.js")
-    : mode === "hydro" ? import("./embedded/hydro.js")
-    : import("./embedded/complex.js");
-  const [templateModule] = await Promise.all([templatePromise, riskReady]);
   if (requestedMode && /^k_[a-z0-9_-]+$/i.test(requestedMode) &&
       !availableModes().some(function(item){ return item.id === requestedMode; })) {
-    await customReady;
+    if (typeof risk.loadCustom === "function") {
+      await risk.loadCustom();
+    }
     if (!availableModes().some(function(item){ return item.id === requestedMode; })) {
       throw new Error("Пользовательский чек-лист " + requestedMode +
         " не найден в справочнике оборудования. Проверьте публикацию oborudovanie.json и обновите страницу.");
     }
   }
+  let storedMode = null;
+  try { storedMode = localStorage.getItem("checklist_mode_v2"); } catch (_) {}
+  let mode = params.get("mode") || storedMode || "complex";
   const known = availableModes().map(function(item){ return item.id; });
   if (known.indexOf(mode) < 0) mode = "complex";
-  let source = templateModule.default;
+  let source;
+  if (mode === "tt") source = (await import("./embedded/tt.js")).default;
+  else if (mode === "bi") source = (await import("./embedded/bi.js")).default;
+  else if (mode === "hydro") source = (await import("./embedded/hydro.js")).default;
+  else source = (await import("./embedded/complex.js")).default;
   if (mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) {
     window.__EMBEDDED_MODE__ = mode;
     source = source.replace(/if\(window\.parent&&window\.parent!==window&&window\.parent\.__EMBEDDED_MODE__\)\{\s*m=window\.parent\.__EMBEDDED_MODE__;\s*\}/,

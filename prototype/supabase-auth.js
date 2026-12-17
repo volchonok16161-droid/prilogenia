@@ -846,10 +846,7 @@ async function getChecklistIdentity() {
   if (globalThis.navigator?.onLine === false) return getCabinetIdentity();
   const active = await getOfflineIdentity();
   const identity=active?.user&&active?.profile?active:await getCabinetIdentity();
-  // Identity resolution is on the checklist's critical startup path. Mileage
-  // synchronization is ancillary and must never delay opening or restoring
-  // the user's scoped checklist data. The shared runtime refreshes mileage
-  // independently after boot, on reconnect and while the page is visible.
+  await refreshFleetMileage(identity);
   return identity;
 }
 

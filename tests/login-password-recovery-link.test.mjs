@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const html = await readFile(new URL("../.github/fixtures/legacy-index.html.txt", import.meta.url), "utf8");
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
 test("login modal exposes password recovery link to the dedicated recovery page", () => {
   const modalStart = html.indexOf('id="loginModal"');

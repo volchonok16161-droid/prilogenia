@@ -5,25 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Вход сотрудников</title>
-<script>
-(function(){
-  var destination = new URL("../../employee-login.html", location.href);
-  destination.search = location.search;
-  destination.hash = location.hash;
-  location.replace(destination.href);
-})();
-</script>
-<meta http-equiv="refresh" content="0;url=../../employee-login.html">
+<script>location.replace("/employee-login.html"+location.search+location.hash);</script>
+<meta http-equiv="refresh" content="0;url=/employee-login.html">
 </head>
-<body>
-<p>Открываем единую страницу входа… <a id="loginLink" href="../../employee-login.html">Продолжить</a></p>
-<script>
-(function(){
-  var destination = new URL("../../employee-login.html", location.href);
-  destination.search = location.search;
-  destination.hash = location.hash;
-  document.getElementById("loginLink").href = destination.href;
-})();
-</script>
-</body>
-</html>
+<body><p>Открываем единую страницу входа… <a id="loginLink" href="/employee-login.html">Продолжить</a></p>
+<script>document.getElementById("loginLink").href="/employee-login.html"+location.search+location.hash;</script>
+</body></html>

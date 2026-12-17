@@ -1,6 +1,6 @@
 (function(){
   'use strict';
-  var FILE='./zona_riska.xlsx';
+  var FILE='/zona_riska.xlsx';
   var SHEET_BY_MODE={complex:'Комплексный',housings:'КМБ',tt:'ТТ',bi:'БИ',hydro:'Гидродемпферы'};
   var TITLE_BY_MODE={complex:'Комплексный чек-лист',housings:'КМБ',tt:'ТТ (тяговый трансформатор)',bi:'БИ (МСУД-015)',hydro:'Гидродемпферы'};
   var INSTR_SHEET='Инструкция',PLACES_SHEET='Места осмотра',NODES_SHEET='Узлы',MILEAGE_SHEET='Пробег';
@@ -781,27 +781,12 @@
     }catch(e){console.warn('[zona_riska] не удалось применить справочник',e);return html;}
   }
 
-  // Fast startup waits only for the Excel reference needed by the selected form.
-  // Custom checklist definitions refresh independently and must not delay the first screen.
-  function readyReferences(ms){
-    var limit=Number.isFinite(Number(ms))?Math.max(0,Number(ms)):2500;
-    var preparation=load(true).catch(function(){});
-    if(limit===0)return preparation;
-    return Promise.race([preparation,new Promise(function(resolve){setTimeout(resolve,limit);})]);
-  }
-  // Подготовить справочники перед запуском, но не блокировать интерфейс
-  // дольше заданного времени. Медленная сеть не должна оставлять пустую карточку:
-  // после тайм-аута используем встроенный справочник, а загрузка продолжится в фоне.
+  // перечитать файл перед запуском чек-листа (не дольше ms миллисекунд — иначе используем то, что есть)
   function ready(ms){
-    var limit=Number.isFinite(Number(ms))?Math.max(0,Number(ms)):2500;
     var custom=loadCustom();
+    // Wait for the cached Excel to be parsed before constructing the checklist.
     var risk=load(true).catch(function(){});
-    var preparation=Promise.all([risk,custom]);
-    if(limit===0)return preparation;
-    return Promise.race([
-      preparation,
-      new Promise(function(resolve){setTimeout(resolve,limit);})
-    ]);
+    return Promise.all([risk,custom]);
   }
   // долго открытая вкладка (компьютер): при возврате на неё проверяем, не изменился ли файл
   document.addEventListener('visibilitychange',function(){
@@ -816,7 +801,7 @@
   try{var __cm=JSON.parse(localStorage.getItem('custom_modes_v1')||'[]');if(Array.isArray(__cm))applyModes(__cm);}catch(e){}
   restorePublishedCustom();
   document.addEventListener('DOMContentLoaded',function(){renderModeButtons();loadCustom().catch(function(){});});
-  window.__RISK_CORE__={store:store,load:load,ready:ready,readyReferences:readyReferences,applyRegistry:applyRegistry,entriesFor:entriesFor,findSheet:findSheet,
+  window.__RISK_CORE__={store:store,load:load,ready:ready,applyRegistry:applyRegistry,entriesFor:entriesFor,findSheet:findSheet,
     norm:norm,sheetKey:sheetKey,numberMatches:numberMatches,searchMatches:searchMatches,placesMap:placesMap,parseXlsx:parseXlsx,fetchReference:fetchReference,
     FILE:FILE,SHEET_BY_MODE:SHEET_BY_MODE,TITLE_BY_MODE:TITLE_BY_MODE,INSTR_SHEET:INSTR_SHEET,nodeRulesText:nodeRulesText,reportNodeIssues:reportNodeIssues,NODES_SHEET:NODES_SHEET,loadCustom:loadCustom,applyModes:applyModes,renderModeButtons:renderModeButtons,cleanChecklists:cleanChecklists,BUILTIN_EQ:BUILTIN_EQ,devChecklists:null,mileageFor:mileageFor,xlsx:{index:xlsxIndex,build:buildXlsx,addSheets:addSheets,createWorkbook:createWorkbook,sigOf:sigOf,entryBytes:entryBytes},normSeries:normSeries,builtinSeries:builtinSeries,flat:flat,MILEAGE_SHEET:MILEAGE_SHEET,cleanCustom:cleanCustom,cleanBuiltinOverrides:cleanBuiltinOverrides,applyBuiltinOverrides:applyBuiltinOverrides,CUSTOM_FILE:CUSTOM_FILE,devOverride:null};
 })();

@@ -451,16 +451,6 @@ const roleLabels = { employee: "Сотрудник", assistant: "Помощни�
 function isRestoreSafetyCopy(row) {
   return typeof row?.title === "string" && row.title.startsWith("Автокопия перед восстановлением");
 }
-function groupCloudChecklistRows(rows) {
-  const groups = new Map();
-  for (const row of rows || []) {
-    const key = [row.equipment_type || "", row.mode || "", row.title || ""].join("\u001f");
-    const existing = groups.get(key);
-    if (existing) existing.olderCopies.push(row);
-    else groups.set(key, { ...row, olderCopies: [] });
-  }
-  return [...groups.values()];
-}
 const formatDate = (value) => {
   if (!value) return "—";
   const date = new Date(value);
@@ -1096,7 +1086,7 @@ async function loadCabinet() {
   if (requestId !== cabinetLoadSequence) return;
   await showCenterPlan(api,identity,Array.isArray(localCenterEntries)?localCenterEntries:[],rows);
   if(requestId!==cabinetLoadSequence)return;
-  const cabinetRows = groupCloudChecklistRows(rows.filter((row) => !isRestoreSafetyCopy(row)));
+  const cabinetRows = rows.filter((row) => !isRestoreSafetyCopy(row));
   const checklistSummary = summarizeChecklistStatuses(cabinetRows);
   $("checklistCount").textContent = String(checklistSummary.total);
   $("completedCount").textContent = String(checklistSummary.completed);
@@ -1236,25 +1226,6 @@ async function loadCabinet() {
       open.className="btn secondary";
       actions.append(showDetails,open,remove);
       item.append(icon, info, revision, actions);
-      if (row.olderCopies?.length) {
-        const history = document.createElement("details");
-        history.className = "checklist-history";
-        history.style.gridColumn = "1 / -1";
-        const heading = document.createElement("summary");
-        heading.textContent = "Ещё сохранений с таким названием: " + row.olderCopies.length;
-        history.append(heading);
-        for (const older of row.olderCopies) {
-          const link = document.createElement("a");
-          link.className = "btn secondary";
-          link.style.display = "block";
-          link.style.marginTop = "7px";
-          link.textContent = "Открыть сохранение · " + formatDate(older.updated_at) + " · версия " + String(older.revision ?? "—");
-          const olderMode = typeof older.mode === "string" ? older.mode : "";
-          link.href = APP_BASE_PATH + "prototype/checklist/?openChecklist=" + encodeURIComponent(older.id) + (olderMode ? "&mode=" + encodeURIComponent(olderMode) : "");
-          history.append(link);
-        }
-        item.append(history);
-      }
       list.append(item);
     }
   }

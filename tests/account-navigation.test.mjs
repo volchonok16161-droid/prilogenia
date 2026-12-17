@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const html = await readFile(new URL("../.github/fixtures/legacy-index.html.txt", import.meta.url), "utf8");
+const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 
 test("main authenticated header links to the account cabinet", () => {
   const userMenu = html.match(/<div class="user-info" id="userInfo"[\s\S]*?<\/div>/)?.[0];

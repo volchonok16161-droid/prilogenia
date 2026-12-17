@@ -71,7 +71,7 @@ export async function ensureLocalJSZip(){
  if(typeof window.JSZip==="function")return window.JSZip;
  return new Promise((resolve,reject)=>{
   const script=document.createElement("script");
-  script.src=new URL("prototype/vendor/jszip.min.js",document.baseURI).href;
+  script.src="/prototype/vendor/jszip.min.js";
   script.onload=()=>window.JSZip?resolve(window.JSZip):reject(new Error("JSZip не инициализировался"));
   script.onerror=()=>reject(new Error("Не удалось загрузить локальную библиотеку Word"));
   document.head.appendChild(script);

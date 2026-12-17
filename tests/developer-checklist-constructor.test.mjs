@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 
 test("developer constructor is visible to developer and admin roles only", async () => {
-  const source = await readFile(resolve(ROOT, ".github/fixtures/legacy-index.html.txt"), "utf8");
+  const source = await readFile(resolve(ROOT, "index.html"), "utf8");
   assert.match(source, /function isDev\(\)/);
   assert.match(source, /window\.__TMH_AUTH_CONTEXT/);
   assert.match(source, /\['developer','admin'\]\.indexOf\(ctx\.role\)>=0/);
@@ -17,7 +17,7 @@ test("developer constructor is visible to developer and admin roles only", async
 });
 
 test("constructor publishing defaults to and is pinned to the development branch", async () => {
-  const source = await readFile(resolve(ROOT, ".github/fixtures/legacy-index.html.txt"), "utf8");
+  const source = await readFile(resolve(ROOT, "index.html"), "utf8");
   assert.match(source, /branch:'feat\/cloud-checklist-progress',path:'oborudovanie\.json'/);
   assert.match(source, /d\.branch='feat\/cloud-checklist-progress'/);
   assert.match(source, /Публикация в main запрещена/);
@@ -113,7 +113,7 @@ test("main checklist content and reference photos are imported without replacing
   assert.equal(contactor.fields.find(field => field.key === "f2").type, "text", "keep development edits instead of main code/data overwrite");
   for (const key of ["cx|c_mwdj7akm|f10", "cx|c_mwejasz2|f1"]) {
     const photo = photos.items[key]?.ok;
-    assert.ok(photo?.startsWith("./examples/"), key + " must have a usable absolute photo URL");
-    await access(resolve(ROOT, photo.slice(2)));
+    assert.ok(photo?.startsWith("/examples/"), key + " must have a usable absolute photo URL");
+    await access(resolve(ROOT, photo.slice(1)));
   }
 });

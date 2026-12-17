@@ -45,7 +45,7 @@ test("checklist entry and final standalone document retain PWA metadata", () => 
 
 test("service worker maps the clean checklist URL to its own offline entry point", () => {
   assert.match(sw, /APP_SHELL_PATHS\.add\(new URL\('\.\/prototype\/checklist\/'/);
-  assert.ok(sw.includes("url.pathname === appPath('prototype/checklist/') || url.pathname === appPath('prototype/checklist')"));
+  assert.match(sw, /url\.pathname === '\/prototype\/checklist\/' \|\| url\.pathname === '\/prototype\/checklist'/);
   assert.match(sw, /caches\.match\('\.\/prototype\/checklist\/index\.html'\)/);
 });
 

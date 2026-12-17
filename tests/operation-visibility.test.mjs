@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read=path=>readFile(new URL("../"+path,import.meta.url),"utf8");
 const risk=await read("prototype/checklist-risk-core.js");
 const dev=await read("prototype/developer-tools-runtime.js");
-const index=await read(".github/fixtures/legacy-index.html.txt");
+const index=await read("index.html");
 const act=await read("prototype/checklist-system-act.js");
 
 function extractFunction(source,name){

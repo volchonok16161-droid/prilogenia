@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { runInNewContext } from "node:vm";
 
-const html = (await readFile(new URL("../.github/fixtures/legacy-index.html.txt", import.meta.url), "utf8")) + (await Promise.all([
+const html = (await readFile(new URL("../index.html", import.meta.url), "utf8")) + (await Promise.all([
   "../prototype/embedded/tt.js",
   "../prototype/embedded/bi.js",
   "../prototype/embedded/hydro.js",

@@ -17,7 +17,7 @@ test("service worker caches GET only and excludes auth writes", () => {
 test("reference data is served cache-first with a bounded background refresh", () => {
   assert.ok(source.includes("const cached = await cache.match(url.pathname) || await caches.match(url.pathname)"));
   assert.ok(source.includes("event.waitUntil(network.catch(() => {}))"));
-  assert.ok(source.includes("// The cached workbook is sufficient to boot the checklist."));
-  assert.ok(source.includes("return cachedResponse();"));
+  assert.ok(source.includes("setTimeout(() => resolve(cachedResponse()), fresh?6500:1200)"));
+  assert.ok(source.includes("return await Promise.race([network,"));
   assert.ok(source.includes("if (cached) {"));
 });

@@ -40,7 +40,7 @@ test("required runtime stays coherent until a new service worker installs",async
  const runtime="/prototype/checklist-runtime-v191.js";
  assert.equal(await app.request(runtime),"module version 1");
  app.setVersion(2);
- assert.equal(await app.request(runtime+"?v=boot272"),"module version 1");
+ assert.equal(await app.request(runtime+"?v=boot271"),"module version 1");
  app.setOnline(false);
  assert.equal(await app.request(runtime),"module version 1");
 });

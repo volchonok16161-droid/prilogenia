@@ -38,10 +38,9 @@ test("all five built-in modes share one top-level runtime and one mode switcher"
 
 test("the unified runtime keeps auth, risk registry, NB514 compatibility and cloud backup integration", () => {
   assert.match(runtime, /supabase-auth\.js/);
-  assert.match(runtime, /import\("\.\/embedded\/tt\.js"\)/);
-  assert.match(runtime, /import\("\.\/embedded\/bi\.js"\)/);
-  assert.match(runtime, /import\("\.\/embedded\/hydro\.js"\)/);
-  assert.match(runtime, /Promise\.all\(\[templatePromise, riskReady\]\)/);
+  assert.match(runtime, /await import\("\.\/embedded\/tt\.js"\)/);
+  assert.match(runtime, /await import\("\.\/embedded\/bi\.js"\)/);
+  assert.match(runtime, /await import\("\.\/embedded\/hydro\.js"\)/);
   assert.match(runtime, /checklist-risk-core\.js/);
   assert.match(runtime, /applyRegistry\(source, mode\)/);
   assert.match(runtime, /NB514_OLD_JS/);
@@ -64,11 +63,6 @@ test("offline checklist boot does not statically depend on the remote Supabase S
 
 test("unified header uses the native main-style mode modal without an inner checklist frame", () => {
   assert.match(runtime, /id="modePickerBtn"/);
-  assert.match(runtime, /window\.__TMH_REQUIRE_MODE_CHOICE__ = !requestedMode && !params\.has\("openChecklist"\) && !params\.has\("openLocalChecklist"\)/);
-  assert.match(runtime, /if\(requireModeChoice\)\{openModeDialog\(\);return true;\}/);
-  assert.match(runtime, /function closeModeDialog\(\)\{if\(!modal\|\|requireModeChoice\)return/);
-  assert.match(runtime, /cancel\.style\.display=requireModeChoice\?"none":"inline-block"/);
-  assert.match(runtime, /var wasRequired=requireModeChoice;if\(wasRequired\)\{requireModeChoice=false;window\.__TMH_REQUIRE_MODE_CHOICE__=false/);
   assert.match(runtime, /id="modeSelectModal"/);
   assert.match(runtime, /data-tmh-mode=/);
   assert.match(runtime, /location\.replace\(target\)/);
@@ -245,14 +239,14 @@ test("all runtime templates are standalone documents without iframe elements", (
 test("the unified route is a required offline entry and offline navigation stays on that route", () => {
   assert.ok(sw.includes("'./prototype/checklist/index.html'"));
   assert.match(sw, /const REQUIRED_APP_SHELL\s*=\s*\[[\s\S]*?\];/);
-  assert.ok(sw.includes("url.pathname === appPath('prototype/checklist/')"));
+  assert.ok(sw.includes("url.pathname === '/prototype/checklist/'"));
   assert.ok(sw.includes("caches.match('./prototype/checklist/index.html')"));
 });
 
 
 test("root entry, account, employee login and installed PWA open the unified checklist route", () => {
-  assert.match(rootHtml, /new URL\("\.\/prototype\/checklist\/", location\.href\)/);
-  assert.match(rootHtml, /location\.replace\(destination\.href\)/);
+  assert.match(rootHtml, /location\.pathname==="\/"\|\|location\.pathname\.endsWith\("\/index\.html"\)/);
+  assert.match(rootHtml, /location\.replace\("\.\/prototype\/checklist\/"\+location\.search\+location\.hash\)/);
   assert.equal(manifest.start_url, "./prototype/checklist/?source=pwa");
   assert.ok(account.includes('data-app-navigate="prototype/checklist/'));
   assert.match(employeeLogin, /href="\.\/prototype\/checklist\//);
@@ -293,8 +287,7 @@ test("standalone runtime restores the legacy feature patches and includes them i
 test("all reference example photos exist in the offline app shell", () => {
   const paths = [...new Set(Object.values(examples.items).flatMap((item) => Object.values(item)))];
   for (const path of paths) {
-    const asset = path.startsWith("./") ? path.slice(2) : path.startsWith("/") ? path.slice(1) : path;
-    assert.ok(sw.includes("'./" + asset + "'"), "offline shell caches " + path);
+    assert.ok(sw.includes("'./" + (path.startsWith("/") ? path.slice(1) : path) + "'"), "offline shell caches " + path);
   }
 });
 
