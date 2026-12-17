@@ -874,9 +874,49 @@ function __getTMHAuthApi() {
 
 async function checkAuth() {
   if (__tmhIsEmbeddedRuntime()) {
-    // The parent page is the single auth owner. Wait briefly for its verified
-    // context, but never create a second auth flow from inside the iframe.
-    for (var authWait = 0; authWait < 160; authWait += 1) {
+    // Reuse the parent's verified Supabase client directly. Some standalone/PWA
+    // entry points do not publish __TMH_AUTH_CONTEXT, even though TMHAuth is
+    // already loaded by the checklist runtime. Waiting only for that optional
+    // context leaves the embedded checklist permanently unauthenticated.
+    var embeddedApi = __getTMHAuthApi();
+    if (embeddedApi && typeof embeddedApi.getChecklistIdentity === 'function') {
+      __tmhInstallAuthWatcher(embeddedApi);
+      try {
+        var embeddedIdentity = await embeddedApi.getChecklistIdentity();
+        var embeddedRole = embeddedIdentity && embeddedIdentity.profile && embeddedIdentity.profile.role;
+        if (embeddedIdentity && embeddedIdentity.user && embeddedIdentity.user.id &&
+            embeddedIdentity.profile && embeddedIdentity.profile.id === embeddedIdentity.user.id &&
+            ['admin','developer','employee','assistant'].includes(embeddedRole)) {
+          if (embeddedIdentity.mode !== 'offline-local-unlock' &&
+              typeof embeddedApi.activateDeviceVault === 'function') {
+            try { await embeddedApi.activateDeviceVault(embeddedIdentity); }
+            catch (vaultError) { console.warn('Device offline storage is unavailable; continuing with standard local save', vaultError); }
+          }
+          __tmhApplyUserStorageScope(embeddedIdentity.user.id);
+          currentUser = (embeddedRole === 'admin' || embeddedRole === 'developer') ? 'admin' : 'user';
+          window.__TMH_OFFLINE_MODE = embeddedIdentity.mode === 'offline-local-unlock' ||
+            embeddedIdentity.mode === 'offline-local-cache';
+          if (!window.__TMH_OFFLINE_MODE) {
+            try {
+              localStorage.setItem('checklist_user', JSON.stringify({
+                login: embeddedIdentity.user.email || '',
+                displayName: embeddedIdentity.profile.display_name || '',
+                role: currentUser,
+                profileRole: embeddedRole,
+                dev: embeddedRole === 'developer',
+                authUid: embeddedIdentity.user.id
+              }));
+            } catch (e) {}
+          }
+          updateUserUI();
+          return true;
+        }
+      } catch (authError) {
+        console.error('Embedded auth check failed', authError);
+      }
+    }
+    // A parent may publish its verified context slightly later than the API.
+    for (var authWait = 0; authWait < 40; authWait += 1) {
       try {
         var sharedAuth = window.parent.__TMH_AUTH_CONTEXT;
         if (sharedAuth && /^[0-9a-f-]{36}$/i.test(String(sharedAuth.userId || '')) &&
