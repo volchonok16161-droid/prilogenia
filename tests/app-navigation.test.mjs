@@ -25,6 +25,8 @@ test("checklist runtime uses one active engine and shows the shared build status
   assert.match(runtime, /from "\.\/app-build-status\.js"/);
   assert.ok(runtime.includes('data-app-navigate="prototype/checklist/account.html?from=checklist"'));
   assert.doesNotMatch(runtime, /window\.open\s*\(/);
+  assert.match(runtime, /const riskReady = risk\.ready\(2500\)/);
+  assert.match(runtime, /Promise\.all\(\[templatePromise, riskReady\]\)/);
 });
 
 test("canonical cabinet and checklist details share the same shell and navigation", () => {
@@ -55,9 +57,9 @@ test("legacy employee login URL redirects to the canonical login while preservin
 });
 
 test("app build status displays only online state and the exact loaded app version", () => {
-  assert.equal(APP_BUILD_VERSION, "v318");
-  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v318", network: "Сеть доступна" });
-  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v318", network: "Офлайн" });
+  assert.equal(APP_BUILD_VERSION, "v319");
+  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v319", network: "Сеть доступна" });
+  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v319", network: "Офлайн" });
   assert.match(appBuild, /badge\.textContent = state\.network \+ " · Версия " \+ state\.version/);
   assert.doesNotMatch(appBuild, /SW-кэш активен|SW не управляет страницей/);
 });
@@ -76,7 +78,7 @@ test("published data and service-worker routing preserve the GitHub Pages projec
 });
 
 test("offline shell is deduplicated and contains the one active runtime and build-status module", () => {
-  assert.match(sw, /checklist-cache-v318-nonblocking-identity/);
+  assert.match(sw, /checklist-cache-v319-parallel-template-start/);
   const appShell = sw.slice(sw.indexOf("const APP_SHELL"), sw.indexOf("const EXCEL_LIB"));
   const paths = [...appShell.matchAll(/'([^']+)'/g)].map(match => match[1]);
   assert.equal(paths.length, new Set(paths).size, "APP_SHELL must not contain duplicate paths");
