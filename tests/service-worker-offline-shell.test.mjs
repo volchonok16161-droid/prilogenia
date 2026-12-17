@@ -31,7 +31,7 @@ test("offline shell includes all five checklist runtimes and encrypted vault/syn
 test("build status module is a required offline asset", () => {
   const required = sw.slice(sw.indexOf("const REQUIRED_APP_SHELL"));
   assert.match(required, /app-build-status\.js/);
-  assert.match(sw, /checklist-cache-v\d+/);
+  assert.match(sw, /checklist-cache-v322-fast-custom-catalog/);
 });
 
 test("cache install fails only for required entry pages and reports optional misses", () => {
