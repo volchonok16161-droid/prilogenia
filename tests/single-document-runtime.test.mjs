@@ -38,9 +38,10 @@ test("all five built-in modes share one top-level runtime and one mode switcher"
 
 test("the unified runtime keeps auth, risk registry, NB514 compatibility and cloud backup integration", () => {
   assert.match(runtime, /supabase-auth\.js/);
-  assert.match(runtime, /await import\("\.\/embedded\/tt\.js"\)/);
-  assert.match(runtime, /await import\("\.\/embedded\/bi\.js"\)/);
-  assert.match(runtime, /await import\("\.\/embedded\/hydro\.js"\)/);
+  assert.match(runtime, /import\("\.\/embedded\/tt\.js"\)/);
+  assert.match(runtime, /import\("\.\/embedded\/bi\.js"\)/);
+  assert.match(runtime, /import\("\.\/embedded\/hydro\.js"\)/);
+  assert.match(runtime, /Promise\.all\(\[templatePromise, riskReady\]\)/);
   assert.match(runtime, /checklist-risk-core\.js/);
   assert.match(runtime, /applyRegistry\(source, mode\)/);
   assert.match(runtime, /NB514_OLD_JS/);
