@@ -625,31 +625,31 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
 async function main() {
   const risk = window.__RISK_CORE__;
   if (!risk || typeof risk.ready !== "function") throw new Error("Не удалось загрузить справочник режимов");
-  // Custom checklist definitions must be ready before route validation.
-  // The legacy 2.5s timeout may otherwise silently redirect k_* modes to complex.
-  await risk.ready(2500);
+  // Start reference preparation immediately, but overlap it with loading the
+  // selected form template. This removes the old serial 2.5s + template wait.
+  const riskReady = risk.ready(2500);
   const params = new URLSearchParams(window.location.search);
   const requestedMode = params.get("mode");
+  let storedMode = null;
+  try { storedMode = localStorage.getItem("checklist_mode_v2"); } catch (_) {}
+  let mode = params.get("mode") || storedMode || "complex";
+  // All custom modes use the complex renderer; built-in modes keep their own template.
+  const templatePromise = mode === "tt" ? import("./embedded/tt.js")
+    : mode === "bi" ? import("./embedded/bi.js")
+    : mode === "hydro" ? import("./embedded/hydro.js")
+    : import("./embedded/complex.js");
+  await riskReady;
   if (requestedMode && /^k_[a-z0-9_-]+$/i.test(requestedMode) &&
       !availableModes().some(function(item){ return item.id === requestedMode; })) {
-    if (typeof risk.loadCustom === "function") {
-      await risk.loadCustom();
-    }
+    if (typeof risk.loadCustom === "function") await risk.loadCustom();
     if (!availableModes().some(function(item){ return item.id === requestedMode; })) {
       throw new Error("Пользовательский чек-лист " + requestedMode +
         " не найден в справочнике оборудования. Проверьте публикацию oborudovanie.json и обновите страницу.");
     }
   }
-  let storedMode = null;
-  try { storedMode = localStorage.getItem("checklist_mode_v2"); } catch (_) {}
-  let mode = params.get("mode") || storedMode || "complex";
   const known = availableModes().map(function(item){ return item.id; });
   if (known.indexOf(mode) < 0) mode = "complex";
-  let source;
-  if (mode === "tt") source = (await import("./embedded/tt.js")).default;
-  else if (mode === "bi") source = (await import("./embedded/bi.js")).default;
-  else if (mode === "hydro") source = (await import("./embedded/hydro.js")).default;
-  else source = (await import("./embedded/complex.js")).default;
+  let source = (await templatePromise).default;
   if (mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) {
     window.__EMBEDDED_MODE__ = mode;
     source = source.replace(/if\(window\.parent&&window\.parent!==window&&window\.parent\.__EMBEDDED_MODE__\)\{\s*m=window\.parent\.__EMBEDDED_MODE__;\s*\}/,
