@@ -2,7 +2,7 @@
 // v316 also bounds reference preparation so slow Excel refresh cannot block checklist rendering.
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v321-authenticated-catalog-first';
+const CACHE_VERSION = 'checklist-cache-v322-fast-custom-catalog';
 
 // Resolve every published asset under the GitHub Pages project directory.
 // This is '/' on a user site and '/repository/' on a project site.
