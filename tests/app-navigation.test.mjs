@@ -43,7 +43,7 @@ test("developer module pages are wired to the installed Supabase APIs and refres
   assert.match(monitor, /functions\.invoke\("developer-checklist-monitor"/);
   assert.match(account, /import \{ renderDeveloperCenterMonitor/);
   assert.match(account, /developerMonitorApi=profile\.role==="developer"\?api:null/);
-  assert.match(sw, /checklist-cache-v313-developer-modules-navigation/);
+  assert.match(sw, /checklist-cache-v314-developer-modules-navigation/);
   assert.match(sw, /'\.\/prototype\/checklist\/account\.html'/);
 });
 
@@ -92,15 +92,15 @@ test("legacy employee login URL redirects to the canonical login while preservin
 });
 
 test("app build status displays only online state and the exact loaded app version", () => {
-  assert.equal(APP_BUILD_VERSION, "v311");
-  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v311", network: "Онлайн" });
-  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v311", network: "Офлайн" });
+  assert.equal(APP_BUILD_VERSION, "v314");
+  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v314", network: "Онлайн" });
+  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v314", network: "Офлайн" });
   assert.match(appBuild, /badge\.textContent = state\.network \+ " · Версия " \+ state\.version/);
   assert.doesNotMatch(appBuild, /SW-кэш активен|SW не управляет страницей/);
 });
 
 test("offline shell is deduplicated and contains the one active runtime and build-status module", () => {
-  assert.match(sw, /checklist-cache-v312-unified-project-routes/);
+  assert.match(sw, /checklist-cache-v314-developer-modules-navigation/);
   const appShell = sw.slice(sw.indexOf("const APP_SHELL"), sw.indexOf("const EXCEL_LIB"));
   const paths = [...appShell.matchAll(/'([^']+)'/g)].map(match => match[1]);
   assert.equal(paths.length, new Set(paths).size, "APP_SHELL must not contain duplicate paths");
