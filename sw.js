@@ -1,5 +1,5 @@
-// v315: return a validated local workbook immediately; update the cache in the background.
-// This keeps checklist rendering independent from slow static-file revalidation.
+// v315: serve a validated cached workbook immediately; refresh it in the background.
+// v316 also bounds reference preparation so slow Excel refresh cannot block checklist rendering.
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
 const CACHE_VERSION = 'checklist-cache-v316-bounded-risk-startup';
