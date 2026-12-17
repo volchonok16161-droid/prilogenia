@@ -66,6 +66,8 @@ test("unified header uses the native main-style mode modal without an inner chec
   assert.match(runtime, /id="modePickerBtn"/);
   assert.match(runtime, /window\.__TMH_REQUIRE_MODE_CHOICE__ = !requestedMode && !params\.has\("openChecklist"\) && !params\.has\("openLocalChecklist"\)/);
   assert.match(runtime, /if\(requireModeChoice\)\{openModeDialog\(\);return true;\}/);
+  assert.match(runtime, /function closeModeDialog\(\)\{if\(!modal\|\|requireModeChoice\)return/);
+  assert.match(runtime, /cancel\.style\.display=requireModeChoice\?"none":"inline-block"/);
   assert.match(runtime, /if\(requireModeChoice\)\{requireModeChoice=false;window\.__TMH_REQUIRE_MODE_CHOICE__=false/);
   assert.match(runtime, /id="modeSelectModal"/);
   assert.match(runtime, /data-tmh-mode=/);
