@@ -781,12 +781,19 @@
     }catch(e){console.warn('[zona_riska] не удалось применить справочник',e);return html;}
   }
 
-  // перечитать файл перед запуском чек-листа (не дольше ms миллисекунд — иначе используем то, что есть)
+  // Подготовить справочники перед запуском, но не блокировать интерфейс
+  // дольше заданного времени. Медленная сеть не должна оставлять пустую карточку:
+  // после тайм-аута используем встроенный справочник, а загрузка продолжится в фоне.
   function ready(ms){
+    var limit=Number.isFinite(Number(ms))?Math.max(0,Number(ms)):2500;
     var custom=loadCustom();
-    // Wait for the cached Excel to be parsed before constructing the checklist.
     var risk=load(true).catch(function(){});
-    return Promise.all([risk,custom]);
+    var preparation=Promise.all([risk,custom]);
+    if(limit===0)return preparation;
+    return Promise.race([
+      preparation,
+      new Promise(function(resolve){setTimeout(resolve,limit);})
+    ]);
   }
   // долго открытая вкладка (компьютер): при возврате на неё проверяем, не изменился ли файл
   document.addEventListener('visibilitychange',function(){
