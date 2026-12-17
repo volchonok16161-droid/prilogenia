@@ -57,9 +57,9 @@ test("legacy employee login URL redirects to the canonical login while preservin
 });
 
 test("app build status displays only online state and the exact loaded app version", () => {
-  assert.equal(APP_BUILD_VERSION, "v319");
-  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v319", network: "Сеть доступна" });
-  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v319", network: "Офлайн" });
+  assert.equal(APP_BUILD_VERSION, "v321");
+  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v321", network: "Сеть доступна" });
+  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v321", network: "Офлайн" });
   assert.match(appBuild, /badge\.textContent = state\.network \+ " · Версия " \+ state\.version/);
   assert.doesNotMatch(appBuild, /SW-кэш активен|SW не управляет страницей/);
 });
