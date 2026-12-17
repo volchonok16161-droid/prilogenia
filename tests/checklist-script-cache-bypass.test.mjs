@@ -9,7 +9,7 @@ test("checklist entry uses fresh names so previous service worker does not retur
  const entry=await read("prototype/checklist/index.html");
  const worker=await read("sw.js");
  const runtime=await read("prototype/checklist-runtime-v191.js");
- assert.match(entry,/prototype\/checklist-runtime-v191\.js\?v=boot274/);
+ assert.match(entry,/prototype\/checklist-runtime-v191\.js\?v=boot275/);
  assert.match(worker,/\.\/prototype\/checklist-runtime-v191\.js/);
  assert.match(worker,/\.\/prototype\/tayra-notice-template\.js/);
  assert.ok(worker.includes("REQUIRED_PATHS.has(url.pathname)"));
