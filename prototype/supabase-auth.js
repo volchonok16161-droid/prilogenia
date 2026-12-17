@@ -282,6 +282,13 @@ async function activateDeviceVault(identity) {
     throw new Error("A verified online account is required to initialize this device");
   }
 
+  // Login may already have activated this exact account's vault. Reusing the
+  // verified in-memory context avoids repeating IndexedDB crypto and multiple
+  // Supabase identity round-trips when the embedded checklist runs checkAuth().
+  if (activeOfflineUserId === identity.user.id && activeOfflineVault) {
+    return { userId: identity.user.id, ready: true, reused: true };
+  }
+
   // Verify durable storage before exposing the vault as unlocked. This keeps
   // failed or partial IndexedDB enrollment retryable on the next auth check.
   const setup = await offlineVault.session.setupDeviceKeyAfterVerifiedOnlineLogin(identity);
