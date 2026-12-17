@@ -630,8 +630,8 @@ async function main() {
   // checklist definitions refresh in the background so a slow catalog
   // refresh does not hold up the employee's first screen.
   const riskReady = typeof risk.readyReferences === "function"
-    ? risk.readyReferences(2500)
-    : risk.ready(2500);
+    ? risk.readyReferences(1500)
+    : risk.ready(1500);
   const customReady = typeof risk.loadCustom === "function"
     ? risk.loadCustom().catch(function(){ return []; })
     : Promise.resolve([]);
