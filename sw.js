@@ -1,6 +1,16 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v313-github-pages-module-navigation';
+const CACHE_VERSION = 'checklist-cache-v314-project-base-path-fix';
+
+// Resolve every published asset under the GitHub Pages project directory.
+// This is '/' on a user site and '/repository/' on a project site.
+const APP_BASE_URL = new URL('./', self.location.href);
+const APP_BASE_PATH = APP_BASE_URL.pathname;
+const appPath = (path) => {
+  const raw = String(path);
+  const clean = raw.startsWith('./') ? raw.slice(2) : raw.startsWith('/') ? raw.slice(1) : raw;
+  return APP_BASE_PATH + clean;
+};
 
 // Основные файлы приложения ("оболочка"), которые должны быть доступны
 // сразу после установки — без них приложение не откроется офлайн.
@@ -297,7 +307,8 @@ function offlineModuleDependencies(source, path) {
     for (const match of source.matchAll(/<script\b[^>]*\bsrc=["']([^"']+\.m?js(?:\?[^"']*)?)["']/gi)) refs.push(match[1]);
   }
   return [...new Set(refs.map((ref) => {
-    const target = new URL(!page && ref.startsWith('./prototype/') ? '/' + ref.slice(2) : ref, documentBase);
+    const rootModule = !page && ref.startsWith('./prototype/');
+    const target = new URL(rootModule ? ref.slice(2) : ref, rootModule ? APP_BASE_URL : documentBase);
     return target.origin === self.location.origin ? target.pathname : null;
   }).filter(Boolean))];
 }
@@ -333,16 +344,17 @@ async function verifyOfflineModules(cache) {
 
 // Published developer data is public, not a user backup. Keep its last
 // usable copy, including all reference images, independently of form visits.
-const PUBLISHED_FILES = ['/oborudovanie.json', '/examples.json', '/zona_riska.xlsx', '/prototype/center-checklist-plan.json'];
+const PUBLISHED_FILES = ['oborudovanie.json', 'examples.json', 'zona_riska.xlsx', 'prototype/center-checklist-plan.json'].map(appPath);
 const publishedRequests = new Map();
-const isReferenceImage = (pathname) => /^\/examples\/e_[a-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(pathname);
+const isReferenceImage = (pathname) => pathname.startsWith(APP_BASE_PATH) &&
+  /^examples\/e_[a-z0-9_-]+\.(?:jpg|jpeg|png|webp)$/i.test(pathname.slice(APP_BASE_PATH.length));
 function referencePaths(index) {
   if (!index || !index.items || typeof index.items !== 'object' || Array.isArray(index.items)) throw new Error('Invalid example index');
   const paths = new Set();
   for (const item of Object.values(index.items)) {
     for (const side of ['ok', 'nok']) {
       if (!item || !item[side]) continue;
-      const url = new URL(item[side], self.location.origin + '/');
+      const url = new URL(item[side], APP_BASE_URL);
       if (url.origin !== self.location.origin || !isReferenceImage(url.pathname)) throw new Error('Invalid reference image path');
       paths.add(url.pathname);
     }
@@ -353,7 +365,7 @@ async function fetchPublished(path) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
-    const testWorkbook=path==='/zona_riska.xlsx'&&['prilogenia-progress-preview.onrender.com','prilogenia-operation-visibility-preview.onrender.com','prilogenia-stability-preview.onrender.com'].includes(self.location.hostname);
+    const testWorkbook=path===appPath('zona_riska.xlsx')&&['prilogenia-progress-preview.onrender.com','prilogenia-operation-visibility-preview.onrender.com','prilogenia-stability-preview.onrender.com'].includes(self.location.hostname);
     const target=testWorkbook?'https://raw.githubusercontent.com/volchonok16161-droid/prilogenia/feat/cloud-checklist-progress/zona_riska.xlsx?v='+Math.floor(Date.now()/30000):new URL(path,self.location.origin);
     const response = await fetch(target, { cache: 'no-store', signal: controller.signal, credentials:testWorkbook?'omit':'same-origin' });
     if (!response.ok) throw new Error(path + ': HTTP ' + response.status);
@@ -381,8 +393,8 @@ async function ensureReferenceImages(cache, index) {
   return paths.length;
 }
 async function validatePublished(cache, path, response) {
-  if (path === '/examples.json') return ensureReferenceImages(cache, await response.clone().json());
-  if (path === '/oborudovanie.json') {
+  if (path === appPath('examples.json')) return ensureReferenceImages(cache, await response.clone().json());
+  if (path === appPath('oborudovanie.json')) {
     const data = await response.clone().json();
     if (!Array.isArray(data) && (!data || !Array.isArray(data.equipment))) throw new Error('Invalid equipment catalog');
   } else if (path.endsWith('.json')) {
@@ -442,7 +454,7 @@ self.addEventListener('install', (event) => {
     // Preserve the most recent validated workbook when installing a new shell.
     // The bundled Render copy can lag a developer publication.
     if(self.location.hostname==='prilogenia-progress-preview.onrender.com'){
-      const path='/zona_riska.xlsx';
+      const path=appPath('zona_riska.xlsx');
       try{
         const previous=await caches.match(path);
         if(previous?.headers.get('x-tmh-published-source')==='github-test'){await validatePublished(cache,path,previous);await cache.put(path,previous);}
@@ -546,7 +558,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   const isChecklistRoute = isSameOrigin &&
-    (url.pathname === '/prototype/checklist/' || url.pathname === '/prototype/checklist');
+    (url.pathname === appPath('prototype/checklist/') || url.pathname === appPath('prototype/checklist'));
   const cacheRequest = isChecklistRoute
     ? new Request(new URL('./prototype/checklist/index.html', self.location.href))
     : isSameOrigin
@@ -555,7 +567,7 @@ self.addEventListener('fetch', (event) => {
 
   // This developer-only import screen requires a verified online session.
   // Prefer the deployed HTML and its parser, never an old GitHub publishing form.
-  if (isSameOrigin && (url.pathname === '/prototype/center-plan-admin.html' || url.pathname === '/prototype/center-plan-import.js')) {
+  if (isSameOrigin && (url.pathname === appPath('prototype/center-plan-admin.html') || url.pathname === appPath('prototype/center-plan-import.js'))) {
     event.respondWith((async () => {
       try {
         const response = await fetch(req, { cache: 'no-store' });
@@ -583,7 +595,7 @@ self.addEventListener('fetch', (event) => {
         if (response.ok) await cache.put(cacheRequest, response.clone());
         return response;
       } catch {
-        return new Response(req.mode === 'navigate' ? '<!doctype html><meta charset="utf-8"><h1>Страница не загружена на устройство</h1><p>Откройте её при наличии интернета.</p><a href="/">В приложение</a>' : 'Offline resource unavailable', {status:503,headers:{'Content-Type':req.mode === 'navigate'?'text/html; charset=utf-8':'text/plain'}});
+        return new Response(req.mode === 'navigate' ? '<!doctype html><meta charset="utf-8"><h1>Страница не загружена на устройство</h1><p>Откройте её при наличии интернета.</p><a href="' + APP_BASE_PATH + '">В приложение</a>' : 'Offline resource unavailable', {status:503,headers:{'Content-Type':req.mode === 'navigate'?'text/html; charset=utf-8':'text/plain'}});
       }
     })());
     return;
@@ -602,7 +614,7 @@ self.addEventListener('fetch', (event) => {
           return new Response(cached.clone().body,{status:cached.status,headers});
         }
         try {
-          const fresh=url.pathname==='/zona_riska.xlsx'&&url.searchParams.get('fresh')==='1';
+          const fresh=url.pathname===appPath('zona_riska.xlsx')&&url.searchParams.get('fresh')==='1';
           return await Promise.race([network, new Promise(resolve => setTimeout(() => resolve(cachedResponse()), fresh?6500:1200))]);
         } catch { return cachedResponse(); }
       }
@@ -659,7 +671,7 @@ self.addEventListener('fetch', (event) => {
           if (req.mode === 'navigate') {
             // Keep the unified checklist route on its own cached entry point.
             // Falling back to the legacy root page would silently reopen the old iframe app.
-            if (url.pathname === '/prototype/checklist/' || url.pathname === '/prototype/checklist') {
+            if (url.pathname === appPath('prototype/checklist/') || url.pathname === appPath('prototype/checklist')) {
               return (await caches.match('./prototype/checklist/index.html')) ||
                 caches.match('./index.html');
             }
