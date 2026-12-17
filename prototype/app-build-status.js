@@ -1,5 +1,5 @@
 // Shared, truthful build/network indicator for the checklist and cabinet.
-export const APP_BUILD_VERSION = "v319";
+export const APP_BUILD_VERSION = "v320";
 
 export function describeBuildStatus({ online = true } = {}) {
   return Object.freeze({
