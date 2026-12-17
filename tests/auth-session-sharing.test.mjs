@@ -45,16 +45,19 @@ test("embedded auth accepts every supported Supabase profile role from parent co
   }
 });
 
-test("embedded runtimes wait for the parent auth context and never start a second auth flow", async () => {
+test("embedded runtimes authenticate through the parent's verified Supabase API before waiting for optional context", async () => {
   for (const path of embeddedPaths) {
     const source = await readFile(new URL(path, import.meta.url), "utf8");
     const start = source.indexOf("async function checkAuth()");
     const end = source.indexOf("\nasync function doLogin", start);
     assert.ok(start >= 0 && end > start, path + " has a bounded checkAuth function");
     const checkAuth = source.slice(start, end);
-    assert.match(checkAuth, /for \(var authWait = 0; authWait < 160; authWait \+= 1\)/);
+    assert.match(checkAuth, /var embeddedApi = __getTMHAuthApi\(\)/);
+    assert.match(checkAuth, /embeddedApi\.getChecklistIdentity\(\)/);
+    assert.match(checkAuth, /__tmhInstallAuthWatcher\(embeddedApi\)/);
+    assert.match(checkAuth, /__tmhApplyUserStorageScope\(embeddedIdentity\.user\.id\)/);
+    assert.match(checkAuth, /for \(var authWait = 0; authWait < 40; authWait \+= 1\)/);
     assert.match(checkAuth, /await new Promise\(function\(resolve\) \{ setTimeout\(resolve, 50\); \}\)/);
-    assert.match(checkAuth, /if \(__tmhIsEmbeddedRuntime\(\)\) \{[\s\S]*?return false;\s*\}\s*const api = __getTMHAuthApi\(\);/);
   }
 });
 
