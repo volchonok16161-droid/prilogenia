@@ -638,7 +638,7 @@ async function main() {
     : mode === "bi" ? import("./embedded/bi.js")
     : mode === "hydro" ? import("./embedded/hydro.js")
     : import("./embedded/complex.js");
-  await riskReady;
+  const [templateModule] = await Promise.all([templatePromise, riskReady]);
   if (requestedMode && /^k_[a-z0-9_-]+$/i.test(requestedMode) &&
       !availableModes().some(function(item){ return item.id === requestedMode; })) {
     if (typeof risk.loadCustom === "function") await risk.loadCustom();
@@ -649,7 +649,7 @@ async function main() {
   }
   const known = availableModes().map(function(item){ return item.id; });
   if (known.indexOf(mode) < 0) mode = "complex";
-  let source = (await templatePromise).default;
+  let source = templateModule.default;
   if (mode === "complex" || mode === "housings" || /^k_/.test(String(mode))) {
     window.__EMBEDDED_MODE__ = mode;
     source = source.replace(/if\(window\.parent&&window\.parent!==window&&window\.parent\.__EMBEDDED_MODE__\)\{\s*m=window\.parent\.__EMBEDDED_MODE__;\s*\}/,
