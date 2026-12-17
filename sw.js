@@ -2,7 +2,7 @@
 // This keeps checklist rendering independent from slow static-file revalidation.
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v315-instant-published-cache';
+const CACHE_VERSION = 'checklist-cache-v316-bounded-risk-startup';
 
 // Resolve every published asset under the GitHub Pages project directory.
 // This is '/' on a user site and '/repository/' on a project site.
