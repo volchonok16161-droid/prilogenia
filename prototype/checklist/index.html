@@ -13,8 +13,7 @@
   }
   function isAppStack(stack) {
     if (!stack) return false;
-    var matches = String(stack).match(/https?:\\/\\/[^\\s)]+/g) || [];
-    return matches.some(isAppSource);
+    return String(stack).indexOf(location.origin + appBase.pathname) !== -1;
   }
   window.addEventListener("error", function(e) {
     if (!isAppSource(e.filename)) {
