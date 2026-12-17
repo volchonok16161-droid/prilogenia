@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import { describeBuildStatus, APP_BUILD_VERSION } from "../prototype/app-build-status.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -32,6 +33,23 @@ test("developer center modules save before navigating without triggering the cab
   assert.match(runtime, /openDeveloperWorkspace\('\/prototype\/center-plan-admin\.html'/);
   assert.match(runtime, /openDeveloperWorkspace\('\/prototype\/checklist\/account\.html#developerMonitor'/);
   assert.match(runtime, /centerPlanLink\.addEventListener\('click'/);
+});
+
+test("all active checklist and developer JavaScript files parse without syntax errors", () => {
+  const files = [
+    "prototype/checklist-runtime-v191.js",
+    "prototype/developer-tools-runtime.js",
+    "prototype/center-plan.js",
+    "prototype/developer-center-monitor.js",
+    "prototype/embedded/tt.js",
+    "prototype/embedded/bi.js",
+    "prototype/embedded/hydro.js",
+    "prototype/embedded/complex.js"
+  ];
+  for (const file of files) {
+    const checked = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+    assert.equal(checked.status, 0, file + ": " + checked.stderr);
+  }
 });
 
 test("developer module pages are wired to the installed Supabase APIs and refreshed app shell", async () => {
