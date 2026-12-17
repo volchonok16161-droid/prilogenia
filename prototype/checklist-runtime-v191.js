@@ -626,9 +626,15 @@ html[data-theme="dark"] .rz-card.hit{background:#14283d}
 async function main() {
   const risk = window.__RISK_CORE__;
   if (!risk || typeof risk.ready !== "function") throw new Error("Не удалось загрузить справочник режимов");
-  // Start reference preparation immediately, but overlap it with loading the
-  // selected form template. This removes the old serial 2.5s + template wait.
-  const riskReady = risk.ready(2500);
+  // Load the selected template and Excel reference in parallel. Custom
+  // checklist definitions refresh in the background so a slow catalog
+  // refresh does not hold up the employee's first screen.
+  const riskReady = typeof risk.readyReferences === "function"
+    ? risk.readyReferences(2500)
+    : risk.ready(2500);
+  const customReady = typeof risk.loadCustom === "function"
+    ? risk.loadCustom().catch(function(){ return []; })
+    : Promise.resolve([]);
   const params = new URLSearchParams(window.location.search);
   const requestedMode = params.get("mode");
   // When opened as a normal app entry, require a checklist choice after auth.
@@ -645,7 +651,7 @@ async function main() {
   const [templateModule] = await Promise.all([templatePromise, riskReady]);
   if (requestedMode && /^k_[a-z0-9_-]+$/i.test(requestedMode) &&
       !availableModes().some(function(item){ return item.id === requestedMode; })) {
-    if (typeof risk.loadCustom === "function") await risk.loadCustom();
+    await customReady;
     if (!availableModes().some(function(item){ return item.id === requestedMode; })) {
       throw new Error("Пользовательский чек-лист " + requestedMode +
         " не найден в справочнике оборудования. Проверьте публикацию oborudovanie.json и обновите страницу.");
