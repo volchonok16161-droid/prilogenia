@@ -1,11 +1,11 @@
-// v323: faster checklist boot; reference preparation is bounded to 1.5s and custom catalog refresh stays in background.
-// Previous cache: checklist-cache-v322-fast-custom-catalog.
+// v324: reuse already verified device vault during auth startup to avoid duplicate initialization.
+// Previous cache: checklist-cache-v323-fast-checklist-boot.
 // The checklist entry keeps its regression-tested boot277 query; this cache version invalidates the prior shell.
 // v322: refresh the custom checklist catalog in the background during startup.
 // v316 also bounds reference preparation so slow Excel refresh cannot block checklist rendering.
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v323-fast-checklist-boot';
+const CACHE_VERSION = 'checklist-cache-v324-auth-startup-dedup';
 
 // Resolve every published asset under the GitHub Pages project directory.
 // This is '/' on a user site and '/repository/' on a project site.
