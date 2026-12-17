@@ -1,4 +1,4 @@
-// v315: serve a validated cached workbook immediately; refresh it in the background.
+// v322: refresh the custom checklist catalog in the background during startup.
 // v316 also bounds reference preparation so slow Excel refresh cannot block checklist rendering.
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
