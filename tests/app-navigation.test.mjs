@@ -55,9 +55,9 @@ test("legacy employee login URL redirects to the canonical login while preservin
 });
 
 test("app build status displays only online state and the exact loaded app version", () => {
-  assert.equal(APP_BUILD_VERSION, "v316");
-  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v316", network: "Сеть доступна" });
-  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v316", network: "Офлайн" });
+  assert.equal(APP_BUILD_VERSION, "v317");
+  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v317", network: "Сеть доступна" });
+  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v317", network: "Офлайн" });
   assert.match(appBuild, /badge\.textContent = state\.network \+ " · Версия " \+ state\.version/);
   assert.doesNotMatch(appBuild, /SW-кэш активен|SW не управляет страницей/);
 });
@@ -76,7 +76,7 @@ test("published data and service-worker routing preserve the GitHub Pages projec
 });
 
 test("offline shell is deduplicated and contains the one active runtime and build-status module", () => {
-  assert.match(sw, /checklist-cache-v316-bounded-risk-startup/);
+  assert.match(sw, /checklist-cache-v317-embedded-auth-fallback/);
   const appShell = sw.slice(sw.indexOf("const APP_SHELL"), sw.indexOf("const EXCEL_LIB"));
   const paths = [...appShell.matchAll(/'([^']+)'/g)].map(match => match[1]);
   assert.equal(paths.length, new Set(paths).size, "APP_SHELL must not contain duplicate paths");
