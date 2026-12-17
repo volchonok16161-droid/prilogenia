@@ -1,3 +1,4 @@
+// v315: return a validated local workbook immediately; update the cache in the background.
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
 const CACHE_VERSION = 'checklist-cache-v315-instant-published-cache';
