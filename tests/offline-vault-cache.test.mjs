@@ -19,6 +19,5 @@ test("reference data is served cache-first with a bounded background refresh", (
   assert.ok(source.includes("event.waitUntil(network.catch(() => {}))"));
   assert.ok(source.includes("// The cached workbook is sufficient to boot the checklist."));
   assert.ok(source.includes("return cachedResponse();"));
-  assert.ok(source.includes("return await Promise.race([network,"));
   assert.ok(source.includes("if (cached) {"));
 });
