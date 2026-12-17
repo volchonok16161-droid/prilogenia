@@ -1,10 +1,10 @@
 // Shared, truthful build/network indicator for the checklist and cabinet.
-export const APP_BUILD_VERSION = "v313";
+export const APP_BUILD_VERSION = "v314";
 
 export function describeBuildStatus({ online = true } = {}) {
   return Object.freeze({
     version: APP_BUILD_VERSION,
-    network: online ? "Онлайн" : "Офлайн",
+    network: online ? "Сеть доступна" : "Офлайн",
   });
 }
 
@@ -25,7 +25,7 @@ export function mountAppBuildStatus(win = window, doc = document) {
     badge.dataset.version = state.version;
     badge.dataset.network = win.navigator?.onLine === false ? "offline" : "online";
     badge.dataset.serviceWorker = "not-displayed";
-    badge.title = "Версия загруженного интерфейса и состояние подключения к сети.";
+    badge.title = "Версия интерфейса и сигнал браузера о подключении к сети. Доступность сервера проверяется отдельно.";
   };
   if (!doc.body) {
     doc.addEventListener("DOMContentLoaded", paint, { once: true });
