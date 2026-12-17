@@ -1,6 +1,6 @@
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
 // чтобы пользователи получили свежую версию.
-const CACHE_VERSION = 'checklist-cache-v314-project-base-path-fix';
+const CACHE_VERSION = 'checklist-cache-v315-instant-published-cache';
 
 // Resolve every published asset under the GitHub Pages project directory.
 // This is '/' on a user site and '/repository/' on a project site.
@@ -614,8 +614,10 @@ self.addEventListener('fetch', (event) => {
           return new Response(cached.clone().body,{status:cached.status,headers});
         }
         try {
-          const fresh=url.pathname===appPath('zona_riska.xlsx')&&url.searchParams.get('fresh')==='1';
-          return await Promise.race([network, new Promise(resolve => setTimeout(() => resolve(cachedResponse()), fresh?6500:1200))]);
+          // The cached workbook is sufficient to boot the checklist. A fresh
+          // copy is already being fetched in the background; never hold the UI
+          // for seconds waiting for that refresh to finish.
+          return cachedResponse();
         } catch { return cachedResponse(); }
       }
       try { return await network; }
