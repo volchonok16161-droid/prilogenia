@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 import { describeBuildStatus, APP_BUILD_VERSION } from "../prototype/app-build-status.js";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
@@ -17,6 +18,60 @@ test("shared app navigation only accepts same-origin routes and uses in-app hist
   assert.match(navigation, /location\.assign\(path\)/);
   assert.match(navigation, /history\.back\(\)/);
   assert.ok(navigation.includes('cabinet: APP_BASE_PATH + "prototype/checklist/account.html"'));
+});
+
+test("developer center modules save before navigating without triggering the cabinet button", async () => {
+  const runtime = await readFile(new URL("../prototype/developer-tools-runtime.js", import.meta.url), "utf8");
+  assert.match(runtime, /async function openDeveloperWorkspace/);
+  assert.match(runtime, /await saveState\(true\)/);
+  assert.match(runtime, /await __PS\.chain/);
+  assert.match(runtime, /await __tmhOfflineSaveChain/);
+  assert.match(runtime, /__tmhOfflinePendingWrites>0/);
+  assert.match(runtime, /window\.__TMH_SAVED_NAVIGATION_READY=true/);
+  assert.doesNotMatch(runtime, /var btn=document\.getElementById\('tmhAccountTopBtn'\);if\(btn\)btn\.click\(\)/);
+  assert.doesNotMatch(runtime, /var fr=document\.getElementById\('tmhCabinetFrame'\)/);
+  assert.match(runtime, /openDeveloperWorkspace\('\/prototype\/center-plan-admin\.html'/);
+  assert.match(runtime, /openDeveloperWorkspace\('\/prototype\/checklist\/account\.html#developerMonitor'/);
+  assert.match(runtime, /centerPlanLink\.addEventListener\('click'/);
+});
+
+test("all active checklist and developer JavaScript files parse without syntax errors", () => {
+  const files = [
+    "prototype/checklist-runtime-v191.js",
+    "prototype/developer-tools-runtime.js",
+    "prototype/center-plan.js",
+    "prototype/developer-center-monitor.js",
+    "prototype/embedded/tt.js",
+    "prototype/embedded/bi.js",
+    "prototype/embedded/hydro.js",
+    "prototype/embedded/complex.js"
+  ];
+  for (const file of files) {
+    const checked = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+    assert.equal(checked.status, 0, file + ": " + checked.stderr);
+  }
+});
+
+test("developer module pages are wired to the installed Supabase APIs and refreshed app shell", async () => {
+  const monitor = await readFile(new URL("../prototype/developer-center-monitor.js", import.meta.url), "utf8");
+  assert.match(centerAdmin, /rpc\("tmh_test_center_plan_dashboard"/);
+  assert.match(centerAdmin, /rpc\("tmh_test_center_plan_import_mapped"/);
+  assert.match(centerAdmin, /rpc\("tmh_test_center_plan_membership_overview"/);
+  assert.match(monitor, /rpc\("tmh_test_center_plan_monitor_history"/);
+  assert.match(monitor, /functions\.invoke\("developer-checklist-monitor"/);
+  assert.match(account, /import \{ renderDeveloperCenterMonitor/);
+  assert.match(account, /developerMonitorApi=profile\.role==="developer"\?api:null/);
+  assert.match(sw, /checklist-cache-v314-developer-modules-navigation/);
+  assert.match(sw, /'\.\/prototype\/checklist\/account\.html'/);
+});
+
+test("assigned center inspections save nested frames and suppress only intentional navigation warnings", async () => {
+  const plan = await readFile(new URL("../prototype/center-plan.js", import.meta.url), "utf8");
+  assert.match(plan, /event\.preventDefault\(\)/);
+  assert.match(plan, /await frame\.saveState\(true\)/);
+  assert.match(plan, /await frame\.__tmhOfflineSaveChain/);
+  assert.match(plan, /frame\.__TMH_SAVED_NAVIGATION_READY=true/);
+  assert.match(plan, /top\.location\.assign/);
 });
 
 test("checklist runtime uses one active engine and shows the shared build status", () => {
@@ -55,15 +110,15 @@ test("legacy employee login URL redirects to the canonical login while preservin
 });
 
 test("app build status displays only online state and the exact loaded app version", () => {
-  assert.equal(APP_BUILD_VERSION, "v311");
-  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v311", network: "Онлайн" });
-  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v311", network: "Офлайн" });
+  assert.equal(APP_BUILD_VERSION, "v314");
+  assert.deepEqual(describeBuildStatus({ online: true }), { version: "v314", network: "Онлайн" });
+  assert.deepEqual(describeBuildStatus({ online: false }), { version: "v314", network: "Офлайн" });
   assert.match(appBuild, /badge\.textContent = state\.network \+ " · Версия " \+ state\.version/);
   assert.doesNotMatch(appBuild, /SW-кэш активен|SW не управляет страницей/);
 });
 
 test("offline shell is deduplicated and contains the one active runtime and build-status module", () => {
-  assert.match(sw, /checklist-cache-v312-unified-project-routes/);
+  assert.match(sw, /checklist-cache-v314-developer-modules-navigation/);
   const appShell = sw.slice(sw.indexOf("const APP_SHELL"), sw.indexOf("const EXCEL_LIB"));
   const paths = [...appShell.matchAll(/'([^']+)'/g)].map(match => match[1]);
   assert.equal(paths.length, new Set(paths).size, "APP_SHELL must not contain duplicate paths");

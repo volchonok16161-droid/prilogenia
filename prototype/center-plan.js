@@ -161,22 +161,45 @@ export function renderCenterAssignments(host,plan,identity,{localEntries=[],clou
         const open=tag("a","tmh-center-open","Открыть чек-лист");
         open.href=new URL("./checklist/",import.meta.url).pathname+"?mode="+encodeURIComponent(task.mode)+
           "&riskSeries="+encodeURIComponent(loco.series)+"&riskNumber="+encodeURIComponent(loco.number);
-        // Navigate the top-level checklist view directly. The old message-only
-        // handoff could silently fail in Android browsers when the embedded
-        // cabinet was created dynamically: preventDefault blocked the real link,
-        // but no parent navigation happened.
+        // The account can be mounted inside the app workspace while the
+        // checklist itself lives in a nested same-origin frame. Navigating the
+        // top window directly used to trigger the checklist's beforeunload
+        // protection ("Закрыть сайт?"). Save every same-origin frame first,
+        // then mark the intentional navigation in each frame before leaving.
         open.addEventListener("click",event=>{
           if(window.parent===window)return; // ordinary account page: native link
-          try{
-            const destination=new URL(open.href,location.href);
-            if(destination.origin!==location.origin||destination.pathname!=="/prototype/checklist/")return;
-            if(window.top.location.origin!==location.origin)return;
-            window.top.location.assign(destination.pathname+destination.search);
-            event.preventDefault();
-          }catch(error){
-            console.warn("Не удалось открыть форму в основном окне",error);
-            // Browser keeps the ordinary href as the fallback.
-          }
+          const destination=new URL(open.href,location.href);
+          if(destination.origin!==location.origin||destination.pathname!=="/prototype/checklist/")return;
+          event.preventDefault();
+          void (async()=>{
+            try{
+              const top=window.top;
+              if(top.location.origin!==location.origin)throw new Error("Переход за пределы приложения запрещён");
+              const frames=[],seen=new Set();
+              const collect=frame=>{
+                if(!frame||seen.has(frame))return;
+                seen.add(frame);frames.push(frame);
+                try{for(const child of frame.document.querySelectorAll("iframe"))collect(child.contentWindow);}catch{}
+              };
+              collect(top);
+              for(const frame of frames){
+                try{
+                  if(typeof frame.saveState==="function")await frame.saveState(true);
+                  if(frame.__PS?.chain)await frame.__PS.chain;
+                  if(frame.__tmhOfflineSaveChain)await frame.__tmhOfflineSaveChain;
+                  if(frame.__tmhOfflineSaveError)throw new Error("Не удалось сохранить данные чек-листа. Повторите попытку.");
+                }catch(error){
+                  if(error?.message)throw error;
+                }
+              }
+              for(const frame of frames)frame.__TMH_SAVED_NAVIGATION_READY=true;
+              top.location.assign(destination.pathname+destination.search);
+            }catch(error){
+              console.warn("Не удалось открыть форму осмотра",error);
+              const status=tag("p","tmh-center-navigation-error",error?.message||"Не удалось сохранить данные перед переходом.");
+              row.append(status);
+            }
+          })();
         });
         row.append(open);
       }else row.append(tag("small","tmh-center-unmapped","Нет связанной формы"));
