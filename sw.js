@@ -1,5 +1,6 @@
 // v323: faster checklist boot; reference preparation is bounded to 1.5s and custom catalog refresh stays in background.
 // Previous cache: checklist-cache-v322-fast-custom-catalog.
+// The checklist entry keeps its regression-tested boot277 query; this cache version invalidates the prior shell.
 // v322: refresh the custom checklist catalog in the background during startup.
 // v316 also bounds reference preparation so slow Excel refresh cannot block checklist rendering.
 // Версия кэша — увеличивайте при каждом обновлении файлов приложения,
