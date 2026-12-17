@@ -24,7 +24,8 @@ export async function makeNativeChecklistReview({mode,payload}){
     selectedSections:Array.isArray(original.selectedSections)?original.selectedSections:[],
     changeLog:[]
   };
-  const injected=`<base href="/"><script id="tmhReviewBootstrap">
+  const appBaseUrl = new URL("./", document.baseURI).href;
+  const injected=`<base href="${appBaseUrl}"><script id="tmhReviewBootstrap">
 window.__TMH_REVIEW_NATIVE__=true;
 window.__MODE__=${safeJS(mode)};
 window.__EMBEDDED_MODE__=${safeJS(mode)};
